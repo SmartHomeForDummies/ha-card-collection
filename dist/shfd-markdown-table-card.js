@@ -1,4 +1,4 @@
-/** SHFD Markdown Table Card | ha-card-collection |0.11.0 */
+/** SHFD Markdown Table Card | ha-card-collection | 0.11.0 */
 (()=>{'use strict';
 const TAG='shfd-markdown-table-card',EDITOR=TAG+'-editor',MAX_ROWS=100,MAX_COLS=20,MAX_TEMPLATES=100,MAX_RULES=50;
 const clone=v=>structuredClone(v),object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -431,5 +431,5 @@ class SHFDMarkdownTableEditor extends HTMLElement{
 if(!customElements.get(EDITOR))customElements.define(EDITOR,SHFDMarkdownTableEditor);
 if(!customElements.get(TAG))customElements.define(TAG,SHFDMarkdownTableCard);
 window.customCards=window.customCards||[];if(!window.customCards.some(c=>c.type===TAG))window.customCards.push({type:TAG,name:'SHFD Markdown-Tabelle (Prototyp)',description:'Tabelle mit Entitäten, Templates, Matrix, Vorgaben, Farben und Icons.',preview:false});
-console.info('SHFD Markdown Table Card0.11.0 loaded');
+console.info('SHFD Markdown Table Card 0.11.0 loaded');
 })();
