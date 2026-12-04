@@ -20,14 +20,12 @@ function supportsEntity(hass, entityId) {
     && (payload.temperature !== undefined || payload.absolute_humidity !== undefined);
 }
 
-function initialConfig(entityId) {
+function initialConfig(entityId, hass) {
   return {
     type: "custom:" + TYPE,
-    title: "Raumklima",
+    title: Card.tr("Raumklima", hass),
     title_font_size: 20,
-    neutral_tint_strength: 12,
-    show_header: true,
-    show_details: true,
+    indoor: { show_header: true, show_details: true },
     rooms: entityId ? [{ recommendation_entity: entityId }] : [],
   };
 }
@@ -35,21 +33,23 @@ function initialConfig(entityId) {
 Card.getStubConfig = function (hass) {
   const entityId = Object.keys(hass?.states || {}).sort()
     .find((id) => supportsEntity(hass, id));
-  return initialConfig(entityId);
+  return initialConfig(entityId, hass);
 };
 
 window.customCards = window.customCards || [];
 const registration = window.customCards.find((card) => card.type === TYPE);
 const pickerOptions = {
   type: TYPE,
-  name: "SHFD FreshAirIQ Raumkarte",
+  get name() { return Card.tr("SHFD FreshAirIQ Raumkarte"); },
   preview: true,
-  description: "Raumklimaübersicht für FreshAirIQ mit Außenwerten, Wetterkarte und konfigurierbaren Details und Farben.",
+  get description() {
+    return Card.tr("Raumklimaübersicht für FreshAirIQ mit getrennten Innen- und Außeneinstellungen, Wetterkarte und konfigurierbaren Details und Farben.");
+  },
   getEntitySuggestion(hass, entityId) {
     return supportsEntity(hass, entityId)
-      ? { config: initialConfig(entityId) }
+      ? { config: initialConfig(entityId, hass) }
       : null;
   },
 };
-if (registration) Object.assign(registration, pickerOptions);
+if (registration) Object.defineProperties(registration, Object.getOwnPropertyDescriptors(pickerOptions));
 else window.customCards.push(pickerOptions);
