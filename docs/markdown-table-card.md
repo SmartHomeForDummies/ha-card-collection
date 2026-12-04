@@ -10,7 +10,7 @@ Configurable tables for entity states, attributes, Jinja and text. Native Home A
 
 ## Installation and start
 
-Follow the [collection installation](../README.md#installation-with-hacs). Install matching `dist/` files together and register only `ha-card-collection.js`. Development branch changes are not automatically in a published release.
+Follow the [collection installation](../README.md#installation-with-hacs). Install matching `dist/` files together and register only `ha-card-collection.js`.
 
 Select **SHFD Markdown-Tabelle**. The picker supplies editable static examples, not live measurements. No entity lookup, service call or template request is needed for that example.
 
@@ -107,5 +107,3 @@ At most 500 visible targets; oversized selection is wholly rejected. Configurati
 Maximum 100 stored rows, 20 value columns plus optional row headings, 100 active visible templates, 50 entries per state/range list.
 
 Missing picker: check matching loader/card/picker files, duplicate resources and full-page reload. Static values: replace examples. Colors: check raw state, inheritance, targets and units. Template errors appear at the cell; hidden templates are not subscribed.
-
-Development documentation is not a completed browser certification. Test preview, native selectors, themes, touch/keyboard and real backend data locally.

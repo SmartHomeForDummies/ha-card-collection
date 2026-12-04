@@ -10,7 +10,7 @@ Konfigurierbare Tabellen für Entitätszustände, Attribute, Jinja und Text. Nat
 
 ## Installation und Einstieg
 
-Der [Collection-Installation](../../README.md#installation-with-hacs) folgen. Zusammenpassende `dist/`-Dateien gemeinsam installieren und nur `ha-card-collection.js` registrieren. Branch-Änderungen sind nicht automatisch Teil eines veröffentlichten Releases.
+Der [Collection-Installation](../../README.md#installation-with-hacs) folgen. Zusammenpassende `dist/`-Dateien gemeinsam installieren und nur `ha-card-collection.js` registrieren.
 
 **SHFD Markdown-Tabelle** im Picker wählen. Die Vorschau liefert bearbeitbare statische Beispiele, keine Live-Messungen. Dafür sind keine Entitätssuche, Serviceaufrufe oder Template-Anfragen nötig.
 
@@ -107,5 +107,3 @@ Maximal 500 sichtbare Ziele; zu große Auswahl wird vollständig abgewiesen. Kon
 Maximal 100 gespeicherte Zeilen, 20 Wertspalten plus optionale Zeilenüberschrift, 100 aktive sichtbare Templates, 50 Einträge je Zustands-/Bereichsliste.
 
 Picker fehlt: passende Lader-/Karten-/Picker-Dateien, doppelte Ressourcen und vollständiges Neuladen prüfen. Statische Werte: Beispiele ersetzen. Farben: Rohwert, Vererbung, Darstellungsziele und Einheiten prüfen. Templatefehler erscheinen an der Zelle; ausgeblendete Templates werden nicht abonniert.
-
-Entwicklungsdokumentation ist keine Browserfreigabe. Vorschau, native Selektoren, Themes, Touch/Tastatur und echte Backenddaten lokal prüfen.
