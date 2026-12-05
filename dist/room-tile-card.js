@@ -136,8 +136,8 @@ const DEFAULT_SLOTS_GARAGE = {
 };
 // Slot-Typen, die nur im Thermostat-Modus sinnvoll sind
 const HEATING_SLOT_TYPES = ['mode', 'schedule', 'comfort', 'eco', 'temp_down', 'temp_up'];
-// Feste Symbole der Plus-/Minus-Tasten für die Solltemperatur
-const TEMP_SLOT_ICONS = { temp_down: 'mdi:minus', temp_up: 'mdi:plus' };
+// Feste Symbole ohne Icon-Einstellung: Plus-/Minus-Tasten der Solltemperatur; Batterie (das Symbol auf der Karte folgt dem niedrigsten Stand)
+const TEMP_SLOT_ICONS = { temp_down: 'mdi:minus', temp_up: 'mdi:plus', battery: 'mdi:battery-60' };
 // Szene gilt als aktiv, wenn seit ihrer Aktivierung (plus Nachlaufzeit der Geräte) keine ihrer Entitäten mehr geändert wurde
 const SCENE_GRACE_MS = 10000;
 
@@ -181,10 +181,7 @@ const effectiveSlots = (cfg) =>
     ? DEFAULT_SLOTS_GARAGE
     : DEFAULT_SLOTS;
 
-const SLOT_ICON_KEY = {
-  window: 'icon_window', light: 'icon_light', scene: 'icon_scene', switch: 'icon_switch', power: 'icon_power', media: 'icon_media', safety: 'icon_safety', cover: 'icon_cover',
-  presence: 'icon_presence', mode: 'icon_mode', schedule: 'icon_schedule', comfort: 'icon_comfort', eco: 'icon_eco',
-};
+const SLOT_ICON_KEY = Object.fromEntries(Object.entries(SLOT_ICON_KEYS).map(([type, keys]) => [type, keys[0]]));
 // Ersatz-Icons, falls das Home-Assistant-Icon-Element nicht verfügbar ist
 const DEVICE_CLASS_ICONS = {
   carbon_dioxide: 'mdi:molecule-co2', carbon_monoxide: 'mdi:molecule-co',
@@ -1803,7 +1800,8 @@ class RoomTileCard extends HTMLElement {
         return `<div class="row med"><div class="n" data-pop="info" data-id="${esc(id)}" title="${esc(name)}"><div class="nm">${esc(name)}</div><div class="s">${esc(sub)}</div></div>
           ${ctrl ? `<div class="ibs">${ctrl}</div>` : ''}${slider}</div>`;
       };
-      body = groups.map((g) => sec(g) + g.ids.map(row).join('')).join('');
+      const rank = (id) => ['playing', 'buffering', 'paused', 'on'].indexOf(st[id].state) + 1 || 9;
+      body = groups.map((g) => sec(g) + g.ids.slice().sort((a, b) => rank(a) - rank(b)).map(row).join('')).join('');
     }
     if (type === 'battery') {
       const bi = this._batteryGroupInfo();
@@ -1812,7 +1810,8 @@ class RoomTileCard extends HTMLElement {
       const row = (id) => {
         const x = vals.get(id);
         const col = x.ok ? batteryColor(x.value, this._config) : 'var(--hrc-muted)';
-        const txt = x.ok ? `${Math.round(x.value)} %` : st[id].state === 'unavailable' ? t('unavailable') : t('unknown');
+        const raw = isNum(st[id].state) ? `${st[id].state} ${st[id].attributes?.unit_of_measurement || ''}`.trim() : '';
+        const txt = x.ok ? `${Math.round(x.value)} %` : raw || (st[id].state === 'unavailable' ? t('unavailable') : t('unknown'));
         return `<div class="row"><div class="n" data-pop="info" data-id="${esc(id)}">${fname(id)}</div>
           <div class="s" style="color:${col};margin:0;display:flex;align-items:center;gap:4px;white-space:nowrap">${icoPx(batteryIcon(x.value), 16, col)}${esc(txt)}</div></div>`;
       };
@@ -1821,6 +1820,7 @@ class RoomTileCard extends HTMLElement {
     if (!body) {
       const labelTxt = this._groupSpecs(type).map((x) => x.name).join(' / ');
       body = `<div class="empty">${labelTxt ? t(def.noneLabels, { l: esc(labelTxt) }) : t(def.none)}</div>`;
+      head = '';
     }
     return { title: t(def.title), head, body };
   }
@@ -2532,6 +2532,12 @@ class RoomTileCard extends HTMLElement {
   }
 }
 
+// Hilfetext der Label-Felder der Gruppen: leer = alle Entitäten des Bereichs, mit Labels nur diese
+const groupHelp = (lang, what, tip = '') =>
+  (lang === 'de'
+    ? `Leer = alle ${what} des Bereichs. Mit Labels nur diese, im Popup nach Label gruppiert.`
+    : `Empty = all ${what} of the area. With labels only these, grouped by label in the popup.`) + (tip ? ` ${tip}` : '');
+
 const ED = {
   de: {
     labels: {
@@ -2550,7 +2556,7 @@ const ED = {
       vent_aware: 'Lüftungsempfehlung berücksichtigen', outdoor_temperature: 'Außentemperatur', cold_diff: 'Kälte-Warnung ab Differenz (K)', heat_diff: 'Hitze-Warnung ab Differenz (K)', min_room_temp: 'Raum mindestens (°C)',
       mode: 'Modus', door: 'Tor', warn_after: 'Orange nach (min)', alert_after: 'Rot nach (min)', confirm_open: 'Öffnen bestätigen',
       icon_door: 'Icon (zu)', icon_door_open: 'Icon (offen)',
-      design: 'Design', accent: 'Akzentfarbe', temp_buttons: 'Plus/Minus-Tasten für Solltemperatur',
+      design: 'Design', accent: 'Akzentfarbe', temp_buttons: 'Plus/Minus-Tasten für Solltemperatur', temp_buttons_on: 'Plus/Minus-Tasten (unter Darstellung einschalten)',
       icon_size: 'Größe der Symbole', text_size: 'Größe der Symbol-Texte',
       icon_temp: 'Icon (Temperatur)', icon_humidity: 'Icon (Luftfeuchtigkeit)',
       icon_comfort: 'Icon (Komfort)', icon_eco: 'Icon (Eco)',
@@ -2593,12 +2599,12 @@ const ED = {
       comfort: 'Input-Number mit Heizungs-Label. Tippen setzt die Temperatur, langer Druck öffnet den Wert.',
       eco: 'Input-Number mit Heizungs-Label. Tippen setzt die Temperatur, langer Druck öffnet den Wert.',
       light_labels: `Leer = Standard (${DEFAULT_LABELS.de.light.join(', ')}).`,
-      scene_labels: 'Leer = alle Szenen des Bereichs. Mit Labels nur Szenen mit diesen Labels; die Labels gruppieren die Liste im Popup.',
-      safety_labels: 'Leer = alle Rauch-, Wasser-, Gas-, CO- und Sicherheitsmelder des Bereichs (binary_sensor mit passender Geräteklasse). Mit Labels nur Melder mit diesen Labels. Bei Alarm blinkt das Symbol rot.',
-      media_labels: 'Leer = alle Mediaplayer des Bereichs. Mit Labels nur Player mit diesen Labels. Gruppen- und Einzelplayer (z. B. Sonos) erscheinen beide; Labels vermeiden Doppelte.',
-      battery_labels: 'Leer = alle Batteriesensoren des Bereichs (Geräteklasse Batterie, Einheit %). Mit Labels nur Sensoren mit diesen Labels. Das Symbol zeigt den niedrigsten Stand, das Badge die Zahl der schwachen Geräte.',
-      power_labels: 'Leer = alle Leistungssensoren des Bereichs (Geräteklasse Leistung). Mit Labels nur Sensoren mit diesen Labels; die Summe zählt nur diese. Tipp: Sensoren, die dasselbe messen, nur einmal labeln.',
-      switch_labels: 'Leer = alle Schalter des Bereichs. Mit Labels nur Schalter mit diesen Labels; die Labels gruppieren die Liste im Popup.',
+      scene_labels: groupHelp('de', 'Szenen'),
+      safety_labels: groupHelp('de', 'Rauch-, Wasser- und Gasmelder'),
+      media_labels: groupHelp('de', 'Mediaplayer', 'Gruppen- und Einzelplayer erscheinen beide.'),
+      battery_labels: groupHelp('de', 'Batteriesensoren'),
+      power_labels: groupHelp('de', 'Leistungssensoren', 'Sensoren, die dasselbe messen, nur einmal labeln.'),
+      switch_labels: groupHelp('de', 'Schalter'),
       heat_label: `Leer = Standard („${DEFAULT_LABELS.de.heat}“).`,
       design: 'Dunkel = eigenes Design. Theme = Farben, Rundung und Rahmen des Dashboards.',
       accent: 'Leer = Türkis bzw. Primärfarbe des Themes.',
@@ -2708,7 +2714,7 @@ const ED = {
       vent_aware: 'Consider ventilation recommendation', outdoor_temperature: 'Outdoor temperature', cold_diff: 'Cold warning from difference (K)', heat_diff: 'Heat warning from difference (K)', min_room_temp: 'Minimum room temperature (°C)',
       mode: 'Mode', door: 'Door', warn_after: 'Orange after (min)', alert_after: 'Red after (min)', confirm_open: 'Confirm opening',
       icon_door: 'Icon (closed)', icon_door_open: 'Icon (open)',
-      design: 'Design', accent: 'Accent color', temp_buttons: 'Plus/minus buttons for target temperature',
+      design: 'Design', accent: 'Accent color', temp_buttons: 'Plus/minus buttons for target temperature', temp_buttons_on: 'Plus/minus buttons (switch on under Appearance)',
       icon_size: 'Icon size', text_size: 'Icon text size',
       icon_temp: 'Icon (temperature)', icon_humidity: 'Icon (humidity)',
       icon_comfort: 'Icon (comfort)', icon_eco: 'Icon (eco)',
@@ -2751,12 +2757,12 @@ const ED = {
       comfort: 'Input number with the heating label. Tap sets the temperature, long press opens the value.',
       eco: 'Input number with the heating label. Tap sets the temperature, long press opens the value.',
       light_labels: `Empty = default (${DEFAULT_LABELS.en.light.join(', ')}).`,
-      scene_labels: 'Empty = all scenes of the area. With labels only scenes with these labels; the labels group the list in the popup.',
-      safety_labels: 'Empty = all smoke, water, gas, CO and safety detectors of the area (binary_sensor with a matching device class). With labels only detectors with these labels. On alarm the icon blinks red.',
-      media_labels: 'Empty = all media players of the area. With labels only players with these labels. Group and single players (e.g. Sonos) both appear; labels avoid duplicates.',
-      battery_labels: 'Empty = all battery sensors of the area (device class battery, unit %). With labels only sensors with these labels. The icon shows the lowest level, the badge the number of weak devices.',
-      power_labels: 'Empty = all power sensors of the area (device class power). With labels only sensors with these labels; the total counts only those. Tip: label sensors that measure the same load only once.',
-      switch_labels: 'Empty = all switches of the area. With labels only switches with these labels; the labels group the list in the popup.',
+      scene_labels: groupHelp('en', 'scenes'),
+      safety_labels: groupHelp('en', 'smoke, water and gas detectors'),
+      media_labels: groupHelp('en', 'media players', 'Group and single players both appear.'),
+      battery_labels: groupHelp('en', 'battery sensors'),
+      power_labels: groupHelp('en', 'power sensors', 'Label sensors that measure the same load only once.'),
+      switch_labels: groupHelp('en', 'switches'),
       heat_label: `Empty = default ("${DEFAULT_LABELS.en.heat}").`,
       design: 'Dark = own design. Theme = colors, radius and border of the dashboard.',
       accent: 'Empty = teal, or the theme\'s primary color.',
@@ -3874,8 +3880,8 @@ class RoomTileCardEditor extends HTMLElement {
       schedule: [!!c.schedule_enabled, ed.labels.schedule_enabled],
       comfort: [this._thermostats().length > 0 && c.mode !== 'garage' && !!c.comfort, ed.labels.comfort],
       eco: [this._thermostats().length > 0 && c.mode !== 'garage' && !!c.eco, ed.labels.eco],
-      temp_down: [this._thermostats().length > 0 && c.mode !== 'garage' && c.temp_buttons !== false, ed.labels.temp_buttons],
-      temp_up: [this._thermostats().length > 0 && c.mode !== 'garage' && c.temp_buttons !== false, ed.labels.temp_buttons],
+      temp_down: [this._thermostats().length > 0 && c.mode !== 'garage' && c.temp_buttons !== false, ed.labels.temp_buttons_on],
+      temp_up: [this._thermostats().length > 0 && c.mode !== 'garage' && c.temp_buttons !== false, ed.labels.temp_buttons_on],
     }[slot.type];
     if (need) return need[0] ? [] : [need[1]];
     if (slot.type === 'custom' && !this._hass?.states?.[slot.entity]) return [ed.slotLabels.entity];
