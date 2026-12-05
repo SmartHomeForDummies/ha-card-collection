@@ -9,10 +9,10 @@ The cards are installed as a dashboard package.
 
 | Card | Documentation |
 | --- | --- |
-| Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/de/room-card.md) |
-| FreshAirIQ Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/freshairiq-climate-room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/de/freshairiq-climate-room-card.md) |
+| Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/de/room-card.md) |
+| FreshAirIQ Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/freshairiq-climate-room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/de/freshairiq-climate-room-card.md) |
 | Room Tile Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/room-tile-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/de/room-tile-card.md) |
-| Markdown Table Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/markdown-table-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/de/markdown-table-card.md) |
+| Markdown Table Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/markdown-table-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/de/markdown-table-card.md) |
 
 ## Preview
 
@@ -116,8 +116,8 @@ raum: Living Room
 Use the visual editor to configure the card's sections,
 entities, layout and title colors. Empty sections are hidden.
 
-See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/room-card.md)
-or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/de/room-card.md) for entry options
+See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/room-card.md)
+or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/de/room-card.md) for entry options
 and YAML examples. Configuration keys and editor labels use German names.
 
 ## Add a FreshAirIQ Room Card
@@ -134,8 +134,8 @@ rooms:
 The FreshAirIQ integration is required. Replace the action sensor
 with the FreshAirIQ action sensor for your room.
 
-See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/freshairiq-climate-room-card.md)
-or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/de/freshairiq-climate-room-card.md)
+See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/freshairiq-climate-room-card.md)
+or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/de/freshairiq-climate-room-card.md)
 for room options, outdoor values, weather integration and color settings.
 
 ## Add a Room Tile Card
@@ -184,8 +184,8 @@ automatically; use Home Assistant's Save button to persist them.
 There is no general Apply button for this card. Overwriting rules or
 deleting rows/columns has its own confirmation.
 
-See [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/markdown-table-card.md) or
-[Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/de/markdown-table-card.md) for layout, formatting, templates,
+See [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/markdown-table-card.md) or
+[Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/de/markdown-table-card.md) for layout, formatting, templates,
 color/icon rules and rule transfer. Layout and rule formats are
 card-specific: Room Card examples below do not apply to the table.
 
