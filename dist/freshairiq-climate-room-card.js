@@ -1,6 +1,6 @@
-// SHFD FreshAirIQ Raumkarte | ha-card-collection | 0.7.0
+// SHFD FreshAirIQ Raumkarte | ha-card-collection | 0.8.0
 // Innen und Außen mit getrennten Messwert-, Farb- und Kacheleinstellungen.
-const VERSION='0.7.0';
+const VERSION='0.8.0';
 // Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch. Die deutschen Texte stehen im Code, EN (unten) enthält die englischen Entsprechungen.
 let LANG=null;
 const langOf=h=>{const l=h?.locale?.language??h?.language;return typeof l==='string'&&l?(l.toLowerCase().startsWith('de')?'de':'en'):null;};
@@ -823,7 +823,7 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
 if(!customElements.get('shfd-freshairiq-room-card-editor'))customElements.define('shfd-freshairiq-room-card-editor',SHFDFreshAirIQRoomCardEditor);
 if(!customElements.get('shfd-freshairiq-room-card'))customElements.define('shfd-freshairiq-room-card',SHFDFreshAirIQRoomCard);
 window.customCards=window.customCards||[];if(!window.customCards.some(c=>c.type==='shfd-freshairiq-room-card'))window.customCards.push({type:'shfd-freshairiq-room-card',get name(){return tr('SHFD FreshAirIQ Raumkarte');},preview:false,get description(){return tr('FreshAirIQ Raumübersicht mit getrennten Innen- und Außeneinstellungen, Raumdetails, Wetterkarte und Messwertfarben.');}});
-console.info('SHFD FreshAirIQ Room Card '+VERSION+' loaded');
+console.info(isDe()?'SHFD FreshAirIQ Raumkarte '+VERSION+' geladen':'SHFD FreshAirIQ Room Card '+VERSION+' loaded');
 
 // Englische Texte (Schlüssel = deutscher Originaltext).
 const EN={

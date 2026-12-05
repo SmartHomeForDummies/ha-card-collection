@@ -19,7 +19,8 @@
    colors: { ring, risk, door, vent: { states, ranges, base }, battery: { ranges, base }, temperature: { ranges, base }, humidity: { ranges, base } }
            ranges: [{ above, color }] (Batterie: [{ below, color }]), base = Grundfarbe; Farben immer als Hex. Standardfarben sind CSS-Variablen (--hrc-ok, ...), im Theme-Design die Farben des Dashboards.
    icons: { window, window_open, light, ... } · appearance: { design, accent, icon_size, text_size, temp_buttons, radius, border_width, border_color, background, opacity, blur, shadow }
-   Der Editor zeigt Standardwerte an, gespeichert werden nur Abweichungen.
+   Der Editor zeigt Standardwerte an, gespeichert werden nur Abweichungen. Veraltete flache Schlüssel (z. B. climate, card_radius) setzt die Karte nicht um: sie meldet Schlüssel und neuen Namen;
+   der Editor übernimmt sie beim nächsten Ändern in die neue Struktur.
    Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch.
    Tastatur: Tab erreicht alle Symbole; Enter/Leertaste = Tippen, Umschalt + Enter/Leertaste = langer Druck; Escape schließt Popups. */
 
@@ -299,7 +300,7 @@ const USER_PATH = {
   card_background: 'appearance.background', card_opacity: 'appearance.opacity', card_blur: 'appearance.blur', card_shadow: 'appearance.shadow',
 };
 const INTERNAL_KEY = Object.fromEntries(Object.entries(USER_PATH).map(([k, p]) => [p, k]));
-const USER_ORDER = ['type', 'mode', 'thermostats', 'door', 'room', 'temperature', 'humidity', 'vent', 'vent_aware', 'windows', 'covers', 'motion', 'schedule', 'schedule_enabled', 'comfort', 'eco', 'light_labels', 'heat_label', 'batteries', 'outdoor', 'warn_after', 'alert_after', 'slots', 'colors', 'icons', 'appearance'];
+const USER_ORDER = ['type', 'mode', 'thermostats', 'door', 'confirm_open', 'room', 'temperature', 'humidity', 'vent', 'vent_aware', 'windows', 'covers', 'motion', 'schedule', 'schedule_enabled', 'comfort', 'eco', 'light_labels', 'heat_label', 'batteries', 'outdoor', 'warn_after', 'alert_after', 'slots', 'colors', 'icons', 'appearance'];
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const fromUser = (cfg) => {
   if (!isObj(cfg)) return cfg;
@@ -316,6 +317,25 @@ const fromUser = (cfg) => {
   if (list[0]) out.climate = list[0];
   if (list.length > 1) out.climates = list.slice(1);
   return out;
+};
+// Veraltete (flache) Schlüssel und unbekannte Schlüssel in den Gruppen; Schlüssel auf oberster Ebene, die Home Assistant selbst ergänzt, bleiben unberührt
+const GROUPS = [...new Set(Object.values(USER_PATH).filter((p) => p.includes('.')).map((p) => p.split('.')[0]))];
+const badKeys = (cfg) => {
+  if (!isObj(cfg)) return [];
+  const hint = (k) => (USER_PATH[k] ? `${k} → ${USER_PATH[k]}` : k === 'climate' || k === 'climates' ? `${k} → thermostats` : k);
+  const group = (k) => GROUPS.includes(k) && isObj(cfg[k]);
+  const bad = Object.keys(cfg)
+    .filter((k) => k === 'climate' || k === 'climates' || ((USER_PATH[k] || GROUPS.includes(k)) && !group(k)))
+    .map(hint);
+  const walk = (obj, prefix) =>
+    Object.entries(obj).forEach(([k, v]) => {
+      const path = prefix + k;
+      if (INTERNAL_KEY[path]) return;
+      if (isObj(v) && Object.keys(INTERNAL_KEY).some((p) => p.startsWith(`${path}.`))) walk(v, `${path}.`);
+      else bad.push(path);
+    });
+  GROUPS.filter(group).forEach((g) => walk(cfg[g], `${g}.`));
+  return bad;
 };
 const toUser = (cfg) => {
   const out = {};
@@ -564,6 +584,8 @@ const I18N = {
     outdoor: 'Außentemperatur', out_colder: '{o}° · {d} K kälter als der Raum', out_warmer: '{o}° · {d} K wärmer als der Raum', out_same: '{o}° · ähnlich wie der Raum', window_heat: 'Heizung läuft',
     battery_low: 'Batterie schwach: {n}',
     need_door: 'Bitte ein Tor (cover) angeben.',
+    bad_keys: 'Veraltete oder unbekannte Schlüssel: {k}',
+    close: 'Schließen',
     action_failed: 'Aktion fehlgeschlagen: {m}',
     log_loaded: 'SHFD Raumkachel {v} geladen',
     log_failed: 'room-tile-card: {d}.{s} fehlgeschlagen',
@@ -592,6 +614,8 @@ const I18N = {
     outdoor: 'Outdoor temperature', out_colder: '{o}° · {d} K colder than the room', out_warmer: '{o}° · {d} K warmer than the room', out_same: '{o}° · similar to the room', window_heat: 'heating active',
     battery_low: 'Low battery: {n}',
     need_door: 'Please select a door (cover).',
+    bad_keys: 'Obsolete or unknown keys: {k}',
+    close: 'Close',
     action_failed: 'Action failed: {m}',
     log_loaded: 'SHFD Room Tile Card {v} loaded',
     log_failed: 'room-tile-card: {d}.{s} failed',
@@ -695,6 +719,7 @@ const STYLE = `
   }
   .tb:active { background: color-mix(in srgb, var(--acc) 35%, transparent); }
   .blink { animation: blink 1.1s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
   .err { padding: 16px; color: var(--hrc-alert); font-size: 13px; }
   [data-tap]:focus-visible, [data-pop]:focus-visible, .btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 8px; }
@@ -891,6 +916,8 @@ class RoomTileCard extends HTMLElement {
   }
 
   setConfig(input) {
+    const bad = badKeys(input);
+    if (bad.length) throw new Error(I18N[resolveLang()].bad_keys.replace('{k}', bad.join(', ')));
     const config = fromUser(input);
     const garage = config?.mode === 'garage';
     if (!config || (garage ? !config.door : !config.climate)) {
@@ -1612,7 +1639,7 @@ class RoomTileCard extends HTMLElement {
         else if (s.state === 'open') info = t('c_open');
         const slider =
           pos != null && (feat & 4)
-            ? `<input class="rng" type="range" min="0" max="100" value="${pos}" data-pos="${esc(id)}">`
+            ? `<input class="rng" type="range" min="0" max="100" value="${pos}" data-pos="${esc(id)}" aria-label="${esc(st[id]?.attributes?.friendly_name || id)}">`
             : '';
         return `<div class="row"><div class="n" data-pop="info" data-id="${esc(id)}">${fname(id)}<div class="s">${info}</div></div>
           <div class="ibs">
@@ -1740,15 +1767,20 @@ class RoomTileCard extends HTMLElement {
       body = this._ids('motion').map(row).join('') || `<div class="empty">${t('no_motion')}</div>`;
     }
 
-    const html = `<div class="dlg">
-      <div class="dh"><div class="t">${esc(room)}${room ? ' · ' : ''}${title}</div>${head}
-        <button class="btn" data-pop="close">✕</button></div>${body}</div>`;
+    const html = `<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+      <div class="dh"><div class="t" id="dlg-title">${esc(room)}${room ? ' · ' : ''}${title}</div>${head}
+        <button class="btn" data-pop="close" aria-label="${t('close')}">✕</button></div>${body}</div>`;
     const ov = this.shadowRoot.getElementById('overlay');
     if (ov._html !== html) {
       ov._html = html;
       this._keepFocus(ov, '[data-pop]', () => {
         ov.innerHTML = html;
         this._focusable(ov, '[data-pop]:not(button)');
+        ov.querySelectorAll('[data-pop="toggle"]').forEach((el) => {
+          el.setAttribute('role', 'switch');
+          el.setAttribute('aria-checked', String(el.classList.contains('on')));
+          el.setAttribute('aria-label', el.closest('.row')?.querySelector('.n')?.firstChild?.textContent || '');
+        });
       });
     }
   }
