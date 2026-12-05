@@ -27,7 +27,7 @@ const pickerOptions = {
     const state = hass?.states?.[entityId];
     if (!state || ["unknown", "unavailable"].includes(state.state)) return null;
     const domain = entityId.split(".", 1)[0];
-    if (domain === "climate") return { config: { type: "custom:" + TYPE, climate: entityId } };
+    if (domain === "climate") return { config: { type: "custom:" + TYPE, thermostats: [entityId] } };
     if (domain === "cover" && ["garage", "gate"].includes(state.attributes?.device_class)) {
       return { config: { type: "custom:" + TYPE, mode: "garage", door: entityId } };
     }

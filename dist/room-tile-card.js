@@ -1,30 +1,40 @@
-/* SHFD Room Tile Card (room-tile-card) – Raumkachel mit Thermostat oder Garagentor im Zentrum (eigenständig, ohne button-card)
+/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.8.0
+   Raumkachel mit Thermostat oder Garagentor im Zentrum (eigenständig, ohne button-card)
 
    Aufbau der Datei:
-   1. Konstanten, Standard-Icons, Positionen der Symbole (Slots)
+   1. Konstanten, Standard-Icons, Positionen der Symbole (Slots), öffentliche Konfiguration (USER_PATH)
    2. Hilfsfunktionen (Icons, Farben, Batterie, Dauer, Sprache)
    3. Texte der Karte (I18N) und Stile
    4. RoomTileCard: Zustand (Thermostate, Batterien, Tor), Aktionen, Popups, Darstellung
    5. Texte des Editors (ED) und RoomTileCardEditor
 
-   Modi (mode): thermostat (Standard) oder garage (Tor mit Warnstufen "offen seit", Öffnen nur mit Bestätigung).
-   Thermostate: alle gleichwertig (intern climate + climates). Batterie je Thermostat automatisch
-   (gleiches Gerät, Geräteklasse battery), optional überschrieben über batteries: { <climate>: <sensor> }.
-   Die Lüftungsempfehlung (vent) steht in jedem Modus zur Verfügung.
-   Farben: Alle Standardfarben sind CSS-Variablen (--hrc-ok, --hrc-warn, ...). Im Theme-Design übernehmen sie die Farben des Dashboards.
-   Eigene Werte (immer als Hex): state_colors { <Zustand>: <Farbe> } je Slot, ranges [{ above, color }] für Zahlenwerte
-   door_colors { closed, open, warn, alert, moving, offline } beim Garagentor, battery_ranges [{ below, color }] und battery_color,
-   window_warn_after / window_alert_after (Standard 15 / 30 min), cover_warn_after / cover_alert_after (Standard 0 = aus),
-   vent_aware (Standard an: Lüftungsempfehlung als Kontext der Fensterwarnung), outdoor_temperature, cold_diff / heat_diff / min_room_temp (Standard 10 K / 3 K / 16 °C) und risk_colors { cold, heat, low } (Fenster-Warnung nach Außentemperatur),
-   temp_ranges / humidity_ranges [{ above, color }] mit temp_color / humidity_color (Raumtemperatur, Luftfeuchte), ring_colors { heating, ready, off, offline, marker } (Ring im Thermostat-Modus), vent_colors { <Empfehlung>: <Farbe> } (Standard wie in der FreshAirIQ-Raumkarte), vent_ranges und vent_color bei Zahlenwerten.
-   Der Editor zeigt Standardfarben an, gespeichert werden nur Abweichungen. */
+   Konfiguration (gruppiert; intern rechnen Karte und Editor mit flachen Schlüsseln, die Umsetzung steht in USER_PATH):
+   mode: thermostat (Standard) | garage (Tor mit Warnstufen "offen seit", Öffnen nur mit Bestätigung, confirm_open)
+   thermostats: [climate, ...] alle gleichwertig · door: cover (Garagen-Modus) · batteries: { <climate>: <sensor> } (sonst automatisch: gleiches Gerät, Geräteklasse battery)
+   room: { area, filter_by_area, show_name, show_icon, name, icon } · temperature, humidity, vent (in jedem Modus), vent_aware (Standard an: Lüftungsempfehlung als Kontext der Fensterwarnung)
+   windows, covers, motion: Listen · schedule, schedule_enabled, comfort, eco · light_labels, heat_label (Standard je Sprache, siehe DEFAULT_LABELS)
+   outdoor: { temperature, cold_diff, heat_diff, min_room_temp } Fenster-Warnung nach Außentemperatur (Standard 10 K / 3 K / 16 °C)
+   warn_after / alert_after: { door, window, cover } in Minuten, 0 = Stufe aus (Standard Tor und Fenster 15 / 30, Beschattung aus)
+   slots: Belegung der Symbole (je Slot type, entity, label, tap_action, hold_action, state_colors, ranges, color)
+   colors: { ring, risk, door, vent: { states, ranges, base }, battery: { ranges, base }, temperature: { ranges, base }, humidity: { ranges, base } }
+           ranges: [{ above, color }] (Batterie: [{ below, color }]), base = Grundfarbe; Farben immer als Hex. Standardfarben sind CSS-Variablen (--hrc-ok, ...), im Theme-Design die Farben des Dashboards.
+   icons: { window, window_open, light, ... } · appearance: { design, accent, icon_size, text_size, temp_buttons, radius, border_width, border_color, background, opacity, blur, shadow }
+   Der Editor zeigt Standardwerte an, gespeichert werden nur Abweichungen.
+   Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch.
+   Tastatur: Tab erreicht alle Symbole; Enter/Leertaste = Tippen, Umschalt + Enter/Leertaste = langer Druck; Escape schließt Popups. */
+
+const VERSION = '0.8.0';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-// Standard-Labels. Beide lassen sich pro Karte im Editor überschreiben (light_labels / heat_label).
-const DEFAULT_LIGHT_LABELS = ['Hauptbeleuchtung', 'Ambiente Beleuchtung'];
-const DEFAULT_HEAT_LABEL = 'Heizung';
+// Standard-Labels je Sprache. Beide lassen sich pro Karte im Editor überschreiben (light_labels / heat_label).
+// Gibt es keines der Labels in der eigenen Sprache, gelten die der anderen.
+const DEFAULT_LABELS = {
+  de: { light: ['Hauptbeleuchtung', 'Ambiente Beleuchtung'], heat: 'Heizung' },
+  en: { light: ['Main lighting', 'Ambient lighting'], heat: 'Heating' },
+};
+const otherLang = (lang) => (lang === 'de' ? 'en' : 'de');
 const DEFAULT_ACCENT = '#2dd4bf';
 const DEFAULT_ICON_SIZE = 34;
 const DEFAULT_TEXT_SIZE = 11;
@@ -253,7 +263,6 @@ const FORM_DEFAULTS = {
   show_room_name: true,
   show_room_icon: true,
   temp_buttons: true,
-  language: 'auto',
   design: 'dark',
   icon_size: DEFAULT_ICON_SIZE,
   text_size: DEFAULT_TEXT_SIZE,
@@ -269,6 +278,59 @@ const FORM_DEFAULTS = {
 };
 // Standardwerte eigener Entitäten (Slot): Beschriftung, Tippen, Langer Druck
 const SLOT_FORM_DEFAULTS = { label: 'state', tap_action: 'more-info', hold_action: 'none' };
+
+// Öffentliche Konfiguration (gruppiert) <-> interne Schlüssel (flach). Karte und Editor rechnen intern mit den flachen Schlüsseln;
+// nur an den Rändern (setConfig, config-changed, Picker) wird umgesetzt. Thermostate stehen öffentlich als Liste (thermostats),
+// intern als climate + climates.
+const USER_PATH = {
+  light_area: 'room.area', area_filter: 'room.filter_by_area', show_room_name: 'room.show_name', show_room_icon: 'room.show_icon', room_name: 'room.name', room_icon: 'room.icon',
+  window: 'windows', cover: 'covers',
+  outdoor_temperature: 'outdoor.temperature', cold_diff: 'outdoor.cold_diff', heat_diff: 'outdoor.heat_diff', min_room_temp: 'outdoor.min_room_temp',
+  warn_after: 'warn_after.door', window_warn_after: 'warn_after.window', cover_warn_after: 'warn_after.cover',
+  alert_after: 'alert_after.door', window_alert_after: 'alert_after.window', cover_alert_after: 'alert_after.cover',
+  ring_colors: 'colors.ring', risk_colors: 'colors.risk', door_colors: 'colors.door',
+  vent_colors: 'colors.vent.states', vent_ranges: 'colors.vent.ranges', vent_color: 'colors.vent.base',
+  battery_ranges: 'colors.battery.ranges', battery_color: 'colors.battery.base',
+  temp_ranges: 'colors.temperature.ranges', temp_color: 'colors.temperature.base',
+  humidity_ranges: 'colors.humidity.ranges', humidity_color: 'colors.humidity.base',
+  ...Object.fromEntries(Object.keys(DEFAULT_ICONS).map((k) => [k, `icons.${k.slice(5)}`])),
+  design: 'appearance.design', accent: 'appearance.accent', icon_size: 'appearance.icon_size', text_size: 'appearance.text_size', temp_buttons: 'appearance.temp_buttons',
+  card_radius: 'appearance.radius', card_border_width: 'appearance.border_width', card_border_color: 'appearance.border_color',
+  card_background: 'appearance.background', card_opacity: 'appearance.opacity', card_blur: 'appearance.blur', card_shadow: 'appearance.shadow',
+};
+const INTERNAL_KEY = Object.fromEntries(Object.entries(USER_PATH).map(([k, p]) => [p, k]));
+const USER_ORDER = ['type', 'mode', 'thermostats', 'door', 'room', 'temperature', 'humidity', 'vent', 'vent_aware', 'windows', 'covers', 'motion', 'schedule', 'schedule_enabled', 'comfort', 'eco', 'light_labels', 'heat_label', 'batteries', 'outdoor', 'warn_after', 'alert_after', 'slots', 'colors', 'icons', 'appearance'];
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const fromUser = (cfg) => {
+  if (!isObj(cfg)) return cfg;
+  const out = {};
+  const walk = (obj, prefix) =>
+    Object.entries(obj).forEach(([k, v]) => {
+      const path = prefix + k;
+      if (INTERNAL_KEY[path]) out[INTERNAL_KEY[path]] = v;
+      else if (isObj(v) && Object.keys(INTERNAL_KEY).some((p) => p.startsWith(`${path}.`))) walk(v, `${path}.`);
+      else if (!prefix && path !== 'thermostats') out[path] = v;
+    });
+  walk(cfg, '');
+  const list = [].concat(cfg.thermostats || []).filter(Boolean);
+  if (list[0]) out.climate = list[0];
+  if (list.length > 1) out.climates = list.slice(1);
+  return out;
+};
+const toUser = (cfg) => {
+  const out = {};
+  Object.entries(cfg || {}).forEach(([k, v]) => {
+    if (v === undefined || k === 'climate' || k === 'climates') return;
+    const parts = (USER_PATH[k] || k).split('.');
+    let o = out;
+    parts.slice(0, -1).forEach((p) => (o = o[p] ??= {}));
+    o[parts[parts.length - 1]] = v;
+  });
+  const list = [cfg?.climate, ...[].concat(cfg?.climates || [])].filter(Boolean);
+  if (list.length) out.thermostats = list;
+  const rank = (k) => (USER_ORDER.includes(k) ? USER_ORDER.indexOf(k) : USER_ORDER.length);
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => rank(a) - rank(b)));
+};
 // Lüftungsempfehlung als Kontext für die Fensterwarnung (nur lesen, keine eigene Empfehlung):
 // „go“ = Lüften erwünscht, „stop“ = Schließen/Nicht lüften, sonst neutral (wie ohne Lüftungssensor).
 const VENT_GO = ['continue_ventilating', 'ventilate', 'ventilate_for_cooling', 'ventilate_indirectly', 'open_fully'];
@@ -471,10 +533,12 @@ const opaqueThemeBg = (el) => {
   return `rgb(${base.slice(0, 3).join(',')})`;
 };
 
-const resolveLang = (cfg, hass) => {
-  const l = cfg?.language && cfg.language !== 'auto' ? cfg.language : hass?.locale?.language || hass?.language || 'de';
-  return String(l).startsWith('de') ? 'de' : 'en';
+// Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch (ohne hass: Sprache des Home-Assistant-Frontends)
+const langOf = (h) => {
+  const l = h?.locale?.language ?? h?.language;
+  return typeof l === 'string' && l ? (l.toLowerCase().startsWith('de') ? 'de' : 'en') : null;
 };
+const resolveLang = (hass) => langOf(hass) ?? langOf(document.querySelector('home-assistant')?.hass) ?? 'en';
 const fmt = (v, lang) => (lang === 'de' ? v.toFixed(1).replace('.', ',') : v.toFixed(1));
 
 const I18N = {
@@ -501,6 +565,8 @@ const I18N = {
     battery_low: 'Batterie schwach: {n}',
     need_door: 'Bitte ein Tor (cover) angeben.',
     action_failed: 'Aktion fehlgeschlagen: {m}',
+    log_loaded: 'SHFD Raumkachel {v} geladen',
+    log_failed: 'room-tile-card: {d}.{s} fehlgeschlagen',
     door_title: 'Tor', door_opening: 'Öffnet', door_closing: 'Schließt', door_since: 'seit {t}',
     door_btn_open: 'Auf', door_btn_close: 'Zu', door_btn_stop: 'Stopp', door_confirm: 'Nochmal tippen',
   },
@@ -527,6 +593,8 @@ const I18N = {
     battery_low: 'Low battery: {n}',
     need_door: 'Please select a door (cover).',
     action_failed: 'Action failed: {m}',
+    log_loaded: 'SHFD Room Tile Card {v} loaded',
+    log_failed: 'room-tile-card: {d}.{s} failed',
     door_title: 'Door', door_opening: 'Opening', door_closing: 'Closing', door_since: 'for {t}',
     door_btn_open: 'Open', door_btn_close: 'Close', door_btn_stop: 'Stop', door_confirm: 'Tap again',
   },
@@ -629,6 +697,7 @@ const STYLE = `
   .blink { animation: blink 1.1s ease-in-out infinite; }
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
   .err { padding: 16px; color: var(--hrc-alert); font-size: 13px; }
+  [data-tap]:focus-visible, [data-pop]:focus-visible, .btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 8px; }
 
   .overlay {
     position: fixed; inset: 0; z-index: 8; background: rgba(0,0,0,0.6);
@@ -805,7 +874,7 @@ const roomStubConfig = (hass) => {
     return { areaId, climates, score, name: String(hass.areas[areaId]?.name || areaId) };
   });
   const best = rooms.filter((r) => r.climates).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))[0];
-  if (best) return autoFillFromArea(hass, { light_area: best.areaId, area_filter: true }, DEFAULT_HEAT_LABEL.toLowerCase());
+  if (best) return autoFillFromArea(hass, { light_area: best.areaId, area_filter: true }, DEFAULT_LABELS[resolveLang(hass)].heat.toLowerCase());
   // Kein Raum mit Thermostat: wenigstens einen Thermostat vorbelegen
   const climate = Object.keys(states).filter((id) => id.startsWith('climate.') && usable(id)).sort()[0];
   return climate ? { ...empty, climate } : empty;
@@ -821,10 +890,11 @@ class RoomTileCard extends HTMLElement {
     this._bindOverlay();
   }
 
-  setConfig(config) {
+  setConfig(input) {
+    const config = fromUser(input);
     const garage = config?.mode === 'garage';
     if (!config || (garage ? !config.door : !config.climate)) {
-      throw new Error(I18N[resolveLang(config, null)][garage ? 'need_door' : 'need_climate']);
+      throw new Error(I18N[resolveLang()][garage ? 'need_door' : 'need_climate']);
     }
     this._config = config;
     this._styleCfg = null;
@@ -864,7 +934,7 @@ class RoomTileCard extends HTMLElement {
   }
 
   _lang() {
-    return resolveLang(this._config, this._hass);
+    return resolveLang(this._hass);
   }
 
   _t(key, vars) {
@@ -910,7 +980,9 @@ class RoomTileCard extends HTMLElement {
     if (cfgLabels.length) {
       return cfgLabels.map((id) => ({ id, name: this._labelById[id] || id }));
     }
-    return DEFAULT_LIGHT_LABELS.map((n) => ({ id: this._labelByName[n.toLowerCase()], name: n })).filter((s) => s.id);
+    const found = (lang) => DEFAULT_LABELS[lang].light.map((l) => ({ id: this._labelByName[l.toLowerCase()], name: l })).filter((x) => x.id);
+    const own = found(this._lang());
+    return own.length ? own : found(otherLang(this._lang()));
   }
 
   _bind() {
@@ -941,10 +1013,31 @@ class RoomTileCard extends HTMLElement {
       this._act(el ? el.dataset.tap : 'more-info', el ? el.dataset.entity : this._config.climate || this._config.door);
     });
     card.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Tastatur: Enter/Leertaste = Tippen, Umschalt + Enter/Leertaste = langer Druck
+    card.addEventListener('keydown', (e) => {
+      const el = e.target.closest?.('[data-tap]');
+      if (!el || !['Enter', ' '].includes(e.key)) return;
+      e.preventDefault();
+      const hold = e.shiftKey && el.dataset.hold;
+      this._act(hold || el.dataset.tap, hold ? el.dataset.holdEntity || el.dataset.entity : el.dataset.entity);
+    });
   }
 
   _bindOverlay() {
     const ov = this.shadowRoot.getElementById('overlay');
+    // Tastatur: Escape schließt, Enter/Leertaste betätigt Zeilen und Schalter
+    ov.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        this._setPopup(false);
+        return;
+      }
+      const el = e.target.closest?.('[data-pop]');
+      if (el && ['Enter', ' '].includes(e.key) && el.tagName !== 'BUTTON') {
+        e.preventDefault();
+        el.click();
+      }
+    });
     ov.addEventListener('click', (e) => {
       if (e.target === ov) {
         this._setPopup(false);
@@ -1190,7 +1283,7 @@ class RoomTileCard extends HTMLElement {
   // Service-Aufruf mit Fehlerbehandlung: Fehler landen in der Konsole und als Hinweis im Dashboard; onFail setzt die Anzeige zurück
   _call(domain, service, data, onFail) {
     const fail = (err) => {
-      console.warn(`room-tile-card: ${domain}.${service} fehlgeschlagen`, err);
+      console.warn(this._t('log_failed', { d: domain, s: service }), err);
       try {
         if (onFail) onFail();
         this.dispatchEvent(
@@ -1351,7 +1444,11 @@ class RoomTileCard extends HTMLElement {
       const html = this._render();
       if (html !== this._last) {
         this._last = html;
-        this.shadowRoot.getElementById('card').innerHTML = html;
+        const card = this.shadowRoot.getElementById('card');
+        this._keepFocus(card, '[data-tap]', () => {
+          card.innerHTML = html;
+          this._focusable(card, '[data-tap]');
+        });
       }
       this._applyStateIcons();
     }
@@ -1421,10 +1518,25 @@ class RoomTileCard extends HTMLElement {
     return this._lightGroups().flatMap((g) => g.ids);
   }
 
+  // Bedienelemente per Tab erreichbar machen; der Fokus bleibt beim Neuaufbau am selben Element
+  _focusable(root, selector) {
+    root.querySelectorAll(selector).forEach((el) => {
+      el.tabIndex = 0;
+      if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
+    });
+  }
+
+  _keepFocus(root, selector, replace) {
+    const index = [...root.querySelectorAll(selector)].indexOf(this.shadowRoot.activeElement);
+    replace();
+    if (index >= 0) root.querySelectorAll(selector)[index]?.focus?.();
+  }
+
   _setPopup(kind) {
     this._popup = kind || false;
     const ov = this.shadowRoot.getElementById('overlay');
     ov.hidden = !kind;
+    if (kind && !this._opener) this._opener = this.shadowRoot.activeElement;
     if (kind) {
       // Im Theme-Design: deckende Popup-Farbe aus dem Theme berechnen
       if (this._mode() === 'theme' && !colorOf(this._config?.card_background)) {
@@ -1437,10 +1549,13 @@ class RoomTileCard extends HTMLElement {
         ov.style.removeProperty('--hrc-dlg-bg');
       }
       this._renderPopup();
+      ov.querySelector('[data-pop="close"]')?.focus();
     } else {
       this._armed = false;
       ov.innerHTML = '';
       ov._html = null;
+      this._opener?.focus?.();
+      this._opener = null;
     }
   }
 
@@ -1631,7 +1746,10 @@ class RoomTileCard extends HTMLElement {
     const ov = this.shadowRoot.getElementById('overlay');
     if (ov._html !== html) {
       ov._html = html;
-      ov.innerHTML = html;
+      this._keepFocus(ov, '[data-pop]', () => {
+        ov.innerHTML = html;
+        this._focusable(ov, '[data-pop]:not(button)');
+      });
     }
   }
 
@@ -2040,7 +2158,9 @@ class RoomTileCard extends HTMLElement {
   }
 
   static getStubConfig(hass) {
-    return roomStubConfig(hass);
+    // Nur sinnvolle Werte: leere Felder und Standardwerte bleiben aus der Startkonfiguration
+    const stub = Object.entries(roomStubConfig(hass)).filter(([k, v]) => v !== '' && v !== undefined && FORM_DEFAULTS[k] !== v);
+    return toUser(Object.fromEntries(stub));
   }
 
   static getConfigElement() {
@@ -2066,7 +2186,7 @@ const ED = {
       vent_aware: 'Lüftungsempfehlung berücksichtigen', outdoor_temperature: 'Außentemperatur', cold_diff: 'Kälte-Warnung ab Differenz (K)', heat_diff: 'Hitze-Warnung ab Differenz (K)', min_room_temp: 'Raum mindestens (°C)',
       mode: 'Modus', door: 'Tor', warn_after: 'Orange nach (min)', alert_after: 'Rot nach (min)', confirm_open: 'Öffnen bestätigen',
       icon_door: 'Icon (zu)', icon_door_open: 'Icon (offen)',
-      language: 'Sprache', design: 'Design', accent: 'Akzentfarbe', temp_buttons: 'Plus/Minus-Tasten für Solltemperatur',
+      design: 'Design', accent: 'Akzentfarbe', temp_buttons: 'Plus/Minus-Tasten für Solltemperatur',
       icon_size: 'Größe der Symbole', text_size: 'Größe der Symbol-Texte',
       icon_temp: 'Icon (Temperatur)', icon_humidity: 'Icon (Luftfeuchtigkeit)',
       icon_comfort: 'Icon (Komfort)', icon_eco: 'Icon (Eco)',
@@ -2108,8 +2228,8 @@ const ED = {
       schedule_enabled: 'Automation mit Heizungs-Label im Bereich. Langer Druck auf das Zeitplan-Symbol schaltet sie um.',
       comfort: 'Input-Number mit Heizungs-Label. Tippen setzt die Temperatur, langer Druck öffnet den Wert.',
       eco: 'Input-Number mit Heizungs-Label. Tippen setzt die Temperatur, langer Druck öffnet den Wert.',
-      light_labels: `Leer = Standard (${DEFAULT_LIGHT_LABELS.join(', ')}).`,
-      heat_label: `Leer = Standard („${DEFAULT_HEAT_LABEL}“).`,
+      light_labels: `Leer = Standard (${DEFAULT_LABELS.de.light.join(', ')}).`,
+      heat_label: `Leer = Standard („${DEFAULT_LABELS.de.heat}“).`,
       design: 'Dunkel = eigenes Design. Theme = Farben, Rundung und Rahmen des Dashboards.',
       accent: 'Leer = Türkis bzw. Primärfarbe des Themes.',
       icon_size: `Standard ${DEFAULT_ICON_SIZE}. Gilt für alle Symbole rund um den Ring.`,
@@ -2119,7 +2239,6 @@ const ED = {
     styleInfo: 'Leere Farbe = Standard. Die Hintergrundfarbe gilt auch für das Popup. Im Theme-Design bestimmt das Theme den Hintergrund, solange hier nichts gesetzt ist.',
     titles: { door: 'Warnstufen', doorColors: 'Farben je Zustand', modes: { thermostat: 'Thermostat', garage: 'Garagentor' }, room: 'Raumanzeige', windows: 'Fenster und Türen', sensors: 'Beschattung und Melder', heating: 'Heizplan und Sollwerte', labels: 'Labels (optional)', look: 'Darstellung', style: 'Kartenstil' },
     batLabel: 'Batterie', batAutoTxt: 'Leer = automatisch: {s} ({v})', batNone: 'Leer = automatisch: kein Batteriesensor gefunden, Thermostat wird übersprungen.',
-    auto: 'Automatisch',
     dark: 'Dunkel (Standard)',
     theme: 'Theme des Dashboards',
     mapTitle: 'Anordnung der Symbole',
@@ -2211,7 +2330,7 @@ const ED = {
       vent_aware: 'Consider ventilation recommendation', outdoor_temperature: 'Outdoor temperature', cold_diff: 'Cold warning from difference (K)', heat_diff: 'Heat warning from difference (K)', min_room_temp: 'Minimum room temperature (°C)',
       mode: 'Mode', door: 'Door', warn_after: 'Orange after (min)', alert_after: 'Red after (min)', confirm_open: 'Confirm opening',
       icon_door: 'Icon (closed)', icon_door_open: 'Icon (open)',
-      language: 'Language', design: 'Design', accent: 'Accent color', temp_buttons: 'Plus/minus buttons for target temperature',
+      design: 'Design', accent: 'Accent color', temp_buttons: 'Plus/minus buttons for target temperature',
       icon_size: 'Icon size', text_size: 'Icon text size',
       icon_temp: 'Icon (temperature)', icon_humidity: 'Icon (humidity)',
       icon_comfort: 'Icon (comfort)', icon_eco: 'Icon (eco)',
@@ -2253,8 +2372,8 @@ const ED = {
       schedule_enabled: 'Automation with the heating label in the area. Long press on the schedule icon toggles it.',
       comfort: 'Input number with the heating label. Tap sets the temperature, long press opens the value.',
       eco: 'Input number with the heating label. Tap sets the temperature, long press opens the value.',
-      light_labels: `Empty = default (${DEFAULT_LIGHT_LABELS.join(', ')}).`,
-      heat_label: `Empty = default ("${DEFAULT_HEAT_LABEL}").`,
+      light_labels: `Empty = default (${DEFAULT_LABELS.en.light.join(', ')}).`,
+      heat_label: `Empty = default ("${DEFAULT_LABELS.en.heat}").`,
       design: 'Dark = own design. Theme = colors, radius and border of the dashboard.',
       accent: 'Empty = teal, or the theme\'s primary color.',
       icon_size: `Default ${DEFAULT_ICON_SIZE}. Applies to all icons around the ring.`,
@@ -2264,7 +2383,6 @@ const ED = {
     styleInfo: 'Empty color = default. The background color also applies to the popup. In the theme design the theme sets the background while nothing is set here.',
     titles: { door: 'Warning levels', doorColors: 'Colors per state', modes: { thermostat: 'Thermostat', garage: 'Garage door' }, room: 'Room display', windows: 'Windows and doors', sensors: 'Shading and sensors', heating: 'Schedule and setpoints', labels: 'Labels (optional)', look: 'Appearance', style: 'Card style' },
     batLabel: 'Battery', batAutoTxt: 'Empty = automatic: {s} ({v})', batNone: 'Empty = automatic: no battery sensor found, thermostat is skipped.',
-    auto: 'Automatic',
     dark: 'Dark (default)',
     theme: 'Dashboard theme',
     mapTitle: 'Icon layout',
@@ -2457,7 +2575,7 @@ class RoomTileCardEditor extends HTMLElement {
     this._ventBox.hidden = true;
     this._accentBox = mk('div', 'colors');
 
-    // „Darstellung“ fasst Design, Akzentfarbe, Größen, Sprache und Kartenstil in einem ausklappbaren Bereich zusammen
+    // „Darstellung“ fasst Design, Akzentfarbe, Größen und Kartenstil in einem ausklappbaren Bereich zusammen
     this._cardHead = mk('div', 'subh');
     this._lookPanel = document.createElement('ha-expansion-panel');
     this._lookPanel.outlined = true;
@@ -2510,33 +2628,41 @@ class RoomTileCardEditor extends HTMLElement {
 
   _fire() {
     this.dispatchEvent(
-      new CustomEvent('config-changed', { detail: { config: this._config }, bubbles: true, composed: true })
+      new CustomEvent('config-changed', { detail: { config: toUser(this._config) }, bubbles: true, composed: true })
     );
   }
 
   _ed() {
-    return ED[resolveLang(this._config, this._hass)];
+    return ED[resolveLang(this._hass)];
   }
 
   setConfig(config) {
-    this._config = config;
+    this._config = fromUser(config);
     this._apply();
   }
 
   set hass(hass) {
-    const first = !this._hass;
+    const prev = this._hass;
     this._hass = hass;
-    if (first) this._loadLabel();
-    this._apply();
+    if (!prev) this._loadLabel();
+    // Zustände ändern sich ständig: dann bekommen die Formulare nur das neue hass. Neu aufgebaut wird bei Registries oder Sprache.
+    if (!prev || prev.entities !== hass.entities || prev.areas !== hass.areas || prev.devices !== hass.devices || resolveLang(prev) !== resolveLang(hass)) this._apply();
+    else [...this._forms(), this._slotForm, ...Object.values(this._batForms || {})].forEach((f) => (f.hass = hass));
+  }
+
+  _forms() {
+    return [this._formTop, this._formRest, this._formVent, this._formRest2, this._formRest3, this._formBottom, this._formLook, this._formView, this._formCard];
   }
 
   async _loadLabel() {
     try {
       const list = await this._hass.callWS({ type: 'config/label_registry/list' });
-      const hit = list.find((l) => l.name.toLowerCase() === DEFAULT_HEAT_LABEL.toLowerCase());
+      const lang = resolveLang(this._hass);
+      const find = (l) => list.find((x) => x.name.toLowerCase() === DEFAULT_LABELS[l].heat.toLowerCase());
+      const hit = find(lang) || find(otherLang(lang));
       this._defaultLabelId = hit ? hit.label_id : null;
     } catch (e) {
-      this._defaultLabelId = DEFAULT_HEAT_LABEL.toLowerCase();
+      this._defaultLabelId = DEFAULT_LABELS[resolveLang(this._hass)].heat.toLowerCase();
     }
     this._labelReady = true;
     this._schemaKey = null;
@@ -2664,6 +2790,73 @@ class RoomTileCardEditor extends HTMLElement {
       /* Rohwert bleibt */
     }
     return txt && txt !== key ? `${txt} (${key})` : key;
+  }
+
+  // Bausteine der Farbbereiche: Wert setzen/entfernen, Zustandsfarbe in einer Zuordnung, mehrere Werte entfernen, Farbbereiche speichern.
+  // mut ist _mutCfg (Karte) oder _mutSlot (Symbol); on/off gelten auch als true/false (YAML).
+  _put(key, mut = this._mutCfg) {
+    return (hex) =>
+      mut.call(this, (o) => {
+        if (hex) o[key] = hex;
+        else delete o[key];
+      });
+  }
+
+  _putMap(key, state, mut = this._mutCfg) {
+    return (hex) =>
+      mut.call(this, (o) => {
+        const m = { ...(o[key] || {}) };
+        [state, state === 'on' ? 'true' : state === 'off' ? 'false' : null].forEach((k) => k && delete m[k]);
+        if (hex) m[state] = hex;
+        if (Object.keys(m).length) o[key] = m;
+        else delete o[key];
+      });
+  }
+
+  _clear(keys, mut = this._mutCfg) {
+    return () => mut.call(this, (o) => keys.forEach((k) => delete o[k]));
+  }
+
+  // Sortiert, ohne Zeilen ohne Zahl; leer = Eintrag entfällt (keepEmpty: leere Liste bleibt, isDefault: Standard wird nicht gespeichert)
+  _rows(key, dir, { mut = this._mutCfg, keepEmpty = false, isDefault } = {}) {
+    return (list) =>
+      mut.call(this, (o) => {
+        const valid = list.filter((r) => isNum(r.lim));
+        const out = valid.map((r) => ({ [dir]: Number(r.lim), ...(r.color ? { color: r.color } : {}) })).sort((a, b) => a[dir] - b[dir]);
+        if ((isDefault && isDefault(valid)) || (!out.length && !keepEmpty)) delete o[key];
+        else o[key] = out;
+      });
+  }
+
+  _button(parent, label, fn) {
+    const b = mk('button', 'cbtn wide', label);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    parent.append(b);
+    return b;
+  }
+
+  // Bereich nur neu aufbauen, wenn sich Sichtbarkeit, Eingaben oder Sprache ändern
+  _section(box, cache, show, deps, build) {
+    box.hidden = !show;
+    const key = JSON.stringify([show, ...deps, resolveLang(this._hass)]);
+    if (key === this[cache]) return;
+    this[cache] = key;
+    box.replaceChildren();
+    if (show) build(this._ed());
+  }
+
+  // Farbe je Zustand in einer Zuordnung (Tor, Ring, Fenster-Warnung)
+  _stateMap(box, cache, o) {
+    const c = this._config;
+    this._section(box, cache, o.show, [c[o.key] || null, ...(o.deps || [])], (ed) => {
+      const map = c[o.key];
+      const changed = !!(map && Object.keys(map).length);
+      const body = this._detail(box, o.id, o.title(ed), changed);
+      body.append(mk('div', 'hint', o.info(ed)));
+      Object.entries(o.defs).forEach(([k, def]) => body.append(this._colorRow(o.label(ed, k), rawStateColor(map, k), toRgb(def), this._putMap(o.key, k))));
+      if (changed) this._button(body, o.reset(ed), this._clear([o.key]));
+    });
   }
 
   // Ausklappbarer Block für Farben; der Zustand (offen/zu) bleibt beim Neuaufbau erhalten
@@ -2799,40 +2992,22 @@ class RoomTileCardEditor extends HTMLElement {
     const mode = incomplete ? null : STATE_DEFS[slot.type] ? 'states' : numeric ? 'ranges' : custom ? 'states' : null;
     const states = incomplete ? [] : STATE_DEFS[slot.type] || (custom && !numeric ? this._statesFor(slot.entity) : []);
     const hidden = custom && !numeric && this._stdColorHidden(slot);
-    const key = JSON.stringify([this._sel, mode, slot.type, slot.entity, slot.state_colors || null, slot.ranges || null, slot.color || null, states, hidden, resolveLang(this._config, this._hass), this._config.accent || null]);
+    const key = JSON.stringify([this._sel, mode, slot.type, slot.entity, slot.state_colors || null, slot.ranges || null, slot.color || null, states, hidden, resolveLang(this._hass), this._config.accent || null]);
     if (key === this._colorKey) return;
     this._colorKey = key;
     box.replaceChildren();
     if (!mode) return;
 
     const std = this._accentRgb();
-    const stdRow = (label) =>
-      this._colorRow(label, slot.color, std, (hex) =>
-        this._mutSlot((cur) => {
-          if (hex) cur.color = hex;
-          else delete cur.color;
-        })
-      );
-    const resetAll = () => this._mutSlot((cur) => ['state_colors', 'ranges', 'color'].forEach((k) => delete cur[k]));
+    const mut = this._mutSlot;
+    const resetAll = this._clear(['state_colors', 'ranges', 'color'], mut);
     const changed = !!(slot.state_colors || slot.ranges || slot.color);
     const body = this._detail(box, `slot:${this._sel}`, mode === 'ranges' ? ed.rangesTitle : ed.slotLabels.stateColors, changed);
     body.append(mk('div', 'hint', mode === 'ranges' ? ed.rangesInfo : custom ? ed.statesInfoCustom : ed.statesInfo));
 
     if (mode === 'states') {
-      states.forEach((st) =>
-        body.append(
-          this._colorRow(this._stateLabel(slot, st), rawStateColor(slot.state_colors, st), this._stateDefault(slot, st), (hex) =>
-            this._mutSlot((cur) => {
-              const m = { ...(cur.state_colors || {}) };
-              [st, st === 'on' ? 'true' : st === 'off' ? 'false' : null].forEach((k) => k && delete m[k]);
-              if (hex) m[st] = hex;
-              if (Object.keys(m).length) cur.state_colors = m;
-              else delete cur.state_colors;
-            })
-          )
-        )
-      );
-      if (custom && !hidden) body.append(stdRow(ed.slotLabels.color));
+      states.forEach((st) => body.append(this._colorRow(this._stateLabel(slot, st), rawStateColor(slot.state_colors, st), this._stateDefault(slot, st), this._putMap('state_colors', st, mut))));
+      if (custom && !hidden) body.append(this._colorRow(ed.slotLabels.color, slot.color, std, this._put('color', mut)));
       if (custom) {
         const add = mk('div', 'addrow');
         const inp = mk('input', 'hex');
@@ -2850,392 +3025,146 @@ class RoomTileCardEditor extends HTMLElement {
         add.append(inp, btn);
         body.append(add, mk('div', 'chint', ed.slotLabels.stateExtraHelp));
       }
-      if (changed) {
-        const reset = mk('button', 'cbtn wide', ed.statesReset);
-        reset.type = 'button';
-        reset.addEventListener('click', resetAll);
-        body.append(reset);
-      }
+      if (changed) this._button(body, ed.statesReset, resetAll);
     } else {
-      const save = (list) =>
-        this._mutSlot((cur) => {
-          const out = list
-            .filter((r) => isNum(r.lim))
-            .map((r) => ({ above: Number(r.lim), ...(r.color ? { color: r.color } : {}) }))
-            .sort((a, b) => a.above - b.above);
-          if (out.length) cur.ranges = out;
-          else delete cur.ranges;
-        });
       this._rangesUI(body, {
-        dir: 'above',
-        rows: slotRanges(slot).map((r) => ({ lim: r.above, color: r.color })),
-        baseLabel: ed.slotLabels.color,
-        baseValue: slot.color,
-        baseDef: std,
-        onBase: (hex) =>
-          this._mutSlot((cur) => {
-            if (hex) cur.color = hex;
-            else delete cur.color;
-          }),
-        onRows: save,
-        newColor: HEX.warn,
-        canReset: changed,
-        onReset: resetAll,
-        resetLabel: ed.rangeReset,
+        dir: 'above', rows: slotRanges(slot).map((r) => ({ lim: r.above, color: r.color })), baseLabel: ed.slotLabels.color, baseValue: slot.color, baseDef: std, newColor: HEX.warn,
+        onBase: this._put('color', mut), onRows: this._rows('ranges', 'above', { mut }), canReset: changed, onReset: resetAll, resetLabel: ed.rangeReset,
       });
     }
   }
 
   // Farben des Garagentors je Zustand
   _renderDoorColors() {
-    const ed = this._ed();
     const c = this._config;
-    const box = this._doorBox;
-    const garage = c.mode === 'garage';
-    const show = garage && !!c.door;
-    box.hidden = !show;
-    const cols = doorColorsOf(c);
-    const key = JSON.stringify([show, cols, resolveLang(c, this._hass)]);
-    if (key === this._doorKey) return;
-    this._doorKey = key;
-    box.replaceChildren();
-    if (!show) return;
-    const changed = Object.keys(cols).length > 0;
-    const body = this._detail(box, 'door', ed.titles.doorColors, changed);
-    body.append(mk('div', 'hint', ed.statesInfo));
-    Object.keys(DOOR_DEFAULTS).forEach((k) =>
-      body.append(
-        this._colorRow(ed.labels[`color_door_${k}`], cols[k], toRgb(DOOR_DEFAULTS[k]), (hex) =>
-          this._mutCfg((cfg) => {
-            const m = { ...doorColorsOf(cfg) };
-            delete m[k];
-            if (hex) m[k] = hex;
-            if (Object.keys(m).length) cfg.door_colors = m;
-            else delete cfg.door_colors;
-          })
-        )
-      )
-    );
-    if (changed) {
-      const reset = mk('button', 'cbtn wide', ed.doorReset);
-      reset.type = 'button';
-      reset.addEventListener('click', () =>
-        this._mutCfg((cfg) => delete cfg.door_colors)
-      );
-      body.append(reset);
-    }
+    this._stateMap(this._doorBox, '_doorKey', {
+      id: 'door', key: 'door_colors', show: c.mode === 'garage' && !!c.door, defs: DOOR_DEFAULTS,
+      title: (ed) => ed.titles.doorColors, info: (ed) => ed.statesInfo, label: (ed, k) => ed.labels[`color_door_${k}`], reset: (ed) => ed.doorReset,
+    });
   }
 
   // Batteriefarben: Bereiche "unter Wert". Ohne eigene Einstellung gelten die Standardwerte (15 % rot, 30 % orange, sonst grün).
   _renderBatteryColors() {
-    const ed = this._ed();
     const c = this._config;
-    const box = this._batColorBox;
     // Nur sinnvoll, wenn mindestens ein Thermostat einen Batteriesensor hat (automatisch gefunden oder gewählt)
     const show = c.mode !== 'garage' && this._thermostats().some((id) => c.batteries?.[id] || findBattery(this._hass, id));
-    box.hidden = !show;
-    const key = JSON.stringify([show, c.battery_ranges || null, c.battery_color || null, resolveLang(c, this._hass)]);
-    if (key === this._batColorKey) return;
-    this._batColorKey = key;
-    box.replaceChildren();
-    if (!show) return;
-    const rows = Array.isArray(c.battery_ranges)
-      ? c.battery_ranges.filter((r) => r && isNum(r.below)).map((r) => ({ lim: Number(r.below), color: r.color }))
-      : BATTERY_DEFAULTS.map((r) => ({ lim: r.below, color: r.color }));
-    const sameAsDefault = (list) =>
-      list.length === BATTERY_DEFAULTS.length &&
-      [...list].sort((a, b) => a.lim - b.lim).every((r, i) => r.lim === BATTERY_DEFAULTS[i].below && sameRgb(toRgb(r.color), toRgb(BATTERY_DEFAULTS[i].color)));
-    const body = this._detail(box, 'bat', ed.batColorsTitle, !!(c.battery_ranges || c.battery_color));
-    body.append(mk('div', 'hint', ed.batColorsInfo));
-    this._rangesUI(body, {
-      dir: 'below',
-      rows,
-      baseLabel: ed.batBase,
-      baseValue: c.battery_color,
-      baseDef: toRgb(HEX.ok),
-      onBase: (hex) =>
-        this._mutCfg((cfg) => {
-          if (hex) cfg.battery_color = hex;
-          else delete cfg.battery_color;
-        }),
-      onRows: (list) =>
-        this._mutCfg((cfg) => {
-          const valid = list.filter((r) => isNum(r.lim));
-          const out = valid
-            .map((r) => ({ below: Number(r.lim), ...(r.color ? { color: r.color } : {}) }))
-            .sort((a, b) => a.below - b.below);
-          if (sameAsDefault(valid)) delete cfg.battery_ranges;
-          else cfg.battery_ranges = out;
-        }),
-      newColor: HEX.warn,
-      canReset: !!(c.battery_ranges || c.battery_color),
-      onReset: () =>
-        this._mutCfg((cfg) => {
-          delete cfg.battery_ranges;
-          delete cfg.battery_color;
-        }),
-      resetLabel: ed.batReset,
+    this._section(this._batColorBox, '_batColorKey', show, [c.battery_ranges || null, c.battery_color || null], (ed) => {
+      const rows = Array.isArray(c.battery_ranges)
+        ? c.battery_ranges.filter((r) => r && isNum(r.below)).map((r) => ({ lim: Number(r.below), color: r.color }))
+        : BATTERY_DEFAULTS.map((r) => ({ lim: r.below, color: r.color }));
+      const isDefault = (list) =>
+        list.length === BATTERY_DEFAULTS.length &&
+        [...list].sort((a, b) => a.lim - b.lim).every((r, i) => r.lim === BATTERY_DEFAULTS[i].below && sameRgb(toRgb(r.color), toRgb(BATTERY_DEFAULTS[i].color)));
+      const body = this._detail(this._batColorBox, 'bat', ed.batColorsTitle, !!(c.battery_ranges || c.battery_color));
+      body.append(mk('div', 'hint', ed.batColorsInfo));
+      this._rangesUI(body, {
+        dir: 'below', rows, baseLabel: ed.batBase, baseValue: c.battery_color, baseDef: toRgb(HEX.ok), newColor: HEX.warn,
+        onBase: this._put('battery_color'), onRows: this._rows('battery_ranges', 'below', { keepEmpty: true, isDefault }),
+        canReset: !!(c.battery_ranges || c.battery_color), onReset: this._clear(['battery_ranges', 'battery_color']), resetLabel: ed.batReset,
+      });
     });
   }
 
   // Farben der Außentemperatur-Warnung am Fenster-Symbol
   _renderRiskColors() {
-    const ed = this._ed();
     const c = this._config;
-    const box = this._riskBox;
-    const show = c.mode !== 'garage' && !!c.outdoor_temperature && [].concat(c.window || []).length > 0;
-    box.hidden = !show;
-    const key = JSON.stringify([show, c.risk_colors || null, resolveLang(c, this._hass)]);
-    if (key === this._riskKey) return;
-    this._riskKey = key;
-    box.replaceChildren();
-    if (!show) return;
-    const changed = !!(c.risk_colors && Object.keys(c.risk_colors).length);
-    const body = this._detail(box, 'risk', ed.riskColorsTitle, changed);
-    body.append(mk('div', 'hint', ed.riskInfo));
-    Object.keys(RISK_COLORS).forEach((k) =>
-      body.append(
-        this._colorRow(ed.riskLabels[k], rawStateColor(c.risk_colors, k), toRgb(RISK_COLORS[k]), (hex) =>
-          this._mutCfg((cfg) => {
-            const m = { ...(cfg.risk_colors || {}) };
-            delete m[k];
-            if (hex) m[k] = hex;
-            if (Object.keys(m).length) cfg.risk_colors = m;
-            else delete cfg.risk_colors;
-          })
-        )
-      )
-    );
-    if (changed) {
-      const reset = mk('button', 'cbtn wide', ed.riskReset);
-      reset.type = 'button';
-      reset.addEventListener('click', () => this._mutCfg((cfg) => delete cfg.risk_colors));
-      body.append(reset);
-    }
+    this._stateMap(this._riskBox, '_riskKey', {
+      id: 'risk', key: 'risk_colors', show: c.mode !== 'garage' && !!c.outdoor_temperature && [].concat(c.window || []).length > 0, defs: RISK_COLORS,
+      title: (ed) => ed.riskColorsTitle, info: (ed) => ed.riskInfo, label: (ed, k) => ed.riskLabels[k], reset: (ed) => ed.riskReset,
+    });
   }
 
   // Farbbereiche für Raumtemperatur und Luftfeuchte in einem Block: „ab Wert“, Grundfarbe darunter
   _renderNumColors() {
-    const ed = this._ed();
     const c = this._config;
-    const box = this._numBox;
-    const shows = {
-      temp: !!c.temperature || (c.mode !== 'garage' && this._thermostats().length > 0),
-      hum: !!c.humidity,
-    };
+    const shows = { temp: !!c.temperature || (c.mode !== 'garage' && this._thermostats().length > 0), hum: !!c.humidity };
     const kinds = Object.keys(shows).filter((k) => shows[k]);
-    box.hidden = !kinds.length;
-    const key = JSON.stringify([kinds, kinds.map((k) => [c[NUM_COLOR_SPECS[k].rangesKey] || null, c[NUM_COLOR_SPECS[k].colorKey] || null]), resolveLang(c, this._hass)]);
-    if (key === this._numKey) return;
-    this._numKey = key;
-    box.replaceChildren();
-    if (!kinds.length) return;
-    const changedAny = kinds.some((k) => c[NUM_COLOR_SPECS[k].rangesKey] || c[NUM_COLOR_SPECS[k].colorKey]);
-    const body = this._detail(box, 'num', ed.numColorsTitle, changedAny);
-    body.append(mk('div', 'hint', ed.numInfo));
-    kinds.forEach((kind) => {
-      const sp = NUM_COLOR_SPECS[kind];
-      const changed = !!(c[sp.rangesKey] || c[sp.colorKey]);
-      if (kinds.length > 1) body.append(mk('h4', '', ed[`${kind}ColorsTitle`]));
-      this._rangesUI(body, {
-        dir: 'above',
-        rows: slotRanges({ ranges: c[sp.rangesKey] }).map((r) => ({ lim: r.above, color: r.color })),
-        baseLabel: ed.numBase,
-        baseValue: c[sp.colorKey],
-        baseDef: toRgb('#94a3b8'),
-        onBase: (hex) =>
-          this._mutCfg((cfg) => {
-            if (hex) cfg[sp.colorKey] = hex;
-            else delete cfg[sp.colorKey];
-          }),
-        onRows: (list) =>
-          this._mutCfg((cfg) => {
-            const out = list
-              .filter((r) => isNum(r.lim))
-              .map((r) => ({ above: Number(r.lim), ...(r.color ? { color: r.color } : {}) }))
-              .sort((a, b) => a.above - b.above);
-            if (out.length) cfg[sp.rangesKey] = out;
-            else delete cfg[sp.rangesKey];
-          }),
-        newColor: HEX.warn,
-        start: sp.start,
-        step: sp.step,
-        canReset: changed,
-        onReset: () => this._mutCfg((cfg) => [sp.rangesKey, sp.colorKey].forEach((k) => delete cfg[k])),
-        resetLabel: ed[`${kind}Reset`],
+    const used = (k) => !!(c[NUM_COLOR_SPECS[k].rangesKey] || c[NUM_COLOR_SPECS[k].colorKey]);
+    this._section(this._numBox, '_numKey', kinds.length > 0, [kinds, kinds.map((k) => [c[NUM_COLOR_SPECS[k].rangesKey] || null, c[NUM_COLOR_SPECS[k].colorKey] || null])], (ed) => {
+      const body = this._detail(this._numBox, 'num', ed.numColorsTitle, kinds.some(used));
+      body.append(mk('div', 'hint', ed.numInfo));
+      kinds.forEach((kind) => {
+        const sp = NUM_COLOR_SPECS[kind];
+        const changed = used(kind);
+        if (kinds.length > 1) body.append(mk('h4', '', ed[`${kind}ColorsTitle`]));
+        this._rangesUI(body, {
+          dir: 'above', rows: slotRanges({ ranges: c[sp.rangesKey] }).map((r) => ({ lim: r.above, color: r.color })),
+          baseLabel: ed.numBase, baseValue: c[sp.colorKey], baseDef: toRgb('#94a3b8'), newColor: HEX.warn, start: sp.start, step: sp.step,
+          onBase: this._put(sp.colorKey), onRows: this._rows(sp.rangesKey, 'above'),
+          canReset: changed, onReset: this._clear([sp.rangesKey, sp.colorKey]), resetLabel: ed[`${kind}Reset`],
+        });
+        if (!changed) {
+          this._button(body, ed[`${kind}Preset`], () =>
+            this._mutCfg((cfg) => {
+              cfg[sp.colorKey] = sp.preset.base;
+              cfg[sp.rangesKey] = sp.preset.ranges.map((r) => ({ ...r }));
+            })
+          );
+        }
       });
-      if (!changed) {
-        const preset = mk('button', 'cbtn wide', ed[`${kind}Preset`]);
-        preset.type = 'button';
-        preset.addEventListener('click', () =>
-          this._mutCfg((cfg) => {
-            cfg[sp.colorKey] = sp.preset.base;
-            cfg[sp.rangesKey] = sp.preset.ranges.map((r) => ({ ...r }));
-          })
-        );
-        body.append(preset);
-      }
     });
   }
 
   // Ringfarben im Thermostat-Modus: Heizt, Bereit, Aus, Offline/unbekannt (gestrichelt) und der Marker der gemessenen Temperatur
   _renderRingColors() {
-    const ed = this._ed();
     const c = this._config;
-    const box = this._ringBox;
-    const show = c.mode !== 'garage' && this._thermostats().length > 0;
-    box.hidden = !show;
-    const key = JSON.stringify([show, c.ring_colors || null, c.accent || null, resolveLang(c, this._hass)]);
-    if (key === this._ringKey) return;
-    this._ringKey = key;
-    box.replaceChildren();
-    if (!show) return;
-    const defs = { heating: toRgb(HEX.heat), ready: this._accentRgb(), off: toRgb('#1e293b'), offline: toRgb(HEX.alert), marker: toRgb('#f8fafc') };
-    const changed = !!(c.ring_colors && Object.keys(c.ring_colors).length);
-    const body = this._detail(box, 'ring', ed.ringColorsTitle, changed);
-    body.append(mk('div', 'hint', ed.ringInfo));
-    Object.keys(defs).forEach((k) =>
-      body.append(
-        this._colorRow(ed.ringLabels[k], rawStateColor(c.ring_colors, k), defs[k], (hex) =>
-          this._mutCfg((cfg) => {
-            const m = { ...(cfg.ring_colors || {}) };
-            delete m[k];
-            if (hex) m[k] = hex;
-            if (Object.keys(m).length) cfg.ring_colors = m;
-            else delete cfg.ring_colors;
-          })
-        )
-      )
-    );
-    if (changed) {
-      const reset = mk('button', 'cbtn wide', ed.ringReset);
-      reset.type = 'button';
-      reset.addEventListener('click', () => this._mutCfg((cfg) => delete cfg.ring_colors));
-      body.append(reset);
-    }
+    this._stateMap(this._ringBox, '_ringKey', {
+      id: 'ring', key: 'ring_colors', show: c.mode !== 'garage' && this._thermostats().length > 0, deps: [c.accent || null],
+      defs: { heating: HEX.heat, ready: rgbToHex(this._accentRgb()), off: '#1e293b', offline: HEX.alert, marker: '#f8fafc' },
+      title: (ed) => ed.ringColorsTitle, info: (ed) => ed.ringInfo, label: (ed, k) => ed.ringLabels[k], reset: (ed) => ed.ringReset,
+    });
   }
 
   // Farben der Lüftungsempfehlung: je Empfehlung (Standard wie in der FreshAirIQ-Raumkarte) oder als Bereiche bei Zahlenwerten
   _renderVentColors() {
-    const ed = this._ed();
     const c = this._config;
-    const box = this._ventBox;
     const ent = c.vent ? this._hass.states[c.vent] : null;
-    box.hidden = !ent;
     const numeric = !!ent && this._numeric(ent);
     const extras = ent && !numeric ? this._statesFor(c.vent, c.vent_colors).filter((x) => !['unavailable', 'unknown'].includes(x) && !VENT_ACTIONS.includes(ventKey(x))) : [];
-    const key = JSON.stringify([c.vent || null, numeric, extras, c.vent_colors || null, c.vent_ranges || null, c.vent_color || null, resolveLang(c, this._hass)]);
-    if (key === this._ventKey) return;
-    this._ventKey = key;
-    box.replaceChildren();
-    if (!ent) return;
-    const neutral = toRgb('#94a3b8');
-    const baseDef = toRgb(c.vent_color) || neutral;
-    const changed = !!(c.vent_colors || c.vent_ranges || c.vent_color);
-    const body = this._detail(box, 'vent', ed.ventColorsTitle, changed);
-    body.append(mk('div', 'hint', ed.ventInfo));
-    if (numeric) {
-      this._rangesUI(body, {
-        dir: 'above',
-        rows: slotRanges({ ranges: c.vent_ranges }).map((r) => ({ lim: r.above, color: r.color })),
-        baseLabel: ed.ventBase,
-        baseValue: c.vent_color,
-        baseDef: neutral,
-        onBase: (hex) =>
-          this._mutCfg((cfg) => {
-            if (hex) cfg.vent_color = hex;
-            else delete cfg.vent_color;
-          }),
-        onRows: (list) =>
-          this._mutCfg((cfg) => {
-            const out = list
-              .filter((r) => isNum(r.lim))
-              .map((r) => ({ above: Number(r.lim), ...(r.color ? { color: r.color } : {}) }))
-              .sort((a, b) => a.above - b.above);
-            if (out.length) cfg.vent_ranges = out;
-            else delete cfg.vent_ranges;
-          }),
-        newColor: HEX.warn,
-        canReset: changed,
-        onReset: () => this._mutCfg((cfg) => ['vent_colors', 'vent_ranges', 'vent_color'].forEach((k) => delete cfg[k])),
-        resetLabel: ed.ventReset,
-      });
-      return;
-    }
-    const row = (k, label, def) =>
-      body.append(
-        this._colorRow(label, rawStateColor(c.vent_colors, k), def, (hex) =>
-          this._mutCfg((cfg) => {
-            const m = { ...(cfg.vent_colors || {}) };
-            delete m[k];
-            if (hex) m[k] = hex;
-            if (Object.keys(m).length) cfg.vent_colors = m;
-            else delete cfg.vent_colors;
-          })
-        )
-      );
-    VENT_ACTIONS.forEach((k) => row(k, ed.ventActions[k], toRgb(VENT_DEFAULTS[k])));
-    extras.forEach((k) => row(k, k, baseDef));
-    if (changed) {
-      const reset = mk('button', 'cbtn wide', ed.ventReset);
-      reset.type = 'button';
-      reset.addEventListener('click', () => this._mutCfg((cfg) => ['vent_colors', 'vent_ranges', 'vent_color'].forEach((k) => delete cfg[k])));
-      body.append(reset);
-    }
+    this._section(this._ventBox, '_ventKey', !!ent, [c.vent || null, numeric, extras, c.vent_colors || null, c.vent_ranges || null, c.vent_color || null], (ed) => {
+      const neutral = toRgb('#94a3b8');
+      const changed = !!(c.vent_colors || c.vent_ranges || c.vent_color);
+      const reset = this._clear(['vent_colors', 'vent_ranges', 'vent_color']);
+      const body = this._detail(this._ventBox, 'vent', ed.ventColorsTitle, changed);
+      body.append(mk('div', 'hint', ed.ventInfo));
+      if (numeric) {
+        this._rangesUI(body, {
+          dir: 'above', rows: slotRanges({ ranges: c.vent_ranges }).map((r) => ({ lim: r.above, color: r.color })),
+          baseLabel: ed.ventBase, baseValue: c.vent_color, baseDef: neutral, newColor: HEX.warn,
+          onBase: this._put('vent_color'), onRows: this._rows('vent_ranges', 'above'), canReset: changed, onReset: reset, resetLabel: ed.ventReset,
+        });
+        return;
+      }
+      const row = (k, label, def) => body.append(this._colorRow(label, rawStateColor(c.vent_colors, k), def, this._putMap('vent_colors', k)));
+      VENT_ACTIONS.forEach((k) => row(k, ed.ventActions[k], toRgb(VENT_DEFAULTS[k])));
+      extras.forEach((k) => row(k, k, toRgb(c.vent_color) || neutral));
+      if (changed) this._button(body, ed.ventReset, reset);
+    });
   }
 
   // Akzentfarbe (Standard: Türkis; im Theme-Design die Primärfarbe des Themes)
   _renderAccent() {
-    const ed = this._ed();
     const c = this._config;
-    const box = this._accentBox;
     const theme = c.design === 'theme';
-    box.hidden = theme && !c.accent;
-    const key = JSON.stringify([c.accent || null, theme, resolveLang(c, this._hass)]);
-    if (key === this._accentKey) return;
-    this._accentKey = key;
-    box.replaceChildren();
-    if (box.hidden) return;
-    const body = this._detail(box, 'accent', ed.labels.accent, !!c.accent);
-    body.append(
-      this._colorRow(ed.labels.accent, c.accent, toRgb(DEFAULT_ACCENT), (hex) =>
-        this._mutCfg((cfg) => {
-          if (hex) cfg.accent = hex;
-          else delete cfg.accent;
-        })
-      ),
-      mk('div', 'chint', ed.helpers.accent)
-    );
+    this._section(this._accentBox, '_accentKey', !(theme && !c.accent), [c.accent || null, theme], (ed) => {
+      const body = this._detail(this._accentBox, 'accent', ed.labels.accent, !!c.accent);
+      body.append(this._colorRow(ed.labels.accent, c.accent, toRgb(DEFAULT_ACCENT), this._put('accent')), mk('div', 'chint', ed.helpers.accent));
+    });
   }
 
   // Rahmen- und Hintergrundfarbe der Karte, dazu „Kartenstil zurücksetzen“
   _renderStyleColors() {
-    const ed = this._ed();
     const c = this._config;
-    const box = this._styleBox;
     const dark = c.design !== 'theme';
     const keys = ['card_radius', 'card_border_width', 'card_opacity', 'card_blur', 'card_border_color', 'card_background'];
     const set = keys.some((k) => c[k] !== undefined) || c.card_shadow === false;
-    const key = JSON.stringify([dark, c.card_border_color || null, c.card_background || null, set, c.accent || null, resolveLang(c, this._hass)]);
-    if (key === this._styleKey) return;
-    this._styleKey = key;
-    box.hidden = false;
-    box.replaceChildren();
-    const body = this._detail(box, 'cardstyle', ed.styleColorsTitle, !!(c.card_border_color || c.card_background));
-    body.append(mk('div', 'hint', ed.styleInfo));
-    const put = (k) => (hex) =>
-      this._mutCfg((cfg) => {
-        if (hex) cfg[k] = hex;
-        else delete cfg[k];
-      });
-    body.append(this._colorRow(ed.labels.card_border_color, c.card_border_color, this._accentRgb(), put('card_border_color')));
-    if (dark || c.card_background) body.append(this._colorRow(ed.labels.card_background, c.card_background, toRgb('#0f172a'), put('card_background')));
-    if (set) {
-      const reset = mk('button', 'cbtn wide', ed.styleReset);
-      reset.type = 'button';
-      reset.addEventListener('click', () => this._mutCfg((cfg) => [...keys, 'card_shadow'].forEach((k) => delete cfg[k])));
-      body.append(reset);
-    }
+    this._section(this._styleBox, '_styleKey', true, [dark, c.card_border_color || null, c.card_background || null, set, c.accent || null], (ed) => {
+      const body = this._detail(this._styleBox, 'cardstyle', ed.styleColorsTitle, !!(c.card_border_color || c.card_background));
+      body.append(mk('div', 'hint', ed.styleInfo));
+      body.append(this._colorRow(ed.labels.card_border_color, c.card_border_color, this._accentRgb(), this._put('card_border_color')));
+      if (dark || c.card_background) body.append(this._colorRow(ed.labels.card_background, c.card_background, toRgb('#0f172a'), this._put('card_background')));
+      if (set) this._button(body, ed.styleReset, this._clear([...keys, 'card_shadow']));
+    });
   }
 
   _inArea(areaId) {
@@ -3425,19 +3354,6 @@ class RoomTileCardEditor extends HTMLElement {
     const view = [
       { name: 'icon_size', selector: { number: { min: 20, max: 52, step: 1, mode: 'slider' } } },
       { name: 'text_size', selector: { number: { min: 8, max: 18, step: 1, mode: 'slider' } } },
-      {
-        name: 'language',
-        selector: {
-          select: {
-            mode: 'dropdown',
-            options: [
-              { value: 'auto', label: ed.auto },
-              { value: 'de', label: 'Deutsch' },
-              { value: 'en', label: 'English' },
-            ],
-          },
-        },
-      },
       ...(garage ? [] : [{ name: 'temp_buttons', selector: { boolean: {} } }]),
     ];
     const card = [
@@ -3565,7 +3481,7 @@ class RoomTileCardEditor extends HTMLElement {
     const c = this._config;
     this._batBox.hidden = c.mode === 'garage';
     const ids = this._thermostats();
-    const key = `${ids.join(',')}|${resolveLang(c, hass)}`;
+    const key = `${ids.join(',')}|${resolveLang(hass)}`;
     const name = (id) => hass.states[id]?.attributes?.friendly_name || id;
     if (key !== this._batKey) {
       this._batKey = key;
@@ -3663,13 +3579,13 @@ class RoomTileCardEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     const c = this._config;
     const flags = [c.show_room_name !== false, c.show_room_icon !== false, !!c.temperature, !!c.humidity, !!c.comfort, !!c.eco, this._thermostats().length > 0, [].concat(c.window || []).length > 0, [].concat(c.cover || []).length > 0, !!c.outdoor_temperature, !!c.vent, (c.card_opacity ?? 100) < 100].join(',');
-    const key = `${c.light_area}|${c.area_filter}|${c.climate}|${c.heat_label}|${c.mode}|${flags}|${this._labelReady}|${resolveLang(c, this._hass)}`;
+    const key = `${c.light_area}|${c.area_filter}|${c.climate}|${c.heat_label}|${c.mode}|${flags}|${this._labelReady}|${resolveLang(this._hass)}`;
     const data = {
       ...FORM_DEFAULTS,
       ...c,
       thermostats: this._thermostats(),
     };
-    [this._formTop, this._formRest, this._formVent, this._formRest2, this._formRest3, this._formBottom, this._formLook, this._formView, this._formCard].forEach((f) => {
+    this._forms().forEach((f) => {
       f.hass = this._hass;
       f.data = data;
     });
@@ -3700,7 +3616,7 @@ class RoomTileCardEditor extends HTMLElement {
       if (c[k]) iconVals[k] = c[k];
     });
     const slot = { ...base, ...iconVals };
-    const sKey = `${this._sel}|${slot.type}|${slot.label}|${slot.entity}|${this._slotMissing(slot).join(',')}|${resolveLang(c, this._hass)}`;
+    const sKey = `${this._sel}|${slot.type}|${slot.label}|${slot.entity}|${this._slotMissing(slot).join(',')}|${resolveLang(this._hass)}`;
     if (sKey !== this._slotKey) {
       this._slotKey = sKey;
       this._slotForm.schema = this._slotSchema(slot);
@@ -3721,3 +3637,4 @@ class RoomTileCardEditor extends HTMLElement {
 
 customElements.define('shfd-room-tile-card', RoomTileCard);
 customElements.define('shfd-room-tile-card-editor', RoomTileCardEditor);
+console.info(I18N[resolveLang()].log_loaded.replace('{v}', VERSION));
