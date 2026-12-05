@@ -12,10 +12,10 @@
    mode: thermostat (Standard) | garage (Tor mit Warnstufen "offen seit", Öffnen nur mit Bestätigung, confirm_open)
    thermostats: [climate, ...] alle gleichwertig · door: cover (Garagen-Modus) · batteries: { <climate>: <sensor> } (sonst automatisch: gleiches Gerät, Geräteklasse battery)
    room: { area, filter_by_area, show_name, show_icon, name, icon } · temperature, humidity, vent (in jedem Modus), vent_aware (Standard an: Lüftungsempfehlung als Kontext der Fensterwarnung)
-   windows, covers, motion: Listen · schedule, schedule_enabled, comfort, eco · light_labels, heat_label (Standard je Sprache, siehe DEFAULT_LABELS)
+   windows, covers, motion: Listen · schedule, schedule_enabled, comfort, eco · light_labels, heat_label (Standard je Sprache, siehe DEFAULT_LABELS) · scene_labels, switch_labels, power_labels, battery_labels, media_labels, safety_labels (nur Entitäten mit diesen Labels; leer = alle des Raums)
    outdoor: { temperature, cold_diff, heat_diff, min_room_temp } Fenster-Warnung nach Außentemperatur (Standard 10 K / 3 K / 16 °C)
    warn_after / alert_after: { door, window, cover } in Minuten, 0 = Stufe aus (Standard Tor und Fenster 15 / 30, Beschattung aus)
-   slots: Belegung der Symbole (je Slot type, entity, label, tap_action, hold_action, state_colors, ranges, color)
+   slots: Belegung der 14 Plätze (type u. a. comfort / eco für die Sollwert-Pills, temp_down / temp_up für die Plus-/Minus-Tasten; je Slot type, entity, unit (Leistung: auto | W | kW), on_is_active (Medien: Zustand „an“ zählt als aktiv, Standard an), label, tap_action, hold_action, state_colors, ranges, color)
    colors: { ring, risk, door, vent: { states, ranges, base }, battery: { ranges, base }, temperature: { ranges, base }, humidity: { ranges, base } }
            ranges: [{ above, color }] (Batterie: [{ below, color }]), base = Grundfarbe; Farben immer als Hex. Standardfarben sind CSS-Variablen (--hrc-ok, ...), im Theme-Design die Farben des Dashboards.
    icons: { window, window_open, light, ... } · appearance: { design, accent, icon_size, text_size, temp_buttons, radius, border_width, border_color, background, opacity, blur, shadow }
@@ -50,6 +50,15 @@ const DEFAULT_ICONS = {
   icon_window_open: 'mdi:window-open',
   icon_light: 'mdi:lightbulb-on',
   icon_light_off: 'mdi:lightbulb-outline',
+  icon_safety: 'mdi:shield-check',
+  icon_safety_alarm: 'mdi:shield-alert',
+  icon_media: 'mdi:speaker-wireless',
+  icon_media_off: 'mdi:speaker-off',
+  icon_power: 'mdi:flash',
+  icon_switch: 'mdi:toggle-switch',
+  icon_switch_off: 'mdi:toggle-switch-off-outline',
+  icon_scene: 'mdi:palette-outline',
+  icon_scene_active: 'mdi:palette',
   icon_cover: 'mdi:blinds',
   icon_cover_open: 'mdi:blinds-open',
   icon_presence: 'mdi:motion-sensor',
@@ -72,10 +81,17 @@ const DEFAULT_ICONS = {
 const SLOT_ICON_KEYS = {
   window: ['icon_window', 'icon_window_open'],
   light: ['icon_light', 'icon_light_off'],
+  scene: ['icon_scene_active', 'icon_scene'],
+  switch: ['icon_switch', 'icon_switch_off'],
+  power: ['icon_power'],
+  media: ['icon_media', 'icon_media_off'],
+  safety: ['icon_safety', 'icon_safety_alarm'],
   cover: ['icon_cover', 'icon_cover_open'],
   presence: ['icon_presence', 'icon_presence_off'],
   mode: ['icon_mode', 'icon_mode_off'],
   schedule: ['icon_schedule'],
+  comfort: ['icon_comfort'],
+  eco: ['icon_eco'],
 };
 
 // Positionen (Slots) rund um den Ring: x/y in Prozent der Kartenbreite (y = Oberkante des Symbols)
@@ -90,9 +106,13 @@ const SLOT_POS = {
   corner_tr: { x: 92, y: 5 },
   corner_bl: { x: 9, y: 86 },
   corner_br: { x: 91, y: 86 },
+  bottom_left: { x: 36, y: 82 },
+  bottom_right: { x: 64, y: 82 },
+  middle_left: { x: 24, y: 44 },
+  middle_right: { x: 76, y: 44 },
 };
 const SLOT_IDS = Object.keys(SLOT_POS);
-const SLOT_TYPES = ['none', 'room', 'window', 'light', 'cover', 'presence', 'mode', 'schedule', 'custom'];
+const SLOT_TYPES = ['none', 'room', 'window', 'light', 'scene', 'switch', 'power', 'battery', 'media', 'safety', 'cover', 'presence', 'mode', 'schedule', 'comfort', 'eco', 'temp_down', 'temp_up', 'custom'];
 const DEFAULT_SLOTS = {
   corner_tl: { type: 'room' },
   top: { type: 'window' },
@@ -101,6 +121,10 @@ const DEFAULT_SLOTS = {
   lower_left: { type: 'presence' },
   lower_center: { type: 'mode' },
   lower_right: { type: 'schedule' },
+  bottom_left: { type: 'comfort' },
+  bottom_right: { type: 'eco' },
+  middle_left: { type: 'temp_down' },
+  middle_right: { type: 'temp_up' },
 };
 // Ohne eigene Belegung gilt die Standardbelegung.
 // Fehlt in einer gespeicherten Belegung die linke obere Ecke, bleibt dort wie bisher der Raum (Icon + Name).
@@ -111,17 +135,55 @@ const DEFAULT_SLOTS_GARAGE = {
   lower_left: { type: 'presence' },
 };
 // Slot-Typen, die nur im Thermostat-Modus sinnvoll sind
-const HEATING_SLOT_TYPES = ['mode', 'schedule'];
+const HEATING_SLOT_TYPES = ['mode', 'schedule', 'comfort', 'eco', 'temp_down', 'temp_up'];
+// Feste Symbole der Plus-/Minus-Tasten für die Solltemperatur
+const TEMP_SLOT_ICONS = { temp_down: 'mdi:minus', temp_up: 'mdi:plus' };
+// Szene gilt als aktiv, wenn seit ihrer Aktivierung (plus Nachlaufzeit der Geräte) keine ihrer Entitäten mehr geändert wurde
+const SCENE_GRACE_MS = 10000;
+
+// Gruppen im Raum: Entitäten einer Domain im Bereich der Karte, ohne Labels alle, mit Labels nur die mit diesen Labels.
+// Eine Gruppe braucht nur einen Eintrag hier, ihre Darstellung (Symbol, Popup) steht in groupTile und _groupPopup.
+// Melder der Sicherheits-Gruppe (Geräteklassen von binary_sensor; „an“ = Alarm)
+const SAFETY_CLASSES = ['smoke', 'moisture', 'gas', 'carbon_monoxide', 'safety'];
+const GROUP_DEFS = {
+  light: { popup: 'lights', labels: 'light_labels', title: 'light', none: 'no_lights', noneLabels: 'no_lights_labels', domain: 'light.', service: 'light' },
+  switch: { popup: 'switches', labels: 'switch_labels', title: 'switches', none: 'no_switches', noneLabels: 'no_switches_labels', domain: 'switch.', service: 'switch' },
+  scene: { popup: 'scenes', labels: 'scene_labels', title: 'scenes', none: 'no_scenes', noneLabels: 'no_scenes_labels', domain: 'scene.' },
+  safety: { popup: 'safety', labels: 'safety_labels', title: 'safety', none: 'no_safety', noneLabels: 'no_safety_labels', domain: 'binary_sensor.', test: (e) => SAFETY_CLASSES.includes(e?.attributes?.device_class) },
+  media: { popup: 'media', labels: 'media_labels', title: 'media', none: 'no_media', noneLabels: 'no_media_labels', domain: 'media_player.' },
+  battery: { popup: 'batteries', labels: 'battery_labels', title: 'batteries', none: 'no_batteries', noneLabels: 'no_batteries_labels', domain: 'sensor.', test: (e) => e?.attributes?.device_class === 'battery' },
+  power: { popup: 'power', labels: 'power_labels', title: 'power', none: 'no_power', noneLabels: 'no_power_labels', domain: 'sensor.', test: (e) => e?.attributes?.device_class === 'power' },
+};
+const GROUP_BY_POPUP = Object.fromEntries(Object.entries(GROUP_DEFS).map(([type, d]) => [d.popup, type]));
+// Leistung: Umrechnung in Watt und Anzeige (auto: unter 100 W in Watt, sonst kW mit höchstens 2 Nachkommastellen)
+const POWER_UNITS = { mW: 0.001, W: 1, kW: 1000, MW: 1000000, GW: 1000000000 };
+const toWatt = (e) => (e && isNum(e.state) && POWER_UNITS[e.attributes?.unit_of_measurement ?? 'W'] ? Number(e.state) * POWER_UNITS[e.attributes?.unit_of_measurement ?? 'W'] : NaN);
+const fmtPower = (w, unit, lang) => {
+  if (!isFinite(w)) return '–';
+  const num = (x, d) => {
+    const f = 10 ** d;
+    return (Math.round(x * f) / f + 0).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: d });
+  };
+  const kw = unit === 'kW' || (unit !== 'W' && Math.abs(w) >= 100);
+  return kw ? `${num(w / 1000, 2)} kW` : `${num(w, 0)} W`;
+};
 const effectiveSlots = (cfg) =>
   cfg && cfg.slots && typeof cfg.slots === 'object'
-    ? { corner_tl: { type: 'room' }, ...cfg.slots }
+    ? {
+        corner_tl: { type: 'room' },
+        // Eigene Belegungen ohne die zusätzlichen Plätze behalten Komfort, Eco und die Plus-/Minus-Tasten wie bisher (Thermostat-Modus)
+        ...(cfg.mode !== 'garage' && cfg.comfort ? { bottom_left: { type: 'comfort' } } : {}),
+        ...(cfg.mode !== 'garage' && cfg.eco ? { bottom_right: { type: 'eco' } } : {}),
+        ...(cfg.mode !== 'garage' && cfg.temp_buttons !== false ? { middle_left: { type: 'temp_down' }, middle_right: { type: 'temp_up' } } : {}),
+        ...cfg.slots,
+      }
     : cfg?.mode === 'garage'
     ? DEFAULT_SLOTS_GARAGE
     : DEFAULT_SLOTS;
 
 const SLOT_ICON_KEY = {
-  window: 'icon_window', light: 'icon_light', cover: 'icon_cover',
-  presence: 'icon_presence', mode: 'icon_mode', schedule: 'icon_schedule',
+  window: 'icon_window', light: 'icon_light', scene: 'icon_scene', switch: 'icon_switch', power: 'icon_power', media: 'icon_media', safety: 'icon_safety', cover: 'icon_cover',
+  presence: 'icon_presence', mode: 'icon_mode', schedule: 'icon_schedule', comfort: 'icon_comfort', eco: 'icon_eco',
 };
 // Ersatz-Icons, falls das Home-Assistant-Icon-Element nicht verfügbar ist
 const DEVICE_CLASS_ICONS = {
@@ -162,6 +224,7 @@ const LIGHT_COLOR = 'var(--hrc-light)';
 const slotIcon = (cfg, slot, hass, active = true) => {
   const type = slot?.type;
   if (SLOT_ICON_KEY[type]) return cfg?.[SLOT_ICON_KEY[type]] || DEFAULT_ICONS[SLOT_ICON_KEY[type]];
+  if (TEMP_SLOT_ICONS[type]) return TEMP_SLOT_ICONS[type];
   if (type === 'room') return cfg?.room_icon || hass?.areas?.[cfg?.light_area]?.icon || 'mdi:home';
   if (type === 'custom') {
     const e = slot.entity && hass?.states?.[slot.entity];
@@ -186,6 +249,10 @@ const stateColorOf = (map, state) => colorOf(rawStateColor(map, state));
 const STATE_DEFAULTS = {
   window: { closed: HEX.ok, open: HEX.open, warn: HEX.warn, alert: HEX.alert, unknown: HEX.muted },
   light: { on: HEX.light, off: HEX.muted },
+  scene: { active: null, idle: HEX.muted }, // null = Akzentfarbe
+  switch: { on: null, off: HEX.muted },
+  media: { playing: null, paused: HEX.open, idle: HEX.muted }, // null = Akzentfarbe
+  safety: { alarm: HEX.alert, ok: HEX.muted, unknown: HEX.muted },
   cover: { closed: HEX.muted, open: HEX.open, warn: HEX.warn, alert: HEX.alert, moving: HEX.moving, unknown: HEX.muted },
   presence: { idle: HEX.muted, active: HEX.ok, unknown: HEX.muted },
   mode: { heating: HEX.alert, ready: HEX.heat, off: HEX.muted, offline: HEX.alert },
@@ -204,6 +271,10 @@ const DOOR_DEFAULTS = { closed: HEX.ok, open: HEX.open, warn: HEX.warn, alert: H
 const STATE_DEFS = {
   window: ['closed', 'open', 'warn', 'alert', 'unknown'],
   light: ['on', 'off'],
+  scene: ['active', 'idle'],
+  switch: ['on', 'off'],
+  media: ['playing', 'paused', 'idle'],
+  safety: ['alarm', 'ok', 'unknown'],
   cover: ['closed', 'open', 'warn', 'alert', 'moving', 'unknown'],
   presence: ['idle', 'active', 'unknown'],
   mode: ['heating', 'ready', 'off', 'offline'],
@@ -300,7 +371,7 @@ const USER_PATH = {
   card_background: 'appearance.background', card_opacity: 'appearance.opacity', card_blur: 'appearance.blur', card_shadow: 'appearance.shadow',
 };
 const INTERNAL_KEY = Object.fromEntries(Object.entries(USER_PATH).map(([k, p]) => [p, k]));
-const USER_ORDER = ['type', 'mode', 'thermostats', 'door', 'confirm_open', 'room', 'temperature', 'humidity', 'vent', 'vent_aware', 'windows', 'covers', 'motion', 'schedule', 'schedule_enabled', 'comfort', 'eco', 'light_labels', 'heat_label', 'batteries', 'outdoor', 'warn_after', 'alert_after', 'slots', 'colors', 'icons', 'appearance'];
+const USER_ORDER = ['type', 'mode', 'thermostats', 'door', 'confirm_open', 'room', 'temperature', 'humidity', 'vent', 'vent_aware', 'windows', 'covers', 'motion', 'schedule', 'schedule_enabled', 'comfort', 'eco', 'light_labels', 'scene_labels', 'switch_labels', 'power_labels', 'battery_labels', 'media_labels', 'safety_labels', 'heat_label', 'batteries', 'outdoor', 'warn_after', 'alert_after', 'slots', 'colors', 'icons', 'appearance'];
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const fromUser = (cfg) => {
   if (!isObj(cfg)) return cfg;
@@ -577,6 +648,14 @@ const I18N = {
     on_s: 'an', off_s: 'aus',
     no_lights: 'Keine Lichter in diesem Bereich.',
     no_lights_labels: 'Keine Lichter mit den Labels {l} in diesem Bereich.',
+    scenes: 'Szenen', no_scenes: 'Keine Szenen in diesem Bereich.', no_scenes_labels: 'Keine Szenen mit den Labels {l} in diesem Bereich.',
+    scene_last: 'Zuletzt vor {t}', scene_never: 'Noch nicht aktiviert', scene_active: 'Aktiv',
+    switches: 'Schalter', no_switches: 'Keine Schalter in diesem Bereich.', no_switches_labels: 'Keine Schalter mit den Labels {l} in diesem Bereich.',
+    since_on: 'An seit {t}', since_off: 'Aus seit {t}',
+    safety: 'Sicherheit', no_safety: 'Keine Rauch-, Wasser- oder Gasmelder in diesem Bereich.', no_safety_labels: 'Keine Melder mit den Labels {l} in diesem Bereich.',
+    media: 'Medien', no_media: 'Keine Mediaplayer in diesem Bereich.', no_media_labels: 'Keine Mediaplayer mit den Labels {l} in diesem Bereich.', media_pause_all: 'Alle pausieren', media_play: 'Wiedergabe', media_pause: 'Pause', media_prev: 'Zurück', media_next: 'Weiter', media_volume: 'Lautstärke',
+    batteries: 'Batterien', no_batteries: 'Keine Batteriesensoren in diesem Bereich.', no_batteries_labels: 'Keine Batteriesensoren mit den Labels {l} in diesem Bereich.',
+    power: 'Leistung', no_power: 'Keine Leistungssensoren in diesem Bereich.', no_power_labels: 'Keine Leistungssensoren mit den Labels {l} in diesem Bereich.', power_total: 'Summe',
     no_covers: 'Keine Beschattung konfiguriert.',
     no_windows: 'Keine Fenster oder Türen konfiguriert.',
     no_motion: 'Keine Bewegungsmelder konfiguriert.',
@@ -607,6 +686,14 @@ const I18N = {
     on_s: 'on', off_s: 'off',
     no_lights: 'No lights in this area.',
     no_lights_labels: 'No lights with labels {l} in this area.',
+    scenes: 'Scenes', no_scenes: 'No scenes in this area.', no_scenes_labels: 'No scenes with labels {l} in this area.',
+    scene_last: 'Last used {t} ago', scene_never: 'Not used yet', scene_active: 'Active',
+    switches: 'Switches', no_switches: 'No switches in this area.', no_switches_labels: 'No switches with labels {l} in this area.',
+    since_on: 'On for {t}', since_off: 'Off for {t}',
+    safety: 'Safety', no_safety: 'No smoke, water or gas detectors in this area.', no_safety_labels: 'No detectors with labels {l} in this area.',
+    media: 'Media', no_media: 'No media players in this area.', no_media_labels: 'No media players with labels {l} in this area.', media_pause_all: 'Pause all', media_play: 'Play', media_pause: 'Pause', media_prev: 'Previous', media_next: 'Next', media_volume: 'Volume',
+    batteries: 'Batteries', no_batteries: 'No battery sensors in this area.', no_batteries_labels: 'No battery sensors with labels {l} in this area.',
+    power: 'Power', no_power: 'No power sensors in this area.', no_power_labels: 'No power sensors with labels {l} in this area.', power_total: 'Total',
     no_covers: 'No shading configured.',
     no_windows: 'No windows or doors configured.',
     no_motion: 'No motion sensors configured.',
@@ -766,6 +853,12 @@ const STYLE = `
   .rng { width: 100%; accent-color: var(--acc); margin: 2px 0 0; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
   .empty { padding: 8px 4px; color: var(--hrc-text2); font-size: 14px; }
+  .row.med .n { min-width: 0; overflow: hidden; }
+  .row.med .nm, .row.med .n .s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row.scn { flex-wrap: nowrap; cursor: pointer; }
+  .row.scn .n { min-width: 0; overflow: hidden; }
+  .row.scn .nm, .row.scn .n .s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row.scn.on { background: color-mix(in srgb, var(--acc) 12%, transparent); border-radius: 8px; }
 `;
 
 // Entitäten eines Bereichs (direkt oder über das Gerät zugeordnet)
@@ -1080,10 +1173,23 @@ class RoomTileCard extends HTMLElement {
       } else if (act === 'toggle') {
         this._call('homeassistant', 'toggle', { entity_id: id });
       } else if (act === 'all-on' || act === 'all-off') {
-        const ids = this._areaLights();
+        const def = GROUP_DEFS[id];
+        const ids = def?.service ? this._groupIds(id) : [];
         if (ids.length) {
-          this._call('light', act === 'all-on' ? 'turn_on' : 'turn_off', { entity_id: ids });
+          this._call(def.service, act === 'all-on' ? 'turn_on' : 'turn_off', { entity_id: ids });
         }
+      } else if (act === 'media-toggle') {
+        const st0 = hass.states[id];
+        const feat = st0?.attributes?.supported_features || 0;
+        if (['playing', 'buffering'].includes(st0?.state)) this._call('media_player', 'media_pause', { entity_id: id });
+        else this._call('media_player', feat & 16384 ? 'media_play' : 'media_play_pause', { entity_id: id });
+      } else if (act === 'media-prev' || act === 'media-next') {
+        this._call('media_player', act === 'media-prev' ? 'media_previous_track' : 'media_next_track', { entity_id: id });
+      } else if (act === 'media-pause-all') {
+        const ids = this._groupIds('media').filter((x) => ['playing', 'buffering'].includes(hass.states[x]?.state));
+        if (ids.length) this._call('media_player', 'media_pause', { entity_id: ids });
+      } else if (act === 'scene') {
+        this._call('scene', 'turn_on', { entity_id: id });
       } else if (act === 'cover-open') {
         this._call('cover', 'open_cover', { entity_id: id });
       } else if (act === 'cover-close') {
@@ -1122,7 +1228,7 @@ class RoomTileCard extends HTMLElement {
       }
     });
     ov.addEventListener('pointerdown', (e) => {
-      if (e.target.closest && e.target.closest('[data-pos]')) this._drag = true;
+      if (e.target.closest && e.target.closest('[data-pos], [data-vol]')) this._drag = true;
     });
     ['pointerup', 'pointercancel'].forEach((ev) =>
       ov.addEventListener(ev, () => {
@@ -1132,6 +1238,12 @@ class RoomTileCard extends HTMLElement {
       })
     );
     ov.addEventListener('change', (e) => {
+      const vol = e.target.closest && e.target.closest('[data-vol]');
+      if (vol) {
+        this._drag = false;
+        this._call('media_player', 'volume_set', { entity_id: vol.dataset.vol, volume_level: Number(vol.value) / 100 });
+        return;
+      }
       const el = e.target.closest && e.target.closest('[data-pos]');
       this._drag = false;
       if (!el) return;
@@ -1376,7 +1488,7 @@ class RoomTileCard extends HTMLElement {
     const cfg = this._config;
     if (!hass || !cfg) return;
     if (action === 'noop') return;
-    if (['lights', 'covers', 'windows', 'motion', 'climates', 'door'].includes(action)) {
+    if (['lights', 'switches', 'scenes', 'power', 'batteries', 'media', 'safety', 'covers', 'windows', 'motion', 'climates', 'door'].includes(action)) {
       this._setPopup(action);
       return;
     }
@@ -1420,7 +1532,7 @@ class RoomTileCard extends HTMLElement {
       ...[].concat(v.window || []),
       ...[].concat(v.cover || []),
       ...[].concat(v.motion || []),
-      ...this._areaLights(),
+      ...Object.keys(GROUP_DEFS).flatMap((tp) => (this._slotOf(tp) ? this._groupRefs(tp) : [])),
       ...Object.values(effectiveSlots(v)).map((s) => s && s.entity),
     ];
     return [hass.areas, hass.entities, this._labelsReady, this._pend ? this._pend.val : null, this._lang(),
@@ -1494,6 +1606,7 @@ class RoomTileCard extends HTMLElement {
 
   // Läuft eine „offen seit“-Stufe? Dann braucht die Karte einen Takt, auch wenn sich kein Zustand ändert
   _timed() {
+    if (['lights', 'switches', 'scenes', 'safety'].includes(this._popup)) return true; // Zeitangaben im Popup aktuell halten
     const st = this._hass.states;
     const c = this._config;
     const wi = windowInfo(c, this._hass, this._ids('window'));
@@ -1508,41 +1621,208 @@ class RoomTileCard extends HTMLElement {
     return [].concat(this._config[key] || []).filter((id) => id && st[id]);
   }
 
-  _computeLightGroups() {
+  _slotOf(type) {
+    return Object.values(effectiveSlots(this._config)).find((x) => x && x.type === type);
+  }
+
+  _groupSpecs(type) {
+    if (type === 'light') return this._lightLabelSpecs();
+    return [].concat(this._config?.[GROUP_DEFS[type].labels] || []).filter(Boolean).map((id) => ({ id, name: this._labelById?.[id] || id }));
+  }
+
+  _computeGroups(type) {
     const hass = this._hass;
     const area = this._config?.light_area;
+    const def = GROUP_DEFS[type];
     if (!hass || !area) return [];
     const name = (id) => hass.states[id]?.attributes?.friendly_name || id;
     const sort = (list) => list.sort((a, b) => name(a).localeCompare(name(b), this._lang()));
     const all = Object.keys(hass.entities || {}).filter((id) => {
-      if (!id.startsWith('light.')) return false;
-      const e = hass.entities?.[id];
-      const a = e?.area_id || hass.devices?.[e?.device_id]?.area_id;
-      return a === area;
+      if (!id.startsWith(def.domain) || (def.test && !def.test(hass.states[id]))) return false;
+      const e = hass.entities[id];
+      return (e?.area_id || hass.devices?.[e?.device_id]?.area_id) === area;
     });
-    const specs = this._lightLabelSpecs();
+    const specs = this._groupSpecs(type);
     if (!specs.length) return [{ name: null, ids: sort(all) }];
     const used = new Set();
     const groups = [];
     specs.forEach((spec) => {
-      const g = all.filter((id) => !used.has(id) && (hass.entities?.[id]?.labels || []).includes(spec.id));
+      const g = all.filter((id) => !used.has(id) && (hass.entities[id]?.labels || []).includes(spec.id));
       g.forEach((id) => used.add(id));
       if (g.length) groups.push({ name: spec.name, ids: sort(g) });
     });
     return groups;
   }
 
-  // Lichter des Bereichs, nach Labels gruppiert; die Suche läuft nur bei Änderungen an Registry oder Konfiguration
-  _lightGroups() {
+  // Entitäten der Gruppe im Raum, nach Labels gruppiert; die Suche läuft nur bei Änderungen an Registry oder Konfiguration
+  _groups(type) {
     const hass = this._hass;
     if (!hass || !this._config?.light_area) return [];
-    const groups = this._memo('lights', [hass.entities, hass.devices, this._config, this._labelsReady, this._lang()], () => this._computeLightGroups());
+    const groups = this._memo(`group:${type}`, [hass.entities, hass.devices, this._config, this._labelsReady, this._lang()], () => this._computeGroups(type));
     const st = hass.states;
-    return groups.map((g) => ({ name: g.name, ids: g.ids.filter((id) => st[id]) })).filter((g) => g.ids.length || g.name === null);
+    return groups.map((g) => ({ name: g.name, ids: g.ids.filter((id) => st[id]) })).filter((g) => g.ids.length);
   }
 
-  _areaLights() {
-    return this._lightGroups().flatMap((g) => g.ids);
+  _groupIds(type) {
+    return this._groups(type).flatMap((g) => g.ids);
+  }
+
+  // Zustandsobjekte, die ein Neuaufbau der Karte beachten muss (bei Szenen auch deren Entitäten)
+  _groupRefs(type) {
+    const st = this._hass.states;
+    const ids = this._groupIds(type);
+    return type === 'scene' ? [...ids, ...ids.flatMap((id) => [].concat(st[id]?.attributes?.entity_id || []))] : ids;
+  }
+
+  // Der Zustand einer Szene ist der Zeitpunkt der letzten Aktivierung. Aktiv = zuletzt aktivierte Szene, deren Entitäten sich seitdem nicht mehr geändert haben.
+  _sceneInfo() {
+    const st = this._hass.states;
+    const ids = this._groupIds('scene');
+    let active = null;
+    let best = -Infinity;
+    ids.forEach((id) => {
+      const at = Date.parse(st[id].state);
+      if (!isFinite(at) || at <= best) return;
+      const members = [].concat(st[id].attributes?.entity_id || []).map((m) => st[m]).filter(Boolean);
+      if (!members.length) return;
+      if (members.some((m) => Date.parse(m.last_updated) > at + SCENE_GRACE_MS)) return;
+      active = id;
+      best = at;
+    });
+    return { ids, active };
+  }
+
+  // Leistung: Summe aller gültigen Werte in Watt (NaN, wenn kein Sensor einen Wert liefert)
+  _powerInfo() {
+    const st = this._hass.states;
+    const ids = this._groupIds('power');
+    const items = ids.map((id) => ({ id, w: toWatt(st[id]) })).filter((x) => isFinite(x.w));
+    return { ids, items, total: items.length ? items.reduce((a, x) => a + x.w, 0) : NaN };
+  }
+
+  // Batterien im Raum: Prozentwerte (nur Einheit %), niedrigster Stand und Zahl der Geräte unter der ersten Grenze der Batteriefarben
+  _batteryGroupInfo() {
+    const st = this._hass.states;
+    const ids = this._groupIds('battery');
+    const items = ids.map((id) => {
+      const e = st[id];
+      const ok = isNum(e.state) && [undefined, '%'].includes(e.attributes?.unit_of_measurement);
+      return { id, ok, value: ok ? Number(e.state) : NaN };
+    });
+    const known = items.filter((x) => x.ok);
+    const lowest = known.reduce((m, x) => (!m || x.value < m.value ? x : m), null);
+    const weak = known.filter((x) => batteryHit(x.value, this._config)).length;
+    return { ids, items, lowest, weak, min: lowest ? lowest.value : NaN };
+  }
+
+  // Popup einer Gruppe: Titel, Kopfzeile (Alle an/aus) und Zeilen
+  _groupPopup(type, { t, st, fname, onOff }) {
+    const def = GROUP_DEFS[type];
+    const groups = this._groups(type);
+    const sec = (g) => (g.name ? `<div class="sec">${esc(g.name)}</div>` : '');
+    let head = '';
+    let body = '';
+    if (type === 'light' || type === 'switch') {
+      head = `<button class="btn" data-pop="all-on" data-id="${type}">${t('all_on')}</button><button class="btn" data-pop="all-off" data-id="${type}">${t('all_off')}</button>`;
+      const row = (id) => {
+        const s = st[id];
+        const on = s.state === 'on';
+        const info = onOff(s, s.attributes.brightness != null ? Math.round(s.attributes.brightness / 2.55) + ' %' : '');
+        return `<div class="row"><div class="n" data-pop="info" data-id="${esc(id)}">${fname(id)}<div class="s">${esc(info)}</div></div>
+          <div class="sw ${on ? 'on' : ''}" data-pop="toggle" data-id="${esc(id)}"></div></div>`;
+      };
+      body = groups.map((g) => sec(g) + g.ids.map(row).join('')).join('');
+    } else if (type === 'scene') {
+      const info = this._sceneInfo();
+      const actCol = this._sc('scene', 'active', 'var(--acc)');
+      const row = (id) => {
+        const s = st[id];
+        const name = s.attributes?.friendly_name || id;
+        const on = id === info.active;
+        const at = Date.parse(s.state);
+        const sub = s.state === 'unavailable' ? t('unavailable') : isFinite(at) ? t('scene_last', { t: fmtDuration((Date.now() - at) / 60000) }) : t('scene_never');
+        return `<div class="row scn${on ? ' on' : ''}" data-pop="scene" data-id="${esc(id)}" title="${esc(name)}">
+          <div class="n"><div class="nm">${esc(name)}</div><div class="s">${esc(sub)}</div></div>
+          ${on ? `<div class="s" style="color:${actCol};margin:0;flex:none"><span class="dot" style="background:${actCol}"></span>${t('scene_active')}</div>` : ''}</div>`;
+      };
+      body = groups.map((g) => sec(g) + g.ids.map(row).join('')).join('');
+    } else if (type === 'power') {
+      const pi = this._powerInfo();
+      const unit = this._slotOf('power')?.unit;
+      const lang = this._lang();
+      const watts = new Map(pi.items.map((x) => [x.id, x.w]));
+      const row = (id) => {
+        const w = watts.get(id);
+        const txt = isFinite(w) ? fmtPower(w, unit, lang) : st[id].state === 'unavailable' ? t('unavailable') : t('unknown');
+        return `<div class="row"><div class="n" data-pop="info" data-id="${esc(id)}">${fname(id)}</div><div class="s" style="margin:0;color:var(--hrc-text);white-space:nowrap">${esc(txt)}</div></div>`;
+      };
+      const byValue = (g) => g.ids.slice().sort((a, b) => (watts.has(b) ? watts.get(b) : -Infinity) - (watts.has(a) ? watts.get(a) : -Infinity));
+      const total = pi.items.length ? `<div class="row"><div class="n" style="cursor:default;font-weight:600">${t('power_total')}</div><div class="s" style="margin:0;color:var(--hrc-text);font-weight:600;white-space:nowrap">${esc(fmtPower(pi.total, unit, lang))}</div></div>` : '';
+      body = groups.length ? total + groups.map((g) => sec(g) + byValue(g).map(row).join('')).join('') : '';
+    }
+    if (type === 'safety') {
+      const hass = this._hass;
+      const cols = [this._sc('safety', 'alarm', ALERT_COLOR), this._sc('safety', 'ok', 'var(--hrc-muted)'), this._sc('safety', 'unknown', 'var(--hrc-muted)')];
+      const lvl = (e) => (e.state === 'on' ? 0 : e.state === 'off' ? 1 : 2);
+      const row = (id) => {
+        const e = st[id];
+        const l = lvl(e);
+        let txt = l === 2 ? (e.state === 'unavailable' ? t('unavailable') : t('unknown')) : hass.formatEntityState ? hass.formatEntityState(e) : e.state;
+        if (l === 0 && isFinite(minsSince(e))) txt += ` · ${t('door_since', { t: fmtDuration(minsSince(e)) })}`;
+        return `<div class="row"><div class="n" data-pop="info" data-id="${esc(id)}">${fname(id)}</div>
+          <div class="s" style="color:${cols[l]};margin:0"><span class="dot" style="background:${cols[l]}"></span>${esc(txt)}</div></div>`;
+      };
+      body = groups.map((g) => sec(g) + g.ids.slice().sort((a, b) => lvl(st[a]) - lvl(st[b])).map(row).join('')).join('');
+    }
+    if (type === 'media') {
+      const hass = this._hass;
+      const playing = (s) => ['playing', 'buffering'].includes(s.state);
+      head = `<button class="btn" data-pop="media-pause-all">${t('media_pause_all')}</button>`;
+      const row = (id) => {
+        const s = st[id];
+        const a = s.attributes || {};
+        const feat = a.supported_features || 0;
+        const live = !['off', 'unavailable', 'unknown'].includes(s.state);
+        const stateTxt = hass.formatEntityState ? hass.formatEntityState(s) : s.state;
+        const track = [a.media_artist, a.media_title].filter(Boolean).join(' – ');
+        const sub = live && track && ['playing', 'buffering', 'paused'].includes(s.state) ? `${stateTxt} · ${track}` : stateTxt;
+        const btn = (act, icon, key) => `<button class="ib" data-pop="${act}" data-id="${esc(id)}" title="${esc(t(key))}" aria-label="${esc(t(key))}">${icoPx(icon, 18, 'currentColor')}</button>`;
+        const ctrl = live
+          ? [
+              feat & 16 ? btn('media-prev', 'mdi:skip-previous', 'media_prev') : '',
+              feat & (1 | 16384) ? btn('media-toggle', playing(s) ? 'mdi:pause' : 'mdi:play', playing(s) ? 'media_pause' : 'media_play') : '',
+              feat & 32 ? btn('media-next', 'mdi:skip-next', 'media_next') : '',
+            ].join('')
+          : '';
+        const vol = a.volume_level;
+        const slider =
+          live && feat & 4 && isNum(vol)
+            ? `<input class="rng" type="range" min="0" max="100" value="${Math.round(Number(vol) * 100)}" data-vol="${esc(id)}" aria-label="${esc(t('media_volume'))}">`
+            : '';
+        const name = a.friendly_name || id;
+        return `<div class="row med"><div class="n" data-pop="info" data-id="${esc(id)}" title="${esc(name)}"><div class="nm">${esc(name)}</div><div class="s">${esc(sub)}</div></div>
+          ${ctrl ? `<div class="ibs">${ctrl}</div>` : ''}${slider}</div>`;
+      };
+      body = groups.map((g) => sec(g) + g.ids.map(row).join('')).join('');
+    }
+    if (type === 'battery') {
+      const bi = this._batteryGroupInfo();
+      const vals = new Map(bi.items.map((x) => [x.id, x]));
+      const rank = (id) => (vals.get(id)?.ok ? vals.get(id).value : Infinity);
+      const row = (id) => {
+        const x = vals.get(id);
+        const col = x.ok ? batteryColor(x.value, this._config) : 'var(--hrc-muted)';
+        const txt = x.ok ? `${Math.round(x.value)} %` : st[id].state === 'unavailable' ? t('unavailable') : t('unknown');
+        return `<div class="row"><div class="n" data-pop="info" data-id="${esc(id)}">${fname(id)}</div>
+          <div class="s" style="color:${col};margin:0;display:flex;align-items:center;gap:4px;white-space:nowrap">${icoPx(batteryIcon(x.value), 16, col)}${esc(txt)}</div></div>`;
+      };
+      body = groups.map((g) => sec(g) + g.ids.slice().sort((a, b) => rank(a) - rank(b)).map(row).join('')).join('');
+    }
+    if (!body) {
+      const labelTxt = this._groupSpecs(type).map((x) => x.name).join(' / ');
+      body = `<div class="empty">${labelTxt ? t(def.noneLabels, { l: esc(labelTxt) }) : t(def.none)}</div>`;
+    }
+    return { title: t(def.title), head, body };
   }
 
   // Bedienelemente per Tab erreichbar machen; der Fokus bleibt beim Neuaufbau am selben Element
@@ -1595,34 +1875,20 @@ class RoomTileCard extends HTMLElement {
     const area = hass.areas?.[this._config.light_area];
     const room = this._config.room_name || area?.name || '';
     const fname = (id) => esc(st[id]?.attributes?.friendly_name || id);
+    // Zustand an/aus mit Dauer („An seit 12 min“); extra = zusätzlicher Wert (z. B. Helligkeit)
+    const onOff = (s, extra = '') => {
+      if (s.state === 'unavailable') return t('unavailable');
+      const on = s.state === 'on';
+      const m = minsSince(s);
+      const base = isFinite(m) ? t(on ? 'since_on' : 'since_off', { t: fmtDuration(m) }) : on ? t('on_s') : t('off_s');
+      return base + (on && extra ? ` · ${extra}` : '');
+    };
     let title = '';
     let head = '';
     let body = '';
 
-    if (kind === 'lights') {
-      title = t('light');
-      head = `<button class="btn" data-pop="all-on">${t('all_on')}</button><button class="btn" data-pop="all-off">${t('all_off')}</button>`;
-      const row = (id) => {
-        const s = st[id];
-        const on = s.state === 'on';
-        const info =
-          s.state === 'unavailable'
-            ? t('unavailable')
-            : on
-            ? s.attributes.brightness != null
-              ? Math.round(s.attributes.brightness / 2.55) + ' %'
-              : t('on_s')
-            : t('off_s');
-        return `<div class="row"><div class="n" data-pop="info" data-id="${esc(id)}">${fname(id)}<div class="s">${info}</div></div>
-          <div class="sw ${on ? 'on' : ''}" data-pop="toggle" data-id="${esc(id)}"></div></div>`;
-      };
-      const groups = this._lightGroups();
-      const labelTxt = this._lightLabelSpecs().map((s) => s.name).join(' / ');
-      body =
-        groups
-          .map((g) => (g.name ? `<div class="sec">${esc(g.name)}</div>` : '') + g.ids.map(row).join(''))
-          .join('') ||
-        `<div class="empty">${labelTxt ? t('no_lights_labels', { l: esc(labelTxt) }) : t('no_lights')}</div>`;
+    if (GROUP_BY_POPUP[kind]) {
+      ({ title, head, body } = this._groupPopup(GROUP_BY_POPUP[kind], { t, st, fname, onOff }));
     } else if (kind === 'covers') {
       title = t('shading');
       head = `<button class="btn" data-pop="covers-open">${t('all_up')}</button><button class="btn" data-pop="covers-close">${t('all_down')}</button>`;
@@ -1842,8 +2108,6 @@ class RoomTileCard extends HTMLElement {
     const covers = this._ids('cover');
     const wins = this._ids('window');
     const motions = this._ids('motion');
-    const lightsOnCount = this._areaLights().filter((id) => st[id]?.state === 'on').length;
-
     const hum = Number(st[v.humidity]?.state);
     // Schwächster Batteriestand aller Thermostate; Farbe und Icon folgen diesem Wert
     const bat = agg.batteries;
@@ -1881,6 +2145,93 @@ class RoomTileCard extends HTMLElement {
     const sc = (s, key, def) => stateColorOf(s?.state_colors, key) || def;
     const glowOf = (c, a = 55) => `filter:drop-shadow(0 0 5px color-mix(in srgb, ${c} ${a}%, transparent));`;
 
+    // Komfort-/Eco-Pill: Tippen setzt die Temperatur, langer Druck öffnet die Details zum Bearbeiten des Werts.
+    // Die Pill, deren Wert zum aktuellen Sollwert passt, ist hervorgehoben.
+    const pillAt = (id, icon, p) => {
+      if (!id || !st[id]) return '';
+      const val = Number(st[id].state);
+      const label = isNaN(val) ? '–' : f(val) + '°';
+      const on = !noTemp && isFinite(val) && isFinite(t) && Math.abs(t - val) < 0.05;
+      return `<div class="abs cx" style="${p}">
+        <div class="pill${on ? ' on' : ''}" data-tap="set-temp" data-entity="${esc(id)}" data-hold="more-info" role="button">${ico(icon, 17, ACC)}${label}</div></div>`;
+    };
+    // Plus-/Minus-Taste für die Solltemperatur (mit appearance.temp_buttons: false ausgeblendet)
+    const tempBtnAt = (act, icon, label, p) =>
+      v.temp_buttons !== false && !noTemp && !isNaN(t)
+        ? `<div class="abs cx tb" data-tap="${act}" data-entity="${esc(v.climate)}" role="button" aria-label="${label}" style="${p}">${ico(icon, 22, T3)}</div>`
+        : '';
+
+    // Symbol einer Gruppe (Licht, Schalter, Szenen, Leistung): Icon, Farbe, optional Badge, Text oder Tooltip; Tippen öffnet das Popup
+    const tileHtml = (p, o) => {
+      const icon = `<div${o.blink ? ' class="blink"' : ''}${o.title ? ` title="${esc(o.title)}"` : ''} style="position:relative">${ico(o.icon, S, o.col, o.glow || '')}${o.badge || ''}</div>`;
+      return `<div class="abs cx" data-tap="${GROUP_DEFS[o.type].popup}" data-entity="${esc(v.climate)}" role="button" aria-label="${t_(GROUP_DEFS[o.type].title)}" style="${p}">${
+        o.text ? `<div class="stack" style="width:${stackW}">${icon}<span style="${stackSpan}">${esc(o.text)}</span></div>` : icon
+      }</div>`;
+    };
+    const groupTile = (type, p, s) => {
+      const ids = this._groupIds(type);
+      if (type !== 'light' && !ids.length) return '';
+      const o = { type };
+      if (type === 'scene') {
+        const info = this._sceneInfo();
+        const on = !!info.active;
+        Object.assign(o, {
+          icon: on ? ic('icon_scene_active') : ic('icon_scene'),
+          col: on ? sc(s, 'active', ACC) : sc(s, 'idle', MUT),
+          title: on ? st[info.active].attributes?.friendly_name || info.active : '',
+        });
+        o.glow = on ? glowOf(o.col) : '';
+      } else if (type === 'safety') {
+        const alarms = ids.filter((id) => st[id].state === 'on');
+        const known = ids.some((id) => ['on', 'off'].includes(st[id].state));
+        const alarm = alarms.length > 0;
+        o.icon = alarm ? ic('icon_safety_alarm') : ic('icon_safety');
+        o.col = alarm ? sc(s, 'alarm', ALERT_COLOR) : known ? sc(s, 'ok', MUT) : sc(s, 'unknown', MUT);
+        o.glow = alarm ? glowOf(o.col, 65) : '';
+        o.blink = alarm;
+        o.badge = alarm ? badgeHtml(alarms.length, o.col) : '';
+        o.title = alarms.map((id) => st[id].attributes?.friendly_name || id).join(', ');
+      } else if (type === 'media') {
+        const list = ids.map((id) => st[id]);
+        const playing = list.filter((e) => ['playing', 'buffering'].includes(e.state));
+        const active = playing.length + (s.on_is_active === false ? 0 : list.filter((e) => e.state === 'on').length);
+        const paused = list.some((e) => e.state === 'paused');
+        const on = active > 0;
+        o.icon = on || paused ? ic('icon_media') : ic('icon_media_off');
+        o.col = on ? sc(s, 'playing', ACC) : paused ? sc(s, 'paused', OPEN_COLOR) : sc(s, 'idle', MUT);
+        o.glow = on ? glowOf(o.col) : '';
+        o.badge = active > 1 ? badgeHtml(active, o.col) : '';
+        const a = (playing[0] || {}).attributes || {};
+        o.title = [a.media_artist, a.media_title].filter(Boolean).join(' – ');
+      } else if (type === 'battery') {
+        const bi = this._batteryGroupInfo();
+        const known = !!bi.lowest;
+        const weak = bi.weak > 0;
+        o.icon = batteryIcon(bi.min);
+        o.col = known ? batteryColor(bi.min, v) : MUT;
+        o.glow = weak ? glowOf(o.col) : '';
+        o.badge = weak ? badgeHtml(bi.weak, o.col) : '';
+        o.text = known ? `${Math.round(bi.min)}%` : '–';
+        o.title = known ? st[bi.lowest.id]?.attributes?.friendly_name || bi.lowest.id : '';
+      } else if (type === 'power') {
+        const pi = this._powerInfo();
+        const active = isFinite(pi.total) && Math.abs(pi.total) >= 1;
+        const hit = slotRanges(s).filter((r) => pi.total >= r.above).sort((a, b) => b.above - a.above)[0];
+        o.icon = ic('icon_power');
+        o.col = active ? colorOf(hit?.color) || colorOf(s.color) || ACC : MUT;
+        o.glow = active ? glowOf(o.col) : '';
+        o.text = fmtPower(pi.total, s.unit, lang);
+      } else {
+        const n = ids.filter((id) => st[id]?.state === 'on').length;
+        const on = n > 0;
+        o.icon = on ? ic(`icon_${type}`) : ic(`icon_${type}_off`);
+        o.col = on ? sc(s, 'on', type === 'light' ? LIGHT_COLOR : ACC) : sc(s, 'off', MUT);
+        o.glow = on ? glowOf(o.col) : '';
+        o.badge = on ? badgeHtml(n, o.col) : '';
+      }
+      return tileHtml(p, o);
+    };
+
     const renderers = {
       // Raum: Icon + Name. Ohne Name wächst das Icon, ohne Icon wächst der Name.
       room: (p, s, id) => {
@@ -1897,17 +2248,18 @@ class RoomTileCard extends HTMLElement {
           : `<div class="abs px cx" style="${p}">${inner}</div>`;
       },
 
-      light: (p, s) => {
-        const lightsOn = lightsOnCount > 0;
-        const lc = lightsOn ? sc(s, 'on', LIGHT_COLOR) : sc(s, 'off', MUT);
-        return `<div class="abs cx" data-tap="lights" data-entity="${esc(v.climate)}" role="button" aria-label="${t_('light')}" style="${p}">
-      <div style="position:relative">${ico(
-        lightsOn ? ic('icon_light') : ic('icon_light_off'),
-        S,
-        lc,
-        lightsOn ? glowOf(lc) : ''
-      )}${lightsOn ? badgeHtml(lightsOnCount, lc) : ''}</div></div>`;
-      },
+      comfort: (p) => pillAt(v.comfort, ic('icon_comfort'), p),
+      eco: (p) => pillAt(v.eco, ic('icon_eco'), p),
+      temp_down: (p) => tempBtnAt('temp-down', TEMP_SLOT_ICONS.temp_down, t_('colder'), p),
+      temp_up: (p) => tempBtnAt('temp-up', TEMP_SLOT_ICONS.temp_up, t_('warmer'), p),
+
+      light: (p, s) => groupTile('light', p, s),
+      switch: (p, s) => groupTile('switch', p, s),
+      scene: (p, s) => groupTile('scene', p, s),
+      power: (p, s) => groupTile('power', p, s),
+      battery: (p, s) => groupTile('battery', p, s),
+      media: (p, s) => groupTile('media', p, s),
+      safety: (p, s) => groupTile('safety', p, s),
 
       cover: (p, s) => {
         if (!covers.length) return '';
@@ -2166,27 +2518,7 @@ class RoomTileCard extends HTMLElement {
           <span style="font-size:${U(15)};color:${T2};display:flex;align-items:center;white-space:nowrap">${tempPart}<span style="margin:0 ${U(1)}">·</span>${humPart}</span>
         </div></div></div>`;
 
-    let tempBtns = '';
-    if (v.temp_buttons !== false && !noTemp && !isNaN(t)) {
-      const btn = (act, icon, left, label) =>
-        `<div class="abs cx tb" data-tap="${act}" data-entity="${esc(v.climate)}" role="button" aria-label="${label}" style="left:${left}%;top:44%">${ico(icon, 22, T3)}</div>`;
-      tempBtns = btn('temp-down', 'mdi:minus', 24, t_('colder')) + btn('temp-up', 'mdi:plus', 76, t_('warmer'));
-    }
-
-    // Tippen setzt die Temperatur, langer Druck öffnet die Details zum Bearbeiten des Werts.
-    // Die Schaltfläche, deren Wert zum aktuellen Sollwert passt, ist hervorgehoben.
-    const pill = (id, icon, style) => {
-      if (!id || !st[id]) return '';
-      const val = Number(st[id].state);
-      const label = isNaN(val) ? '–' : f(val) + '°';
-      const on = !noTemp && isFinite(val) && isFinite(t) && Math.abs(t - val) < 0.05;
-      return `<div class="abs" style="bottom:9%;${style}">
-        <div class="pill${on ? ' on' : ''}" data-tap="set-temp" data-entity="${esc(id)}" data-hold="more-info" role="button">${ico(icon, 17, ACC)}${label}</div></div>`;
-    };
-    const comfort = pill(v.comfort, ic('icon_comfort'), `left:50%;transform:translateX(calc(-100% - ${U(5)}))`);
-    const eco = pill(v.eco, ic('icon_eco'), `left:50%;margin-left:${U(5)}`);
-
-    return dial + tempBtns + slotsHtml + vent + comfort + eco;
+    return dial + slotsHtml + vent;
   }
 
   static getStubConfig(hass) {
@@ -2211,7 +2543,7 @@ const ED = {
       motion: 'Bewegungs- / Präsenzmelder',
       schedule: 'Zeitplan (Anzeige)', schedule_enabled: 'Heizplan-Automation',
       comfort: 'Komfort-Temperatur', eco: 'Eco-Temperatur', cover: 'Rollläden / Beschattung',
-      light_labels: 'Labels für Lichter', heat_label: 'Label für Heizung (Automation, Zeitplan, Sollwerte)',
+      light_labels: 'Labels für Lichter', scene_labels: 'Labels für Szenen', switch_labels: 'Labels für Schalter', power_labels: 'Labels für Leistungssensoren', battery_labels: 'Labels für Batterien', media_labels: 'Labels für Mediaplayer', safety_labels: 'Labels für Melder', heat_label: 'Label für Heizung (Automation, Zeitplan, Sollwerte)',
       color_door_closed: 'Zu', color_door_open: 'Offen', color_door_warn: 'Lange offen (Orange-Stufe)', color_door_alert: 'Zu lange offen (Rot-Stufe)', color_door_moving: 'Fährt', color_door_offline: 'Offline',
       window_warn_after: 'Fenster/Türen: Orange nach (min)', window_alert_after: 'Fenster/Türen: Rot nach (min)',
       cover_warn_after: 'Beschattung: Orange nach (min)', cover_alert_after: 'Beschattung: Rot nach (min)',
@@ -2261,6 +2593,12 @@ const ED = {
       comfort: 'Input-Number mit Heizungs-Label. Tippen setzt die Temperatur, langer Druck öffnet den Wert.',
       eco: 'Input-Number mit Heizungs-Label. Tippen setzt die Temperatur, langer Druck öffnet den Wert.',
       light_labels: `Leer = Standard (${DEFAULT_LABELS.de.light.join(', ')}).`,
+      scene_labels: 'Leer = alle Szenen des Bereichs. Mit Labels nur Szenen mit diesen Labels; die Labels gruppieren die Liste im Popup.',
+      safety_labels: 'Leer = alle Rauch-, Wasser-, Gas-, CO- und Sicherheitsmelder des Bereichs (binary_sensor mit passender Geräteklasse). Mit Labels nur Melder mit diesen Labels. Bei Alarm blinkt das Symbol rot.',
+      media_labels: 'Leer = alle Mediaplayer des Bereichs. Mit Labels nur Player mit diesen Labels. Gruppen- und Einzelplayer (z. B. Sonos) erscheinen beide; Labels vermeiden Doppelte.',
+      battery_labels: 'Leer = alle Batteriesensoren des Bereichs (Geräteklasse Batterie, Einheit %). Mit Labels nur Sensoren mit diesen Labels. Das Symbol zeigt den niedrigsten Stand, das Badge die Zahl der schwachen Geräte.',
+      power_labels: 'Leer = alle Leistungssensoren des Bereichs (Geräteklasse Leistung). Mit Labels nur Sensoren mit diesen Labels; die Summe zählt nur diese. Tipp: Sensoren, die dasselbe messen, nur einmal labeln.',
+      switch_labels: 'Leer = alle Schalter des Bereichs. Mit Labels nur Schalter mit diesen Labels; die Labels gruppieren die Liste im Popup.',
       heat_label: `Leer = Standard („${DEFAULT_LABELS.de.heat}“).`,
       design: 'Dunkel = eigenes Design. Theme = Farben, Rundung und Rahmen des Dashboards.',
       accent: 'Leer = Türkis bzw. Primärfarbe des Themes.',
@@ -2282,14 +2620,15 @@ const ED = {
       top: 'Oben Mitte', upper_left: 'Oben links', upper_right: 'Oben rechts',
       lower_left: 'Unten links', lower_center: 'Unten Mitte', lower_right: 'Unten rechts',
       corner_tr: 'Ecke oben rechts', corner_bl: 'Ecke unten links', corner_br: 'Ecke unten rechts',
+      bottom_left: 'Unten außen links', bottom_right: 'Unten außen rechts', middle_left: 'Mitte links', middle_right: 'Mitte rechts',
     },
     types: {
-      none: 'Leer', room: 'Raum (Icon + Name)', window: 'Fenster / Türen', light: 'Licht', cover: 'Beschattung',
-      presence: 'Bewegung / Präsenz', mode: 'Heizmodus', schedule: 'Zeitplan', custom: 'Eigene Entität',
+      none: 'Leer', room: 'Raum (Icon + Name)', window: 'Fenster / Türen', light: 'Licht', switch: 'Schalter', scene: 'Szenen', power: 'Leistung', battery: 'Batterien', media: 'Medien', safety: 'Sicherheit', cover: 'Beschattung',
+      presence: 'Bewegung / Präsenz', mode: 'Heizmodus', schedule: 'Zeitplan', comfort: 'Komfort-Temperatur', eco: 'Eco-Temperatur', temp_down: 'Solltemperatur −', temp_up: 'Solltemperatur +', custom: 'Eigene Entität',
     },
     where: {
-      window: 'Fenster- und Türsensoren', light: 'Bereich und Licht-Labels', cover: 'Rollläden / Beschattung',
-      presence: 'Bewegungs- / Präsenzmelder', mode: 'Thermostat', schedule: 'Zeitplan und Heizplan-Automation',
+      window: 'Fenster- und Türsensoren', light: 'Bereich und Licht-Labels', scene: 'Bereich und Szenen-Labels', switch: 'Bereich und Schalter-Labels', power: 'Bereich und Leistungs-Labels', battery: 'Bereich und Batterie-Labels (Farben unter „Batteriefarben“)', media: 'Bereich und Medien-Labels', safety: 'Bereich und Melder-Labels (Rauch, Wasser, Gas)', cover: 'Rollläden / Beschattung',
+      presence: 'Bewegungs- / Präsenzmelder', mode: 'Thermostat', schedule: 'Zeitplan und Heizplan-Automation', comfort: 'Komfort-Temperatur (Sollwert)', eco: 'Eco-Temperatur (Sollwert)', temp_down: 'Thermostate', temp_up: 'Thermostate',
     },
     presetHint: 'Dieser Typ nutzt die oben gewählten Entitäten ({w}). Leere Icon-Felder verwenden das Standard-Icon, Farben zeigen ihre Standardfarbe.',
     roomHint: 'Zeigt Raum-Icon und Raumname aus dem gewählten Bereich. Name und Icon kannst du oben ändern oder ausblenden.',
@@ -2302,6 +2641,7 @@ const ED = {
       tap_action: 'Tippen', hold_action: 'Langer Druck',
       icon_window: 'Icon (geschlossen)', icon_window_open: 'Icon (offen)',
       icon_light: 'Icon (an)', icon_light_off: 'Icon (aus)',
+      icon_switch: 'Icon (an)', icon_switch_off: 'Icon (aus)', icon_power: 'Icon', unit: 'Anzeige', icon_media: 'Icon (aktiv)', icon_media_off: 'Icon (inaktiv)', icon_safety: 'Icon (in Ordnung)', icon_safety_alarm: 'Icon (Alarm)', on_is_active: 'Zustand „an“ als aktiv zählen', icon_scene_active: 'Icon (Szene aktiv)', icon_scene: 'Icon (keine Szene aktiv)',
       icon_cover: 'Icon (zu)', icon_cover_open: 'Icon (offen)',
       icon_presence: 'Icon (Bewegung)', icon_presence_off: 'Icon (keine Bewegung)',
       icon_mode: 'Icon (aktiv)', icon_mode_off: 'Icon (aus)',
@@ -2327,7 +2667,7 @@ const ED = {
     ringInfo: 'Farbe des Rings je Zustand des Thermostats. „Aus“ färbt den leeren Ring. „Offline / unbekannt“ (Thermostat nicht erreichbar oder Zustand unbekannt) zeigt den Ring gestrichelt. Der Marker zeigt die gemessene Temperatur.',
     ringLabels: { heating: 'Heizt', ready: 'Bereit', off: 'Aus', offline: 'Offline / unbekannt', marker: 'Marker (Ist-Temperatur)' },
     batColorsTitle: 'Batteriefarben', batBase: 'Grundfarbe', batReset: 'Batteriefarben zurücksetzen',
-    batColorsInfo: 'Gilt für Anzeige und Übersicht. Die Grundfarbe gilt für alle Werte, die keine Grenze unterschreiten; bei mehreren passenden Grenzen gilt die niedrigste. Standard: unter 15 % rot, unter 30 % orange.',
+    batColorsInfo: 'Gilt für Anzeige und Übersicht, auch für das Batterie-Symbol. Die Grundfarbe gilt für alle Werte, die keine Grenze unterschreiten; bei mehreren passenden Grenzen gilt die niedrigste. Standard: unter 15 % rot, unter 30 % orange.',
     ventColorsTitle: 'Farben der Lüftungsempfehlung', ventBase: 'Grundfarbe', ventReset: 'Empfehlungsfarben zurücksetzen',
     ventInfo: 'Farbe je Empfehlung, z. B. der FreshAirIQ-Entität. Leere Farbe = Standardfarbe; Zustände ohne Standard bleiben neutral. Zahlenwerte nutzen Farbbereiche. Im Theme-Design folgen die Standardfarben dem Theme.',
     ventActions: {
@@ -2337,12 +2677,18 @@ const ED = {
     stateNames: {
       window: { closed: 'Geschlossen', open: 'Offen', warn: 'Lange offen (Orange-Stufe)', alert: 'Zu lange offen (Rot-Stufe)', unknown: 'Unbekannt' },
       light: { on: 'An', off: 'Aus' },
+      scene: { active: 'Szene aktiv', idle: 'Keine Szene aktiv' },
+      switch: { on: 'An', off: 'Aus' },
+      media: { playing: 'Spielt', paused: 'Pausiert', idle: 'Inaktiv' },
+      safety: { alarm: 'Alarm', ok: 'In Ordnung', unknown: 'Unbekannt' },
       cover: { closed: 'Zu', open: 'Offen', warn: 'Lange offen (Orange-Stufe)', alert: 'Zu lange offen (Rot-Stufe)', moving: 'Fährt', unknown: 'Unbekannt' },
       presence: { idle: 'Keine Bewegung', active: 'Bewegung', unknown: 'Unbekannt' },
       mode: { heating: 'Heizt', ready: 'Bereit', off: 'Aus', offline: 'Offline / unbekannt' },
       schedule: { on: 'Zeitplan an', off: 'Zeitplan aus' },
     },
     labelOpts: { none: 'Keine', state: 'Zustand', name: 'Name', text: 'Eigener Text' },
+    unitOpts: { auto: 'Automatisch (W unter 100 W, sonst kW)', W: 'Watt', kW: 'Kilowatt' },
+    powerRangesHint: 'Die Grenzen gelten für die Summe in Watt (1 kW = 1000).',
     actions: { 'more-info': 'Details öffnen', toggle: 'Umschalten', none: 'Keine Aktion' },
   },
   en: {
@@ -2355,7 +2701,7 @@ const ED = {
       motion: 'Motion / presence sensors',
       schedule: 'Schedule (display)', schedule_enabled: 'Heating schedule automation',
       comfort: 'Comfort temperature', eco: 'Eco temperature', cover: 'Blinds / shading',
-      light_labels: 'Labels for lights', heat_label: 'Heating label (automation, schedule, setpoints)',
+      light_labels: 'Labels for lights', scene_labels: 'Labels for scenes', switch_labels: 'Labels for switches', power_labels: 'Labels for power sensors', battery_labels: 'Labels for batteries', media_labels: 'Labels for media players', safety_labels: 'Labels for detectors', heat_label: 'Heating label (automation, schedule, setpoints)',
       color_door_closed: 'Closed', color_door_open: 'Open', color_door_warn: 'Open a while (orange level)', color_door_alert: 'Open too long (red level)', color_door_moving: 'Moving', color_door_offline: 'Offline',
       window_warn_after: 'Windows/doors: orange after (min)', window_alert_after: 'Windows/doors: red after (min)',
       cover_warn_after: 'Shading: orange after (min)', cover_alert_after: 'Shading: red after (min)',
@@ -2405,6 +2751,12 @@ const ED = {
       comfort: 'Input number with the heating label. Tap sets the temperature, long press opens the value.',
       eco: 'Input number with the heating label. Tap sets the temperature, long press opens the value.',
       light_labels: `Empty = default (${DEFAULT_LABELS.en.light.join(', ')}).`,
+      scene_labels: 'Empty = all scenes of the area. With labels only scenes with these labels; the labels group the list in the popup.',
+      safety_labels: 'Empty = all smoke, water, gas, CO and safety detectors of the area (binary_sensor with a matching device class). With labels only detectors with these labels. On alarm the icon blinks red.',
+      media_labels: 'Empty = all media players of the area. With labels only players with these labels. Group and single players (e.g. Sonos) both appear; labels avoid duplicates.',
+      battery_labels: 'Empty = all battery sensors of the area (device class battery, unit %). With labels only sensors with these labels. The icon shows the lowest level, the badge the number of weak devices.',
+      power_labels: 'Empty = all power sensors of the area (device class power). With labels only sensors with these labels; the total counts only those. Tip: label sensors that measure the same load only once.',
+      switch_labels: 'Empty = all switches of the area. With labels only switches with these labels; the labels group the list in the popup.',
       heat_label: `Empty = default ("${DEFAULT_LABELS.en.heat}").`,
       design: 'Dark = own design. Theme = colors, radius and border of the dashboard.',
       accent: 'Empty = teal, or the theme\'s primary color.',
@@ -2426,14 +2778,15 @@ const ED = {
       top: 'Top center', upper_left: 'Upper left', upper_right: 'Upper right',
       lower_left: 'Lower left', lower_center: 'Lower center', lower_right: 'Lower right',
       corner_tr: 'Top right corner', corner_bl: 'Bottom left corner', corner_br: 'Bottom right corner',
+      bottom_left: 'Bottom outer left', bottom_right: 'Bottom outer right', middle_left: 'Middle left', middle_right: 'Middle right',
     },
     types: {
-      none: 'Empty', room: 'Room (icon + name)', window: 'Window / door', light: 'Light', cover: 'Shading',
-      presence: 'Motion / presence', mode: 'Heating mode', schedule: 'Schedule', custom: 'Custom entity',
+      none: 'Empty', room: 'Room (icon + name)', window: 'Window / door', light: 'Light', switch: 'Switches', scene: 'Scenes', power: 'Power', battery: 'Batteries', media: 'Media', safety: 'Safety', cover: 'Shading',
+      presence: 'Motion / presence', mode: 'Heating mode', schedule: 'Schedule', comfort: 'Comfort temperature', eco: 'Eco temperature', temp_down: 'Target temperature −', temp_up: 'Target temperature +', custom: 'Custom entity',
     },
     where: {
-      window: 'window and door sensors', light: 'area and light labels', cover: 'blinds / shading',
-      presence: 'motion / presence sensors', mode: 'thermostat', schedule: 'schedule and heating automation',
+      window: 'window and door sensors', light: 'area and light labels', scene: 'area and scene labels', switch: 'area and switch labels', power: 'area and power labels', battery: 'area and battery labels (colors under “Battery colors”)', media: 'area and media labels', safety: 'area and detector labels (smoke, water, gas)', cover: 'blinds / shading',
+      presence: 'motion / presence sensors', mode: 'thermostat', schedule: 'schedule and heating automation', comfort: 'comfort temperature (setpoint)', eco: 'eco temperature (setpoint)', temp_down: 'thermostats', temp_up: 'thermostats',
     },
     presetHint: 'This type uses the entities chosen above ({w}). Empty icon fields use the default icon, colors show their default.',
     roomHint: 'Shows the room icon and name of the selected area. You can change or hide both above.',
@@ -2446,6 +2799,7 @@ const ED = {
       tap_action: 'Tap', hold_action: 'Long press',
       icon_window: 'Icon (closed)', icon_window_open: 'Icon (open)',
       icon_light: 'Icon (on)', icon_light_off: 'Icon (off)',
+      icon_switch: 'Icon (on)', icon_switch_off: 'Icon (off)', icon_power: 'Icon', unit: 'Display', icon_media: 'Icon (active)', icon_media_off: 'Icon (inactive)', icon_safety: 'Icon (all clear)', icon_safety_alarm: 'Icon (alarm)', on_is_active: 'Count state “on” as active', icon_scene_active: 'Icon (scene active)', icon_scene: 'Icon (no scene active)',
       icon_cover: 'Icon (closed)', icon_cover_open: 'Icon (open)',
       icon_presence: 'Icon (motion)', icon_presence_off: 'Icon (no motion)',
       icon_mode: 'Icon (active)', icon_mode_off: 'Icon (off)',
@@ -2471,7 +2825,7 @@ const ED = {
     ringInfo: 'Ring color per thermostat state. "Off" colors the empty ring. "Offline / unknown" (thermostat unreachable or state unknown) shows a dashed ring. The marker shows the measured temperature.',
     ringLabels: { heating: 'Heating', ready: 'Ready', off: 'Off', offline: 'Offline / unknown', marker: 'Marker (current temperature)' },
     batColorsTitle: 'Battery colors', batBase: 'Base color', batReset: 'Reset battery colors',
-    batColorsInfo: 'Applies to the display and the overview. The base color applies to all values above every limit; with several matching limits the lowest wins. Default: below 15 % red, below 30 % orange.',
+    batColorsInfo: 'Applies to the display and the overview, including the battery icon. The base color applies to all values above every limit; with several matching limits the lowest wins. Default: below 15 % red, below 30 % orange.',
     ventColorsTitle: 'Ventilation recommendation colors', ventBase: 'Base color', ventReset: 'Reset recommendation colors',
     ventInfo: 'Color per recommendation, e.g. of the FreshAirIQ entity. Empty color = default; states without a default stay neutral. Numbers use color ranges. In the theme design the default colors follow the theme.',
     ventActions: {
@@ -2481,12 +2835,18 @@ const ED = {
     stateNames: {
       window: { closed: 'Closed', open: 'Open', warn: 'Open for long (orange level)', alert: 'Open too long (red level)', unknown: 'Unknown' },
       light: { on: 'On', off: 'Off' },
+      scene: { active: 'Scene active', idle: 'No scene active' },
+      switch: { on: 'On', off: 'Off' },
+      media: { playing: 'Playing', paused: 'Paused', idle: 'Inactive' },
+      safety: { alarm: 'Alarm', ok: 'All clear', unknown: 'Unknown' },
       cover: { closed: 'Closed', open: 'Open', warn: 'Open for long (orange level)', alert: 'Open too long (red level)', moving: 'Moving', unknown: 'Unknown' },
       presence: { idle: 'No motion', active: 'Motion', unknown: 'Unknown' },
       mode: { heating: 'Heating', ready: 'Ready', off: 'Off', offline: 'Offline / unknown' },
       schedule: { on: 'Schedule on', off: 'Schedule off' },
     },
     labelOpts: { none: 'None', state: 'State', name: 'Name', text: 'Custom text' },
+    unitOpts: { auto: 'Automatic (W below 100 W, otherwise kW)', W: 'Watt', kW: 'Kilowatt' },
+    powerRangesHint: 'The limits apply to the total in watts (1 kW = 1000).',
     actions: { 'more-info': 'Open details', toggle: 'Toggle', none: 'No action' },
   },
 };
@@ -2730,6 +3090,8 @@ class RoomTileCardEditor extends HTMLElement {
       if (slot.type !== 'custom' || slot[k] === d) delete slot[k];
     });
     if (slot.type !== 'custom') delete slot.label_text;
+    if (slot.type !== 'power' || slot.unit === 'auto') delete slot.unit;
+    if (slot.type !== 'media' || slot.on_is_active !== false) delete slot.on_is_active;
     if (!sameEntity) ['state_colors', 'ranges'].forEach((k) => delete slot[k]);
     const slots = JSON.parse(JSON.stringify(effectiveSlots(cfg)));
     slots[this._sel] = slot;
@@ -3019,7 +3381,8 @@ class RoomTileCardEditor extends HTMLElement {
     const box = this._colorBox;
     const ent = this._hass.states[slot.entity];
     const custom = slot.type === 'custom' && !!ent;
-    const numeric = custom && this._numeric(ent);
+    const power = slot.type === 'power';
+    const numeric = power || (custom && this._numeric(ent));
     const incomplete = this._slotMissing(slot).length > 0;
     const mode = incomplete ? null : STATE_DEFS[slot.type] ? 'states' : numeric ? 'ranges' : custom ? 'states' : null;
     const states = incomplete ? [] : STATE_DEFS[slot.type] || (custom && !numeric ? this._statesFor(slot.entity) : []);
@@ -3035,7 +3398,7 @@ class RoomTileCardEditor extends HTMLElement {
     const resetAll = this._clear(['state_colors', 'ranges', 'color'], mut);
     const changed = !!(slot.state_colors || slot.ranges || slot.color);
     const body = this._detail(box, `slot:${this._sel}`, mode === 'ranges' ? ed.rangesTitle : ed.slotLabels.stateColors, changed);
-    body.append(mk('div', 'hint', mode === 'ranges' ? ed.rangesInfo : custom ? ed.statesInfoCustom : ed.statesInfo));
+    body.append(mk('div', 'hint', mode === 'ranges' ? ed.rangesInfo + (power ? ` ${ed.powerRangesHint}` : '') : custom ? ed.statesInfoCustom : ed.statesInfo));
 
     if (mode === 'states') {
       states.forEach((st) => body.append(this._colorRow(this._stateLabel(slot, st), rawStateColor(slot.state_colors, st), this._stateDefault(slot, st), this._putMap('state_colors', st, mut))));
@@ -3079,8 +3442,9 @@ class RoomTileCardEditor extends HTMLElement {
   _renderBatteryColors() {
     const c = this._config;
     // Nur sinnvoll, wenn mindestens ein Thermostat einen Batteriesensor hat (automatisch gefunden oder gewählt)
-    const show = c.mode !== 'garage' && this._thermostats().some((id) => c.batteries?.[id] || findBattery(this._hass, id));
-    this._section(this._batColorBox, '_batColorKey', show, [c.battery_ranges || null, c.battery_color || null], (ed) => {
+    const slotBat = Object.values(effectiveSlots(c)).some((x) => x && x.type === 'battery');
+    const show = slotBat || (c.mode !== 'garage' && this._thermostats().some((id) => c.batteries?.[id] || findBattery(this._hass, id)));
+    this._section(this._batColorBox, '_batColorKey', show, [c.battery_ranges || null, c.battery_color || null, slotBat], (ed) => {
       const rows = Array.isArray(c.battery_ranges)
         ? c.battery_ranges.filter((r) => r && isNum(r.below)).map((r) => ({ lim: Number(r.below), color: r.color }))
         : BATTERY_DEFAULTS.map((r) => ({ lim: r.below, color: r.color }));
@@ -3366,6 +3730,7 @@ class RoomTileCardEditor extends HTMLElement {
     // Labels nur, wenn sie gebraucht werden: Licht-Labels mit Bereich, Heizungs-Label mit Thermostat
     const labelFields = [
       ...(cfg.light_area ? [{ name: 'light_labels', selector: { label: { multiple: true } } }] : []),
+      ...['switch', 'scene', 'power', 'battery', 'media', 'safety'].filter((tp) => cfg.light_area && Object.values(effectiveSlots(cfg)).some((x) => x && x.type === tp)).map((tp) => ({ name: GROUP_DEFS[tp].labels, selector: { label: { multiple: true } } })),
       ...(garage || !this._thermostats().length ? [] : [{ name: 'heat_label', selector: { label: {} } }]),
     ];
     const bottom = labelFields.length ? [{ type: 'expandable', name: '', flatten: true, title: ed.titles.labels, schema: labelFields }] : [];
@@ -3433,6 +3798,12 @@ class RoomTileCardEditor extends HTMLElement {
       });
     }
 
+    if (type === 'media') schema.push({ name: 'on_is_active', selector: { boolean: {} } });
+
+    if (type === 'power') {
+      schema.push({ name: 'unit', selector: { select: { mode: 'dropdown', options: ['auto', 'W', 'kW'].map((o) => ({ value: o, label: ed.unitOpts[o] })) } } });
+    }
+
     if (type === 'custom') {
       const placeholder = slotIcon({}, { ...slot, icon: undefined }, hass);
       schema.push(
@@ -3491,10 +3862,20 @@ class RoomTileCardEditor extends HTMLElement {
     const need = {
       window: [has(c.window), ed.labels.window],
       light: [!!c.light_area, ed.labels.light_area],
+      scene: [!!c.light_area, ed.labels.light_area],
+      switch: [!!c.light_area, ed.labels.light_area],
+      power: [!!c.light_area, ed.labels.light_area],
+      battery: [!!c.light_area, ed.labels.light_area],
+      media: [!!c.light_area, ed.labels.light_area],
+      safety: [!!c.light_area, ed.labels.light_area],
       cover: [has(c.cover), ed.labels.cover],
       presence: [has(c.motion), ed.labels.motion],
       mode: [this._thermostats().length > 0 && c.mode !== 'garage', ed.labels.thermostats],
       schedule: [!!c.schedule_enabled, ed.labels.schedule_enabled],
+      comfort: [this._thermostats().length > 0 && c.mode !== 'garage' && !!c.comfort, ed.labels.comfort],
+      eco: [this._thermostats().length > 0 && c.mode !== 'garage' && !!c.eco, ed.labels.eco],
+      temp_down: [this._thermostats().length > 0 && c.mode !== 'garage' && c.temp_buttons !== false, ed.labels.temp_buttons],
+      temp_up: [this._thermostats().length > 0 && c.mode !== 'garage' && c.temp_buttons !== false, ed.labels.temp_buttons],
     }[slot.type];
     if (need) return need[0] ? [] : [need[1]];
     if (slot.type === 'custom' && !this._hass?.states?.[slot.entity]) return [ed.slotLabels.entity];
@@ -3610,7 +3991,7 @@ class RoomTileCardEditor extends HTMLElement {
   _apply() {
     if (!this._hass || !this._config) return;
     const c = this._config;
-    const flags = [c.show_room_name !== false, c.show_room_icon !== false, !!c.temperature, !!c.humidity, !!c.comfort, !!c.eco, this._thermostats().length > 0, [].concat(c.window || []).length > 0, [].concat(c.cover || []).length > 0, !!c.outdoor_temperature, !!c.vent, (c.card_opacity ?? 100) < 100].join(',');
+    const flags = [c.show_room_name !== false, c.show_room_icon !== false, !!c.temperature, !!c.humidity, !!c.comfort, !!c.eco, this._thermostats().length > 0, [].concat(c.window || []).length > 0, [].concat(c.cover || []).length > 0, !!c.outdoor_temperature, !!c.vent, (c.card_opacity ?? 100) < 100, Object.values(effectiveSlots(c)).map((x) => x && x.type).filter((x) => GROUP_DEFS[x] && x !== 'light').join('+')].join(',');
     const key = `${c.light_area}|${c.area_filter}|${c.climate}|${c.heat_label}|${c.mode}|${flags}|${this._labelReady}|${resolveLang(this._hass)}`;
     const data = {
       ...FORM_DEFAULTS,
@@ -3642,7 +4023,7 @@ class RoomTileCardEditor extends HTMLElement {
 
     // Slot-Daten + Icon-Werte der gewählten festen Funktion aus der Karten-Konfiguration
     const slots = effectiveSlots(c);
-    const base = { type: 'none', label: 'state', tap_action: 'more-info', hold_action: 'none', ...(slots[this._sel] || {}) };
+    const base = { type: 'none', label: 'state', tap_action: 'more-info', hold_action: 'none', unit: 'auto', on_is_active: true, ...(slots[this._sel] || {}) };
     const iconVals = {};
     (SLOT_ICON_KEYS[base.type] || []).forEach((k) => {
       if (c[k]) iconVals[k] = c[k];
