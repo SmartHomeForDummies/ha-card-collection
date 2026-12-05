@@ -1,0 +1,3672 @@
+/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.8.0
+   Raumkachel mit Thermostat oder Garagentor im Zentrum (eigenständig, ohne button-card)
+
+   Aufbau der Datei:
+   1. Konstanten, Standard-Icons, Positionen der Symbole (Slots), öffentliche Konfiguration (USER_PATH)
+   2. Hilfsfunktionen (Icons, Farben, Batterie, Dauer, Sprache)
+   3. Texte der Karte (I18N) und Stile
+   4. RoomTileCard: Zustand (Thermostate, Batterien, Tor), Aktionen, Popups, Darstellung
+   5. Texte des Editors (ED) und RoomTileCardEditor
+
+   Konfiguration (gruppiert; intern rechnen Karte und Editor mit flachen Schlüsseln, die Umsetzung steht in USER_PATH):
+   mode: thermostat (Standard) | garage (Tor mit Warnstufen "offen seit", Öffnen nur mit Bestätigung, confirm_open)
+   thermostats: [climate, ...] alle gleichwertig · door: cover (Garagen-Modus) · batteries: { <climate>: <sensor> } (sonst automatisch: gleiches Gerät, Geräteklasse battery)
+   room: { area, filter_by_area, show_name, show_icon, name, icon } · temperature, humidity, vent (in jedem Modus), vent_aware (Standard an: Lüftungsempfehlung als Kontext der Fensterwarnung)
+   windows, covers, motion: Listen · schedule, schedule_enabled, comfort, eco · light_labels, heat_label (Standard je Sprache, siehe DEFAULT_LABELS)
+   outdoor: { temperature, cold_diff, heat_diff, min_room_temp } Fenster-Warnung nach Außentemperatur (Standard 10 K / 3 K / 16 °C)
+   warn_after / alert_after: { door, window, cover } in Minuten, 0 = Stufe aus (Standard Tor und Fenster 15 / 30, Beschattung aus)
+   slots: Belegung der Symbole (je Slot type, entity, label, tap_action, hold_action, state_colors, ranges, color)
+   colors: { ring, risk, door, vent: { states, ranges, base }, battery: { ranges, base }, temperature: { ranges, base }, humidity: { ranges, base } }
+           ranges: [{ above, color }] (Batterie: [{ below, color }]), base = Grundfarbe; Farben immer als Hex. Standardfarben sind CSS-Variablen (--hrc-ok, ...), im Theme-Design die Farben des Dashboards.
+   icons: { window, window_open, light, ... } · appearance: { design, accent, icon_size, text_size, temp_buttons, radius, border_width, border_color, background, opacity, blur, shadow }
+   Der Editor zeigt Standardwerte an, gespeichert werden nur Abweichungen. Veraltete flache Schlüssel (z. B. climate, card_radius) setzt die Karte nicht um: sie meldet Schlüssel und neuen Namen;
+   der Editor übernimmt sie beim nächsten Ändern in die neue Struktur.
+   Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch.
+   Tastatur: Tab erreicht alle Symbole; Enter/Leertaste = Tippen, Umschalt + Enter/Leertaste = langer Druck; Escape schließt Popups. */
+
+const VERSION = '0.8.0';
+
+const esc = (s) =>
+  String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// Standard-Labels je Sprache. Beide lassen sich pro Karte im Editor überschreiben (light_labels / heat_label).
+// Gibt es keines der Labels in der eigenen Sprache, gelten die der anderen.
+const DEFAULT_LABELS = {
+  de: { light: ['Hauptbeleuchtung', 'Ambiente Beleuchtung'], heat: 'Heizung' },
+  en: { light: ['Main lighting', 'Ambient lighting'], heat: 'Heating' },
+};
+const otherLang = (lang) => (lang === 'de' ? 'en' : 'de');
+const DEFAULT_ACCENT = '#2dd4bf';
+const DEFAULT_ICON_SIZE = 34;
+const DEFAULT_TEXT_SIZE = 11;
+// Geräteklassen, die als Bewegungs-/Präsenzmelder gelten
+const MOTION_CLASSES = ['motion', 'occupancy', 'presence'];
+// Fenster und Türen (z. B. Terrassentüren) werden gleich behandelt
+const OPENING_CLASSES = ['window', 'door', 'opening'];
+
+// Standard-Icons (alle im Editor frei änderbar, leer = Standard)
+const DEFAULT_ICONS = {
+  icon_window: 'mdi:window-closed',
+  icon_window_open: 'mdi:window-open',
+  icon_light: 'mdi:lightbulb-on',
+  icon_light_off: 'mdi:lightbulb-outline',
+  icon_cover: 'mdi:blinds',
+  icon_cover_open: 'mdi:blinds-open',
+  icon_presence: 'mdi:motion-sensor',
+  icon_presence_off: 'mdi:motion-sensor-off',
+  icon_mode: 'mdi:fire',
+  icon_mode_off: 'mdi:fire-off',
+  icon_schedule: 'mdi:calendar-clock',
+  icon_comfort: 'mdi:white-balance-sunny',
+  icon_eco: 'mdi:leaf',
+  icon_temp: 'mdi:thermometer',
+  icon_vent: 'mdi:air-filter',
+  icon_risk_cold: 'mdi:snowflake',
+  icon_risk_heat: 'mdi:fire',
+  icon_risk_low: 'mdi:snowflake-alert',
+  icon_humidity: 'mdi:water-percent',
+  icon_door: 'mdi:garage',
+  icon_door_open: 'mdi:garage-open',
+};
+// Welche Icon-Felder zu welcher festen Funktion gehören (werden im Slot-Formular angezeigt)
+const SLOT_ICON_KEYS = {
+  window: ['icon_window', 'icon_window_open'],
+  light: ['icon_light', 'icon_light_off'],
+  cover: ['icon_cover', 'icon_cover_open'],
+  presence: ['icon_presence', 'icon_presence_off'],
+  mode: ['icon_mode', 'icon_mode_off'],
+  schedule: ['icon_schedule'],
+};
+
+// Positionen (Slots) rund um den Ring: x/y in Prozent der Kartenbreite (y = Oberkante des Symbols)
+const SLOT_POS = {
+  corner_tl: { x: 10, y: 5 },
+  top: { x: 50, y: 17 },
+  upper_left: { x: 32, y: 27 },
+  upper_right: { x: 68, y: 27 },
+  lower_left: { x: 27, y: 62 },
+  lower_center: { x: 50, y: 62 },
+  lower_right: { x: 73, y: 62 },
+  corner_tr: { x: 92, y: 5 },
+  corner_bl: { x: 9, y: 86 },
+  corner_br: { x: 91, y: 86 },
+};
+const SLOT_IDS = Object.keys(SLOT_POS);
+const SLOT_TYPES = ['none', 'room', 'window', 'light', 'cover', 'presence', 'mode', 'schedule', 'custom'];
+const DEFAULT_SLOTS = {
+  corner_tl: { type: 'room' },
+  top: { type: 'window' },
+  upper_left: { type: 'light' },
+  upper_right: { type: 'cover' },
+  lower_left: { type: 'presence' },
+  lower_center: { type: 'mode' },
+  lower_right: { type: 'schedule' },
+};
+// Ohne eigene Belegung gilt die Standardbelegung.
+// Fehlt in einer gespeicherten Belegung die linke obere Ecke, bleibt dort wie bisher der Raum (Icon + Name).
+const DEFAULT_SLOTS_GARAGE = {
+  corner_tl: { type: 'room' },
+  top: { type: 'window' },
+  upper_left: { type: 'light' },
+  lower_left: { type: 'presence' },
+};
+// Slot-Typen, die nur im Thermostat-Modus sinnvoll sind
+const HEATING_SLOT_TYPES = ['mode', 'schedule'];
+const effectiveSlots = (cfg) =>
+  cfg && cfg.slots && typeof cfg.slots === 'object'
+    ? { corner_tl: { type: 'room' }, ...cfg.slots }
+    : cfg?.mode === 'garage'
+    ? DEFAULT_SLOTS_GARAGE
+    : DEFAULT_SLOTS;
+
+const SLOT_ICON_KEY = {
+  window: 'icon_window', light: 'icon_light', cover: 'icon_cover',
+  presence: 'icon_presence', mode: 'icon_mode', schedule: 'icon_schedule',
+};
+// Ersatz-Icons, falls das Home-Assistant-Icon-Element nicht verfügbar ist
+const DEVICE_CLASS_ICONS = {
+  carbon_dioxide: 'mdi:molecule-co2', carbon_monoxide: 'mdi:molecule-co',
+  pm1: 'mdi:molecule', pm25: 'mdi:molecule', pm4: 'mdi:molecule', pm10: 'mdi:molecule',
+  aqi: 'mdi:air-filter', temperature: 'mdi:thermometer', humidity: 'mdi:water-percent',
+  battery: 'mdi:battery', illuminance: 'mdi:brightness-5', pressure: 'mdi:gauge',
+  power: 'mdi:flash', energy: 'mdi:lightning-bolt', voltage: 'mdi:sine-wave', current: 'mdi:current-ac',
+  volatile_organic_compounds: 'mdi:molecule', volatile_organic_compounds_parts: 'mdi:molecule',
+  nitrogen_dioxide: 'mdi:molecule', ozone: 'mdi:molecule', sulphur_dioxide: 'mdi:molecule',
+  sound_pressure: 'mdi:ear-hearing', signal_strength: 'mdi:wifi', speed: 'mdi:speedometer',
+  window: 'mdi:window-closed', door: 'mdi:door-closed', motion: 'mdi:motion-sensor',
+  smoke: 'mdi:smoke-detector', moisture: 'mdi:water-alert', occupancy: 'mdi:home',
+};
+const DOMAIN_ICONS = {
+  light: 'mdi:lightbulb', switch: 'mdi:toggle-switch', fan: 'mdi:fan', lock: 'mdi:lock',
+  sensor: 'mdi:eye', binary_sensor: 'mdi:radiobox-blank', input_boolean: 'mdi:toggle-switch',
+  cover: 'mdi:window-shutter', climate: 'mdi:thermostat', media_player: 'mdi:speaker',
+  scene: 'mdi:palette', script: 'mdi:script-text', button: 'mdi:gesture-tap-button',
+  input_button: 'mdi:gesture-tap-button', automation: 'mdi:robot', humidifier: 'mdi:air-humidifier',
+  vacuum: 'mdi:robot-vacuum', camera: 'mdi:video', person: 'mdi:account', device_tracker: 'mdi:account',
+  water_heater: 'mdi:water-boiler', siren: 'mdi:bullhorn', valve: 'mdi:valve',
+};
+const INACTIVE_STATES = ['off', 'closed', 'unavailable', 'unknown', 'idle', 'standby', 'locked', 'not_home', 'none', 'paused', 'disarmed', ''];
+// Standardfarben als Hex-Werte (Anzeige im Editor)
+const HEX = { ok: '#4ade80', warn: '#f59e0b', alert: '#ef4444', heat: '#f97316', moving: '#facc15', open: '#38bdf8', light: '#facc15', muted: '#64748b' };
+// Auf der Karte gelten CSS-Variablen: im dunklen Design feste Werte, im Theme-Design die Farben des Dashboards (siehe STYLE)
+const WARN_COLOR = 'var(--hrc-warn)';
+const ALERT_COLOR = 'var(--hrc-alert)';
+const OK_COLOR = 'var(--hrc-ok)';
+const HEAT_COLOR = 'var(--hrc-heat)';
+const MOVING_COLOR = 'var(--hrc-moving)';
+const OPEN_COLOR = 'var(--hrc-open)';
+const LIGHT_COLOR = 'var(--hrc-light)';
+
+// Icon eines Slots als Text (Ersatz-Icon). Eigene Entitäten ohne eigenes Icon nutzen in der Karte
+// bevorzugt <ha-state-icon>, damit sie exakt das Icon zeigen, das Home Assistant selbst verwendet.
+const slotIcon = (cfg, slot, hass, active = true) => {
+  const type = slot?.type;
+  if (SLOT_ICON_KEY[type]) return cfg?.[SLOT_ICON_KEY[type]] || DEFAULT_ICONS[SLOT_ICON_KEY[type]];
+  if (type === 'room') return cfg?.room_icon || hass?.areas?.[cfg?.light_area]?.icon || 'mdi:home';
+  if (type === 'custom') {
+    const e = slot.entity && hass?.states?.[slot.entity];
+    const base =
+      slot.icon ||
+      e?.attributes?.icon ||
+      DEVICE_CLASS_ICONS[e?.attributes?.device_class] ||
+      DOMAIN_ICONS[String(slot.entity || '').split('.')[0]] ||
+      'mdi:shape-outline';
+    return !active && slot.icon_off ? slot.icon_off : base;
+  }
+  return 'mdi:plus';
+};
+// Farbe zu einem Zustand aus state_colors. YAML wandelt unquotiertes on/off in true/false um, daher auch diese Schreibweise prüfen.
+const rawStateColor = (map, state) => {
+  if (!map || typeof map !== 'object') return null;
+  const alt = state === 'on' ? 'true' : state === 'off' ? 'false' : null;
+  return map[state] || (alt ? map[alt] : null) || null;
+};
+const stateColorOf = (map, state) => colorOf(rawStateColor(map, state));
+// Standardfarben je Zustand (Anzeige im Editor; auf der Karte gelten dieselben Werte)
+const STATE_DEFAULTS = {
+  window: { closed: HEX.ok, open: HEX.open, warn: HEX.warn, alert: HEX.alert, unknown: HEX.muted },
+  light: { on: HEX.light, off: HEX.muted },
+  cover: { closed: HEX.muted, open: HEX.open, warn: HEX.warn, alert: HEX.alert, moving: HEX.moving, unknown: HEX.muted },
+  presence: { idle: HEX.muted, active: HEX.ok, unknown: HEX.muted },
+  mode: { heating: HEX.alert, ready: HEX.heat, off: HEX.muted, offline: HEX.alert },
+  schedule: { on: null, off: HEX.muted }, // null = Akzentfarbe
+};
+// Torfarben: door_colors { closed, open, warn, alert, moving, offline }
+const doorColorsOf = (cfg) => {
+  const out = {};
+  ['closed', 'open', 'warn', 'alert', 'moving', 'offline'].forEach((k) => {
+    if (cfg?.door_colors?.[k]) out[k] = cfg.door_colors[k];
+  });
+  return out;
+};
+const DOOR_DEFAULTS = { closed: HEX.ok, open: HEX.open, warn: HEX.warn, alert: HEX.alert, moving: HEX.moving, offline: HEX.muted };
+// Zustände der festen Funktionen (Reihenfolge = Reihenfolge im Editor). Je Zustand lässt sich eine Farbe festlegen (state_colors).
+const STATE_DEFS = {
+  window: ['closed', 'open', 'warn', 'alert', 'unknown'],
+  light: ['on', 'off'],
+  cover: ['closed', 'open', 'warn', 'alert', 'moving', 'unknown'],
+  presence: ['idle', 'active', 'unknown'],
+  mode: ['heating', 'ready', 'off', 'offline'],
+  schedule: ['on', 'off'],
+};
+// Farbe als [r, g, b] (aus #rgb oder #rrggbb); sonst null
+const toRgb = (c) => {
+  const m = typeof c === 'string' ? /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c.trim()) : null;
+  if (!m) return null;
+  let h = m[1];
+  if (h.length === 3) h = [...h].map((x) => x + x).join('');
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+};
+const rgbToHex = (c) => '#' + (c || [0, 0, 0]).map((n) => Math.max(0, Math.min(255, Math.round(Number(n)))).toString(16).padStart(2, '0')).join('');
+const sameRgb = (a, b) => !!a && !!b && a.length === 3 && b.length === 3 && a.every((x, i) => Number(x) === Number(b[i]));
+// Farbbereiche einer eigenen Entität mit Zahlenwert: [{ above, color }]
+const slotRanges = (s) => (Array.isArray(s?.ranges) ? s.ranges.filter((r) => r && isNum(r.above)).map((r) => ({ above: Number(r.above), color: r.color })) : []);
+// „Offen seit“-Warnstufen für Fenster und Beschattung: [orange nach min, rot nach min], 0 = Stufe aus.
+// Fenster: Standard 15 / 30 min, Beschattung: Standard aus (offen ist dort normal).
+const OPEN_LIMIT_DEFAULTS = { window: [15, 30], cover: [0, 0] };
+const limitsOf = (cfg, kind) => {
+  const [dw, da] = OPEN_LIMIT_DEFAULTS[kind];
+  const w = cfg?.[`${kind}_warn_after`];
+  const a = cfg?.[`${kind}_alert_after`];
+  return [isNum(w) ? Number(w) : dw, isNum(a) ? Number(a) : da];
+};
+const minsSince = (e) => (e?.last_changed ? (Date.now() - new Date(e.last_changed).getTime()) / 60000 : NaN);
+// Stufe: 0 = offen, 1 = lange offen (orange), 2 = zu lange offen (rot)
+const openLevel = (mins, warnAt, alertAt) => (!isFinite(mins) ? 0 : alertAt > 0 && mins >= alertAt ? 2 : warnAt > 0 && mins >= warnAt ? 1 : 0);
+// Fenster und Außentemperatur: Risiko, wenn offenes Fenster den Raum auskühlen (cold) oder überhitzen (heat) lässt.
+// Differenz = Raumtemperatur minus Außentemperatur. Standard: Kälte ab 10 K, Hitze ab 3 K, darunter 16 °C Raum = Rot-Stufe.
+const RISK_DEFAULTS = { cold_diff: 10, heat_diff: 3, min_room_temp: 16 };
+const RISK_COLORS = { cold: '#4DD0E1', heat: '#FF7043', low: HEX.alert };
+// Auf der Karte gelten CSS-Variablen (dunkel: obige Werte, Theme-Design: Farben des Themes)
+const RISK_VARS = { cold: 'var(--hrc-risk-cold)', heat: 'var(--hrc-risk-heat)', low: 'var(--hrc-alert)' };
+const RISK_ICON_KEYS = { cold: 'icon_risk_cold', heat: 'icon_risk_heat', low: 'icon_risk_low' };
+const riskIcon = (cfg, kind) => cfg?.[RISK_ICON_KEYS[kind]] || DEFAULT_ICONS[RISK_ICON_KEYS[kind]];
+const fmtK = (x, lang) => Number(x).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: 1 });
+const riskLimit = (cfg, k) => (isNum(cfg?.[k]) ? Number(cfg[k]) : RISK_DEFAULTS[k]);
+// mins: Dauer des am längsten offenen Fensters (unbekannt/negativ = sofort zeigen), delay: Mindestdauer für die Kälte-Warnung
+const windowRisk = (room, out, cfg, mins, delay, onlyLow = false) => {
+  if (!isFinite(room) || !isFinite(out)) return null;
+  const diff = room - out; // positiv: draußen kälter
+  const heatAt = riskLimit(cfg, 'heat_diff');
+  const coldAt = riskLimit(cfg, 'cold_diff');
+  const minRoom = riskLimit(cfg, 'min_room_temp');
+  if (!onlyLow && heatAt > 0 && -diff >= heatAt) return { kind: 'heat', diff: -diff, out };
+  if (coldAt > 0 && diff >= coldAt) {
+    const low = minRoom > 0 && room < minRoom;
+    if (low || (!onlyLow && (!(mins >= 0) || mins >= delay))) return { kind: low ? 'low' : 'cold', diff, out };
+  }
+  return null;
+};
+// Standardwerte der Editor-Felder: sie werden angezeigt, aber nicht in die Konfiguration geschrieben (nur Abweichungen)
+const FORM_DEFAULTS = {
+  mode: 'thermostat',
+  area_filter: true,
+  show_room_name: true,
+  show_room_icon: true,
+  temp_buttons: true,
+  design: 'dark',
+  icon_size: DEFAULT_ICON_SIZE,
+  text_size: DEFAULT_TEXT_SIZE,
+  vent_aware: true,
+  card_shadow: true,
+  warn_after: 15,
+  alert_after: 30,
+  window_warn_after: OPEN_LIMIT_DEFAULTS.window[0],
+  window_alert_after: OPEN_LIMIT_DEFAULTS.window[1],
+  cover_warn_after: OPEN_LIMIT_DEFAULTS.cover[0],
+  cover_alert_after: OPEN_LIMIT_DEFAULTS.cover[1],
+  ...RISK_DEFAULTS,
+};
+// Standardwerte eigener Entitäten (Slot): Beschriftung, Tippen, Langer Druck
+const SLOT_FORM_DEFAULTS = { label: 'state', tap_action: 'more-info', hold_action: 'none' };
+
+// Öffentliche Konfiguration (gruppiert) <-> interne Schlüssel (flach). Karte und Editor rechnen intern mit den flachen Schlüsseln;
+// nur an den Rändern (setConfig, config-changed, Picker) wird umgesetzt. Thermostate stehen öffentlich als Liste (thermostats),
+// intern als climate + climates.
+const USER_PATH = {
+  light_area: 'room.area', area_filter: 'room.filter_by_area', show_room_name: 'room.show_name', show_room_icon: 'room.show_icon', room_name: 'room.name', room_icon: 'room.icon',
+  window: 'windows', cover: 'covers',
+  outdoor_temperature: 'outdoor.temperature', cold_diff: 'outdoor.cold_diff', heat_diff: 'outdoor.heat_diff', min_room_temp: 'outdoor.min_room_temp',
+  warn_after: 'warn_after.door', window_warn_after: 'warn_after.window', cover_warn_after: 'warn_after.cover',
+  alert_after: 'alert_after.door', window_alert_after: 'alert_after.window', cover_alert_after: 'alert_after.cover',
+  ring_colors: 'colors.ring', risk_colors: 'colors.risk', door_colors: 'colors.door',
+  vent_colors: 'colors.vent.states', vent_ranges: 'colors.vent.ranges', vent_color: 'colors.vent.base',
+  battery_ranges: 'colors.battery.ranges', battery_color: 'colors.battery.base',
+  temp_ranges: 'colors.temperature.ranges', temp_color: 'colors.temperature.base',
+  humidity_ranges: 'colors.humidity.ranges', humidity_color: 'colors.humidity.base',
+  ...Object.fromEntries(Object.keys(DEFAULT_ICONS).map((k) => [k, `icons.${k.slice(5)}`])),
+  design: 'appearance.design', accent: 'appearance.accent', icon_size: 'appearance.icon_size', text_size: 'appearance.text_size', temp_buttons: 'appearance.temp_buttons',
+  card_radius: 'appearance.radius', card_border_width: 'appearance.border_width', card_border_color: 'appearance.border_color',
+  card_background: 'appearance.background', card_opacity: 'appearance.opacity', card_blur: 'appearance.blur', card_shadow: 'appearance.shadow',
+};
+const INTERNAL_KEY = Object.fromEntries(Object.entries(USER_PATH).map(([k, p]) => [p, k]));
+const USER_ORDER = ['type', 'mode', 'thermostats', 'door', 'confirm_open', 'room', 'temperature', 'humidity', 'vent', 'vent_aware', 'windows', 'covers', 'motion', 'schedule', 'schedule_enabled', 'comfort', 'eco', 'light_labels', 'heat_label', 'batteries', 'outdoor', 'warn_after', 'alert_after', 'slots', 'colors', 'icons', 'appearance'];
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const fromUser = (cfg) => {
+  if (!isObj(cfg)) return cfg;
+  const out = {};
+  const walk = (obj, prefix) =>
+    Object.entries(obj).forEach(([k, v]) => {
+      const path = prefix + k;
+      if (INTERNAL_KEY[path]) out[INTERNAL_KEY[path]] = v;
+      else if (isObj(v) && Object.keys(INTERNAL_KEY).some((p) => p.startsWith(`${path}.`))) walk(v, `${path}.`);
+      else if (!prefix && path !== 'thermostats') out[path] = v;
+    });
+  walk(cfg, '');
+  const list = [].concat(cfg.thermostats || []).filter(Boolean);
+  if (list[0]) out.climate = list[0];
+  if (list.length > 1) out.climates = list.slice(1);
+  return out;
+};
+// Veraltete (flache) Schlüssel und unbekannte Schlüssel in den Gruppen; Schlüssel auf oberster Ebene, die Home Assistant selbst ergänzt, bleiben unberührt
+const GROUPS = [...new Set(Object.values(USER_PATH).filter((p) => p.includes('.')).map((p) => p.split('.')[0]))];
+const badKeys = (cfg) => {
+  if (!isObj(cfg)) return [];
+  const hint = (k) => (USER_PATH[k] ? `${k} → ${USER_PATH[k]}` : k === 'climate' || k === 'climates' ? `${k} → thermostats` : k);
+  const group = (k) => GROUPS.includes(k) && isObj(cfg[k]);
+  const bad = Object.keys(cfg)
+    .filter((k) => k === 'climate' || k === 'climates' || ((USER_PATH[k] || GROUPS.includes(k)) && !group(k)))
+    .map(hint);
+  const walk = (obj, prefix) =>
+    Object.entries(obj).forEach(([k, v]) => {
+      const path = prefix + k;
+      if (INTERNAL_KEY[path]) return;
+      if (isObj(v) && Object.keys(INTERNAL_KEY).some((p) => p.startsWith(`${path}.`))) walk(v, `${path}.`);
+      else bad.push(path);
+    });
+  GROUPS.filter(group).forEach((g) => walk(cfg[g], `${g}.`));
+  return bad;
+};
+const toUser = (cfg) => {
+  const out = {};
+  Object.entries(cfg || {}).forEach(([k, v]) => {
+    if (v === undefined || k === 'climate' || k === 'climates') return;
+    const parts = (USER_PATH[k] || k).split('.');
+    let o = out;
+    parts.slice(0, -1).forEach((p) => (o = o[p] ??= {}));
+    o[parts[parts.length - 1]] = v;
+  });
+  const list = [cfg?.climate, ...[].concat(cfg?.climates || [])].filter(Boolean);
+  if (list.length) out.thermostats = list;
+  const rank = (k) => (USER_ORDER.includes(k) ? USER_ORDER.indexOf(k) : USER_ORDER.length);
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => rank(a) - rank(b)));
+};
+// Lüftungsempfehlung als Kontext für die Fensterwarnung (nur lesen, keine eigene Empfehlung):
+// „go“ = Lüften erwünscht, „stop“ = Schließen/Nicht lüften, sonst neutral (wie ohne Lüftungssensor).
+const VENT_GO = ['continue_ventilating', 'ventilate', 'ventilate_for_cooling', 'ventilate_indirectly', 'open_fully'];
+const VENT_STOP = ['close', 'do_not_ventilate'];
+const VENT_GRACE_MIN = 3; // Schonfrist in Minuten, bis ein offenes Fenster gegen „Schließen“ warnt
+const ventContext = (cfg, hass) => {
+  const e = cfg?.vent && cfg.vent_aware !== false ? hass?.states?.[cfg.vent] : null;
+  if (!e || isNum(e.state)) return { role: null, mins: NaN, text: '' };
+  const k = ventKey(e.state);
+  const role = VENT_GO.includes(k) ? 'go' : VENT_STOP.includes(k) ? 'stop' : null;
+  let text = '';
+  try {
+    text = (hass.formatEntityState && hass.formatEntityState(e)) || e.state;
+  } catch (err) {
+    text = e.state;
+  }
+  return { role, mins: minsSince(e), text };
+};
+// Stufe eines offenen Fensters: bei „Lüften“ ruhen die Zeitstufen, bei „Schließen“ gilt nach der Schonfrist mindestens Orange
+const windowLevel = (mins, wW, wA, ctx) => {
+  if (ctx.role === 'go') return 0;
+  let lvl = openLevel(mins, wW, wA);
+  if (ctx.role === 'stop' && Math.min(mins, ctx.mins) >= VENT_GRACE_MIN) lvl = Math.max(lvl, 1);
+  return lvl;
+};
+// Gemeinsame Auswertung offener Fenster und Türen (Symbol, Popup und Takt)
+const windowInfo = (cfg, hass, ids) => {
+  const st = hass.states;
+  const open = ids.filter((id) => st[id].state === 'on');
+  const [wW, wA] = limitsOf(cfg, 'window');
+  const ctx = ventContext(cfg, hass);
+  const mins = Math.max(-1, ...open.map((id) => minsSince(st[id])).filter(isFinite));
+  return { open, wW, wA, staged: wW > 0 || wA > 0, ctx, mins, level: open.length && mins >= 0 ? windowLevel(mins, wW, wA, ctx) : 0 };
+};
+// Risiko durch die Außentemperatur (Schneeflocke oder Flamme) für den Raum; null ohne offenes Fenster, Außensensor oder im Garagen-Modus
+const windowRiskFor = (cfg, hass, room, info) => {
+  const e = cfg.outdoor_temperature ? hass.states[cfg.outdoor_temperature] : null;
+  if (cfg.mode === 'garage' || !info.open.length || !e || !isNum(e.state)) return null;
+  const out = Number(e.state);
+  return (
+    windowRisk(room, out, cfg, info.mins, info.wW, info.ctx.role === 'go') ||
+    (info.ctx.role === 'stop' ? windowRisk(room, out, cfg, Math.min(info.mins, info.ctx.mins), VENT_GRACE_MIN) : null)
+  );
+};
+// Vorschläge für Zahlenfarben (Ranges „ab Wert“, Grundfarbe darunter)
+const NUM_COLOR_SPECS = {
+  temp: {
+    rangesKey: 'temp_ranges', colorKey: 'temp_color', start: 18, step: 2,
+    preset: { base: '#64B5F6', ranges: [{ above: 18, color: '#81C784' }, { above: 24, color: HEX.warn }, { above: 27, color: HEX.alert }] },
+  },
+  hum: {
+    rangesKey: 'humidity_ranges', colorKey: 'humidity_color', start: 40, step: 10,
+    preset: { base: '#FFB74D', ranges: [{ above: 40, color: '#81C784' }, { above: 60, color: HEX.warn }, { above: 70, color: HEX.alert }] },
+  },
+};
+// Farbe zu einem Zahlenwert: höchste passende Untergrenze (ab Wert, inklusive), sonst Grundfarbe; null = Standarddarstellung
+const numColor = (val, ranges, base) => {
+  if (val === null || val === undefined || val === '' || !isFinite(val)) return null;
+  const hit = slotRanges({ ranges }).filter((r) => val >= r.above).sort((a, b) => b.above - a.above)[0];
+  return (hit && colorOf(hit.color)) || colorOf(base) || null;
+};
+// Lüftungsempfehlung: Standardfarben je Empfehlung (wie in der FreshAirIQ-Raumkarte) in der Reihenfolge des Editors
+const VENT_ACTIONS = ['check_sensor', 'close', 'continue_ventilating', 'ventilate', 'do_not_ventilate', 'wait', 'okay', 'ventilate_for_cooling', 'monitor_only', 'ventilate_indirectly', 'open_fully'];
+const VENT_GROUPS = { red: '#EF9A9A', orange: '#FFB74D', blue: '#90CAF9', yellow: '#FFE082', green: '#A5D6A7', cyan: '#80DEEA', grey: '#B0BEC5' };
+const VENT_GROUP_OF = {
+  check_sensor: 'red', close: 'orange', continue_ventilating: 'blue', ventilate: 'blue', do_not_ventilate: 'red', wait: 'yellow',
+  okay: 'green', ventilate_for_cooling: 'cyan', monitor_only: 'grey', ventilate_indirectly: 'blue', open_fully: 'blue',
+};
+// Editor: Hex-Werte; Karte: CSS-Variablen (im Theme-Design die Farben des Themes)
+const VENT_DEFAULTS = Object.fromEntries(Object.entries(VENT_GROUP_OF).map(([k, g]) => [k, VENT_GROUPS[g]]));
+const VENT_VARS = Object.fromEntries(Object.entries(VENT_GROUP_OF).map(([k, g]) => [k, `var(--hrc-v-${g})`]));
+const ventKey = (x) => {
+  const k = String(x ?? '').trim().toLowerCase().replace(/[ -]+/g, '_');
+  return k === 'ok' ? 'okay' : k;
+};
+// Farbe der Lüftungsempfehlung: Zahlenwerte über Farbbereiche, sonst je Empfehlung; ohne Treffer null (neutral)
+const ventColor = (cfg, e) => {
+  if (!e) return null;
+  const base = colorOf(cfg?.vent_color);
+  if (isNum(e.state)) {
+    const val = Number(e.state);
+    const hit = slotRanges({ ranges: cfg?.vent_ranges })
+      .filter((r) => val >= r.above)
+      .sort((a, b) => b.above - a.above)[0];
+    return colorOf(hit?.color) || base;
+  }
+  const k = ventKey(e.state);
+  return stateColorOf(cfg?.vent_colors, k) || VENT_VARS[k] || base;
+};
+// Mögliche Zustände je Domain (für die Farbauswahl im Editor)
+const DOMAIN_STATES = {
+  binary_sensor: ['on', 'off'],
+  switch: ['on', 'off'], input_boolean: ['on', 'off'], light: ['on', 'off'], fan: ['on', 'off'], siren: ['on', 'off'],
+  automation: ['on', 'off'], humidifier: ['on', 'off'], remote: ['on', 'off'],
+  cover: ['open', 'opening', 'closing', 'closed'],
+  valve: ['open', 'opening', 'closing', 'closed'],
+  lock: ['locked', 'locking', 'unlocking', 'unlocked', 'open', 'opening', 'jammed'],
+  person: ['home', 'not_home'], device_tracker: ['home', 'not_home'],
+  alarm_control_panel: ['disarmed', 'armed_home', 'armed_away', 'armed_night', 'armed_vacation', 'armed_custom_bypass', 'arming', 'pending', 'triggered'],
+  media_player: ['off', 'on', 'idle', 'standby', 'playing', 'paused', 'buffering'],
+  vacuum: ['cleaning', 'docked', 'idle', 'paused', 'returning', 'error'],
+  sun: ['above_horizon', 'below_horizon'],
+};
+const colorOf = (c) => (typeof c === 'string' && c ? c : null);
+const findBattery = (hass, entityId) => {
+  const ents = hass?.entities || {};
+  const dev = ents[entityId]?.device_id;
+  if (!dev) return null;
+  return (
+    Object.keys(ents).find(
+      (id) => id.startsWith('sensor.') && ents[id].device_id === dev && hass.states[id]?.attributes?.device_class === 'battery'
+    ) || null
+  );
+};
+// Dauer in Minuten als Text (z. B. "12 min", "1 h 05 min", "2 d 3 h")
+const fmtDuration = (min) => {
+  const m = Math.max(0, Math.floor(min));
+  if (m < 1) return '< 1 min';
+  if (m < 60) return `${m} min`;
+  if (m < 1440) return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`;
+  return `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`;
+};
+const batteryIcon = (v) => (!isFinite(v) ? 'mdi:battery-unknown' : v >= 95 ? 'mdi:battery' : v < 5 ? 'mdi:battery-outline' : 'mdi:battery-' + Math.round(v / 10) * 10);
+// Batteriefarben: Bereiche "unter Wert" (strengste passende Grenze gilt), sonst Grundfarbe.
+// Standard: unter 15 % rot, unter 30 % orange, sonst grün (Editor zeigt dieselben Werte als Hex).
+const BATTERY_DEFAULTS = [{ below: 15, color: HEX.alert }, { below: 30, color: HEX.warn }];
+const BATTERY_DEFAULT_ROWS = [{ below: 15, color: ALERT_COLOR }, { below: 30, color: WARN_COLOR }];
+const batteryRows = (cfg) =>
+  Array.isArray(cfg?.battery_ranges)
+    ? cfg.battery_ranges.filter((r) => r && isNum(r.below)).map((r) => ({ below: Number(r.below), color: r.color }))
+    : BATTERY_DEFAULT_ROWS;
+const batteryHit = (v, cfg) => batteryRows(cfg).filter((r) => v < r.below).sort((a, b) => a.below - b.below)[0] || null;
+const batteryColor = (v, cfg) => {
+  const base = colorOf(cfg?.battery_color) || OK_COLOR;
+  const hit = batteryHit(v, cfg);
+  return (hit && colorOf(hit.color)) || base;
+};
+// Kleine Hilfe zum Bauen von Elementen im Editor
+const mk = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+// Gestrichelter Ring (Offline): 26 Striche auf dem 270°-Bogen (Länge 217), danach die Lücke bis zum Kreisumfang (290)
+const RING_DASHED = (() => {
+  const n = 26;
+  const d = 5;
+  const g = ((217 - n * d) / (n - 1)).toFixed(2);
+  return [...Array(n - 1).fill(`${d} ${g}`), `${d} ${290 - 217}`].join(' ');
+})();
+const hasStateIcon = () => !!customElements.get('ha-state-icon');
+const isNum = (x) => x !== '' && x !== null && x !== undefined && !isNaN(Number(x));
+
+// Maße der Karte sind für 400 px Breite entworfen und skalieren mit ihr (nur innerhalb der Karte nutzbar).
+const U = (n) => `calc(${n} * 100cqw / 400)`;
+const ico = (name, size, color, extra = '') =>
+  `<ha-icon icon="${name}" style="--mdc-icon-size:${U(size)};width:${U(size)};height:${U(size)};display:flex;color:${color};${extra}"></ha-icon>`;
+// Icon, das Home Assistant selbst für die Entität wählt (Geräteklasse, Zustand, Icon-Übersetzungen)
+const stateIco = (entityId, size, color, extra = '') =>
+  `<ha-state-icon data-ent="${esc(entityId)}" style="--mdc-icon-size:${U(size)};width:${U(size)};height:${U(size)};display:flex;color:${color};${extra}"></ha-state-icon>`;
+// Feste Pixelgröße für Popups (liegen außerhalb des Karten-Containers).
+const icoPx = (name, size, color) =>
+  `<ha-icon icon="${name}" style="--mdc-icon-size:${size}px;width:${size}px;height:${size}px;display:flex;color:${color}"></ha-icon>`;
+
+// Farbe -> [r,g,b,a] (über Canvas, versteht auch rgba(), hsl(), color-mix() usw.)
+let _cx = null;
+const toRGBA = (str) => {
+  if (!str) return null;
+  if (!_cx) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 1;
+    _cx = cv.getContext('2d', { willReadFrequently: true });
+  }
+  _cx.clearRect(0, 0, 1, 1);
+  _cx.fillStyle = '#010203';
+  _cx.fillStyle = str;
+  if (_cx.fillStyle === '#010203') return null;
+  _cx.fillRect(0, 0, 1, 1);
+  const d = _cx.getImageData(0, 0, 1, 1).data;
+  return [d[0], d[1], d[2], d[3] / 255];
+};
+
+// Deckende Hintergrundfarbe für Popups aus dem aktiven Theme ableiten
+const opaqueThemeBg = (el) => {
+  const cs = getComputedStyle(el);
+  const get = (n) => cs.getPropertyValue(n).trim();
+  const text = toRGBA(get('--primary-text-color'));
+  const dark = text ? (0.299 * text[0] + 0.587 * text[1] + 0.114 * text[2]) / 255 > 0.5 : true;
+  let base = toRGBA(get('--primary-background-color'));
+  if (!base || base[3] < 0.99) base = dark ? [17, 24, 22, 1] : [255, 255, 255, 1];
+  for (const n of ['--card-background-color', '--ha-card-background']) {
+    const c = toRGBA(get(n));
+    if (c) {
+      const a = c[3];
+      const rgb = [0, 1, 2].map((i) => Math.round(c[i] * a + base[i] * (1 - a)));
+      return `rgb(${rgb.join(',')})`;
+    }
+  }
+  return `rgb(${base.slice(0, 3).join(',')})`;
+};
+
+// Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch (ohne hass: Sprache des Home-Assistant-Frontends)
+const langOf = (h) => {
+  const l = h?.locale?.language ?? h?.language;
+  return typeof l === 'string' && l ? (l.toLowerCase().startsWith('de') ? 'de' : 'en') : null;
+};
+const resolveLang = (hass) => langOf(hass) ?? langOf(document.querySelector('home-assistant')?.hass) ?? 'en';
+const fmt = (v, lang) => (lang === 'de' ? v.toFixed(1).replace('.', ',') : v.toFixed(1));
+
+const I18N = {
+  de: {
+    heat: 'Heizen', off: 'Aus', auto: 'Auto', cool: 'Kühlen', dry: 'Entfeuchten', fan_only: 'Lüften', heat_cool: 'Heizen/Kühlen',
+    heating: 'Heizt', ready: 'Bereit', climates: 'Thermostate', t_now: 'Ist', t_set: 'Soll',
+    need_climate: 'Bitte ein Thermostat (climate) angeben.',
+    missing: 'Entität nicht gefunden: ',
+    light: 'Licht', shading: 'Beschattung', windows: 'Fenster & Türen', motion: 'Bewegung',
+    all_on: 'Alle an', all_off: 'Alle aus', all_up: 'Alle auf', all_down: 'Alle zu',
+    open: 'Offen', closed: 'Geschlossen', unknown: 'Unbekannt', unavailable: 'nicht verfügbar',
+    detected: 'Erkannt', clear: 'Frei',
+    unavail_short: 'Offline', unknown_short: 'Unbekannt',
+    opening: 'öffnet', closing: 'schließt', pct_open: '{n} % offen',
+    c_open: 'offen', c_closed: 'geschlossen', c_unknown: 'unbekannt',
+    on_s: 'an', off_s: 'aus',
+    no_lights: 'Keine Lichter in diesem Bereich.',
+    no_lights_labels: 'Keine Lichter mit den Labels {l} in diesem Bereich.',
+    no_covers: 'Keine Beschattung konfiguriert.',
+    no_windows: 'Keine Fenster oder Türen konfiguriert.',
+    no_motion: 'Keine Bewegungsmelder konfiguriert.',
+    warmer: 'Wärmer', colder: 'Kälter', window_warn: 'Fenster/Tür offen – Heizung läuft', window_since: 'Fenster/Tür offen seit {t}', window_vent: 'Lüftungsempfehlung: {r}', risk_cold: 'Raum kühlt aus (außen {o}, {d} K kälter)', risk_heat: 'Raum überhitzt (außen {o}, {d} K wärmer)',
+    outdoor: 'Außentemperatur', out_colder: '{o}° · {d} K kälter als der Raum', out_warmer: '{o}° · {d} K wärmer als der Raum', out_same: '{o}° · ähnlich wie der Raum', window_heat: 'Heizung läuft',
+    battery_low: 'Batterie schwach: {n}',
+    need_door: 'Bitte ein Tor (cover) angeben.',
+    bad_keys: 'Veraltete oder unbekannte Schlüssel: {k}',
+    close: 'Schließen',
+    action_failed: 'Aktion fehlgeschlagen: {m}',
+    log_loaded: 'SHFD Raumkachel {v} geladen',
+    log_failed: 'room-tile-card: {d}.{s} fehlgeschlagen',
+    door_title: 'Tor', door_opening: 'Öffnet', door_closing: 'Schließt', door_since: 'seit {t}',
+    door_btn_open: 'Auf', door_btn_close: 'Zu', door_btn_stop: 'Stopp', door_confirm: 'Nochmal tippen',
+  },
+  en: {
+    heat: 'Heating', off: 'Off', auto: 'Auto', cool: 'Cooling', dry: 'Dry', fan_only: 'Fan', heat_cool: 'Heat/Cool',
+    heating: 'Heating', ready: 'Idle', climates: 'Thermostats', t_now: 'Now', t_set: 'Set',
+    need_climate: 'Please select a thermostat (climate).',
+    missing: 'Entity not found: ',
+    light: 'Lights', shading: 'Shading', windows: 'Windows & doors', motion: 'Motion',
+    all_on: 'All on', all_off: 'All off', all_up: 'All open', all_down: 'All close',
+    open: 'Open', closed: 'Closed', unknown: 'Unknown', unavailable: 'unavailable',
+    detected: 'Detected', clear: 'Clear',
+    unavail_short: 'Offline', unknown_short: 'Unknown',
+    opening: 'opening', closing: 'closing', pct_open: '{n} % open',
+    c_open: 'open', c_closed: 'closed', c_unknown: 'unknown',
+    on_s: 'on', off_s: 'off',
+    no_lights: 'No lights in this area.',
+    no_lights_labels: 'No lights with labels {l} in this area.',
+    no_covers: 'No shading configured.',
+    no_windows: 'No windows or doors configured.',
+    no_motion: 'No motion sensors configured.',
+    warmer: 'Warmer', colder: 'Colder', window_warn: 'Window/door open – heating active', window_since: 'Window/door open for {t}', window_vent: 'Ventilation recommendation: {r}', risk_cold: 'Room is cooling down (outside {o}, {d} K colder)', risk_heat: 'Room is overheating (outside {o}, {d} K warmer)',
+    outdoor: 'Outdoor temperature', out_colder: '{o}° · {d} K colder than the room', out_warmer: '{o}° · {d} K warmer than the room', out_same: '{o}° · similar to the room', window_heat: 'heating active',
+    battery_low: 'Low battery: {n}',
+    need_door: 'Please select a door (cover).',
+    bad_keys: 'Obsolete or unknown keys: {k}',
+    close: 'Close',
+    action_failed: 'Action failed: {m}',
+    log_loaded: 'SHFD Room Tile Card {v} loaded',
+    log_failed: 'room-tile-card: {d}.{s} failed',
+    door_title: 'Door', door_opening: 'Opening', door_closing: 'Closing', door_since: 'for {t}',
+    door_btn_open: 'Open', door_btn_close: 'Close', door_btn_stop: 'Stop', door_confirm: 'Tap again',
+  },
+};
+
+const STYLE = `
+  /* Design "dark" (Standard): eigenes dunkles Design */
+  :host {
+    display: block;
+    --acc: ${DEFAULT_ACCENT};
+    --hrc-bg-base: #0f172a;
+    --hrc-bg: var(--hrc-bg-base);
+    --hrc-dlg-bg: #0f172a;
+    --hrc-surface: #1e293b;
+    --hrc-surface2: #334155;
+    --hrc-track: #1e293b;
+    --hrc-line: #1e293b;
+    --hrc-text: #f8fafc;
+    --hrc-text2: #94a3b8;
+    --hrc-text3: #cbd5e1;
+    --hrc-muted: #64748b;
+    --hrc-ok: ${HEX.ok};
+    --hrc-warn: ${HEX.warn};
+    --hrc-alert: ${HEX.alert};
+    --hrc-heat: ${HEX.heat};
+    --hrc-moving: ${HEX.moving};
+    --hrc-open: ${HEX.open};
+    --hrc-light: ${HEX.light};
+    --hrc-risk-cold: ${RISK_COLORS.cold};
+    --hrc-risk-heat: ${RISK_COLORS.heat};
+    ${Object.entries(VENT_GROUPS).map(([g, c]) => `--hrc-v-${g}: ${c};`).join(' ')}
+    --hrc-radius: 24px;
+    --hrc-border-w: 1px;
+    --hrc-border-c: color-mix(in srgb, var(--acc) 18%, transparent);
+    --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);
+    --hrc-shadow: 0 0 24px color-mix(in srgb, var(--acc) 8%, transparent);
+    --hrc-font: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
+  }
+  /* Design "theme": übernimmt das Theme des Dashboards */
+  :host([mode="theme"]) {
+    --hrc-bg-base: var(--ha-card-background, var(--card-background-color, #fff));
+    --hrc-bg: var(--hrc-bg-base);
+    --hrc-dlg-bg: var(--card-background-color, #fff);
+    --hrc-surface: color-mix(in srgb, var(--primary-text-color, #888) 14%, transparent);
+    --hrc-surface2: var(--switch-unchecked-track-color, color-mix(in srgb, var(--primary-text-color, #888) 30%, transparent));
+    --hrc-track: color-mix(in srgb, var(--primary-text-color, #888) 22%, transparent);
+    --hrc-line: var(--divider-color, rgba(128,128,128,0.3));
+    --hrc-text: var(--primary-text-color, #212121);
+    --hrc-text2: var(--secondary-text-color, #727272);
+    --hrc-text3: var(--primary-text-color, #212121);
+    --hrc-muted: color-mix(in srgb, var(--secondary-text-color, #727272) 80%, transparent);
+    --hrc-ok: var(--success-color, #43a047);
+    --hrc-warn: var(--warning-color, #ffa600);
+    --hrc-alert: var(--error-color, #db4437);
+    --hrc-heat: var(--state-climate-heat-color, #ff8c3a);
+    --hrc-moving: var(--warning-color, #ffa600);
+    --hrc-open: var(--info-color, #039be5);
+    --hrc-light: var(--state-light-active-color, #ffc107);
+    --hrc-risk-cold: var(--state-climate-cool-color, #039be5);
+    --hrc-risk-heat: var(--state-climate-heat-color, #ff8c3a);
+    --hrc-v-red: var(--error-color, #db4437);
+    --hrc-v-orange: var(--warning-color, #ffa600);
+    --hrc-v-blue: var(--info-color, #039be5);
+    --hrc-v-yellow: var(--warning-color, #ffa600);
+    --hrc-v-green: var(--success-color, #43a047);
+    --hrc-v-cyan: var(--state-climate-cool-color, #00bcd4);
+    --hrc-v-grey: var(--secondary-text-color, #727272);
+    --hrc-radius: var(--ha-card-border-radius, 12px);
+    --hrc-border-w: var(--ha-card-border-width, 1px);
+    --hrc-border-c: var(--ha-card-border-color, var(--divider-color, rgba(128,128,128,0.3)));
+    --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);
+    --hrc-shadow: var(--ha-card-box-shadow, none);
+    --hrc-font: var(--primary-font-family, var(--paper-font-body1_-_font-family, Roboto, sans-serif));
+  }
+  .card {
+    position: relative; aspect-ratio: 1 / 1; overflow: hidden; box-sizing: border-box;
+    container-type: inline-size;
+    border-radius: var(--hrc-radius); background: var(--hrc-bg);
+    border: var(--hrc-border); box-shadow: var(--hrc-shadow);
+    -webkit-backdrop-filter: var(--hrc-blur, none); backdrop-filter: var(--hrc-blur, none);
+    cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+    font-family: var(--hrc-font);
+  }
+  .abs { position: absolute; }
+  .px { pointer-events: none; }
+  .hit { pointer-events: auto; cursor: pointer; }
+  .cx { transform: translateX(-50%); }
+  .stack { display: flex; flex-direction: column; align-items: center; gap: ${U(2)}; }
+  .stack span { color: var(--hrc-text2); white-space: nowrap; }
+  .pill {
+    display: flex; align-items: center; gap: ${U(5)}; background: var(--hrc-surface); border-radius: 999px;
+    padding: ${U(5)} ${U(12)}; font-size: ${U(14)}; color: var(--hrc-text3); white-space: nowrap;
+  }
+  .pill.on { background: color-mix(in srgb, var(--acc) 28%, transparent); box-shadow: inset 0 0 0 ${U(1.5)} var(--acc); color: var(--hrc-text); }
+  .tb {
+    display: flex; align-items: center; justify-content: center;
+    width: ${U(34)}; height: ${U(34)}; border-radius: 50%; background: var(--hrc-surface);
+  }
+  .tb:active { background: color-mix(in srgb, var(--acc) 35%, transparent); }
+  .blink { animation: blink 1.1s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+  .err { padding: 16px; color: var(--hrc-alert); font-size: 13px; }
+  [data-tap]:focus-visible, [data-pop]:focus-visible, .btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 8px; }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 8; background: rgba(0,0,0,0.6);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; box-sizing: border-box;
+  }
+  .overlay[hidden] { display: none; }
+  .dlg {
+    width: min(400px, 100%); max-height: 80vh; overflow: auto; box-sizing: border-box;
+    background: var(--hrc-dlg-bg); border: 1px solid color-mix(in srgb, var(--acc) 25%, transparent);
+    border-radius: var(--hrc-radius);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5); color: var(--hrc-text); padding: 16px;
+    font-family: var(--hrc-font);
+  }
+  .dh { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .dh .t { flex: 1; font-size: 16px; font-weight: 600; min-width: 120px; }
+  .btn {
+    border: none; background: var(--hrc-surface); color: var(--hrc-text3); border-radius: 999px;
+    padding: 6px 12px; font-size: 13px; cursor: pointer;
+  }
+  .sec { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--acc); margin: 12px 4px 2px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-top: 1px solid var(--hrc-line); flex-wrap: wrap; }
+  .row .n { flex: 1; font-size: 14px; cursor: pointer; min-width: 100px; }
+  .row .s { font-size: 12px; color: var(--hrc-text2); margin-top: 2px; }
+  .sw { width: 44px; height: 24px; border-radius: 999px; background: var(--hrc-surface2); position: relative; cursor: pointer; flex: none; }
+  .sw::after {
+    content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: #fff; transition: left 0.15s;
+  }
+  .sw.on { background: var(--acc); }
+  .sw.on::after { left: 23px; }
+  .ibs { display: flex; gap: 6px; flex: none; }
+  .ib {
+    width: 32px; height: 32px; border: none; border-radius: 50%; background: var(--hrc-surface); color: var(--hrc-text3);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; overflow: hidden;
+  }
+  .btn.big { flex: 1; padding: 16px 8px; font-size: 16px; font-weight: 600; border-radius: 16px; }
+  .btn.arm { background: ${ALERT_COLOR}; color: #fff; }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+  .rng { width: 100%; accent-color: var(--acc); margin: 2px 0 0; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .empty { padding: 8px 4px; color: var(--hrc-text2); font-size: 14px; }
+`;
+
+// Entitäten eines Bereichs (direkt oder über das Gerät zugeordnet)
+const entitiesInArea = (hass, areaId) => {
+  const out = new Set();
+  Object.entries(hass?.entities || {}).forEach(([id, ent]) => {
+    const a = ent.area_id || hass.devices?.[ent.device_id]?.area_id;
+    if (a === areaId) out.add(id);
+  });
+  return out;
+};
+
+// Befüllt leere Felder anhand eines Bereichs (gesetzte Werte bleiben). labelId: Heizungs-Label für Zeitplan und Automation.
+const autoFillFromArea = (hass, cfg, labelId, prevArea) => {
+  if (!hass || !cfg.light_area) return cfg;
+  const entities = hass.entities || {};
+  const states = hass.states || {};
+  const inArea = entitiesInArea(hass, cfg.light_area);
+  const pick = (domain, classes) =>
+    Object.keys(entities)
+      .filter((id) => inArea.has(id) && id.split('.')[0] === domain && states[id])
+      .filter((id) => !classes || classes.includes(states[id].attributes?.device_class))
+      .sort();
+  const out = { ...cfg };
+
+  // Raumwechsel: Entitäten des bisherigen Raums werden durch die des neuen ersetzt. Eigene Auswahl aus anderen Räumen
+  // (z. B. Außentemperatur, Zeitplan) bleibt; hat der neue Raum keinen Thermostat bzw. kein Tor, bleibt die bisherige Auswahl.
+  if (prevArea && prevArea !== cfg.light_area) {
+    const prev = entitiesInArea(hass, prevArea);
+    const trimmed = new Set();
+    const drop = (key) => {
+      if (out[key] === undefined) return;
+      const all = [].concat(out[key]).filter(Boolean);
+      const keep = all.filter((id) => !prev.has(id));
+      if (keep.length !== all.length) trimmed.add(key);
+      if (!keep.length) delete out[key];
+      else out[key] = Array.isArray(out[key]) ? keep : keep[0];
+    };
+    const garage = out.mode === 'garage';
+    if (garage) {
+      if (pick('cover', ['garage', 'gate']).length) drop('door');
+    } else if (pick('climate').length) {
+      const old = [out.climate, ...[].concat(out.climates || [])].filter(Boolean);
+      const left = old.filter((id) => !prev.has(id));
+      delete out.climate;
+      delete out.climates;
+      if (left[0]) out.climate = left[0];
+      if (left.length > 1) out.climates = left.slice(1);
+      if (out.batteries) {
+        const b = Object.fromEntries(Object.entries(out.batteries).filter(([cid]) => left.includes(cid)));
+        if (Object.keys(b).length) out.batteries = b;
+        else delete out.batteries;
+      }
+    }
+    ['window', 'cover', 'motion', 'temperature', 'humidity', 'schedule_enabled', 'schedule'].forEach(drop);
+    // Listenfelder mit verbliebener eigener Auswahl: Entitäten des neuen Raums ergänzen
+    const merge = (key, list) => {
+      if (!trimmed.has(key) || out[key] === undefined || !list.length) return;
+      out[key] = [...new Set([...[].concat(out[key]), ...list])];
+    };
+    merge('window', pick('binary_sensor', OPENING_CLASSES));
+    if (!garage) merge('cover', pick('cover'));
+    merge('motion', pick('binary_sensor', MOTION_CLASSES));
+  }
+
+  const garage = out.mode === 'garage';
+  if (garage) {
+    const doors = pick('cover', ['garage', 'gate']);
+    if (!out.door && doors[0]) out.door = doors[0];
+  } else {
+    const climatesInArea = pick('climate');
+    if (!out.climate && climatesInArea[0]) out.climate = climatesInArea[0];
+    if (!out.climates) {
+      const extra = climatesInArea.filter((id) => id !== out.climate);
+      if (extra.length) out.climates = extra;
+    }
+  }
+  if (!out.window) {
+    const l = pick('binary_sensor', OPENING_CLASSES);
+    if (l.length) out.window = l;
+  }
+  if (!out.cover && !garage) {
+    const l = pick('cover');
+    if (l.length) out.cover = l;
+  }
+  if (!out.motion) {
+    const l = pick('binary_sensor', MOTION_CLASSES);
+    if (l.length) out.motion = l;
+  }
+  if (!out.temperature) {
+    const l = pick('sensor', ['temperature']);
+    if (l[0]) out.temperature = l[0];
+  }
+  if (!out.humidity) {
+    const l = pick('sensor', ['humidity']);
+    if (l[0]) out.humidity = l[0];
+  }
+  // Heizplan-Automation und Zeitplan über das Heizungs-Label
+  if (labelId && !garage) {
+    const withLabel = (domain, restrictArea) =>
+      Object.keys(entities).filter(
+        (id) =>
+          id.split('.')[0] === domain &&
+          states[id] &&
+          (entities[id].labels || []).includes(labelId) &&
+          (!restrictArea || inArea.has(id))
+      );
+    if (!out.schedule_enabled) {
+      const l = withLabel('automation', true);
+      if (l[0]) out.schedule_enabled = l[0];
+    }
+    if (!out.schedule) {
+      const l = withLabel('schedule', false);
+      if (l[0]) out.schedule = l[0];
+    }
+  }
+  return out;
+};
+
+// Startkonfiguration für den Karten-Picker: der Raum mit Thermostat und den meisten passenden Entitäten führt, alles Weitere kommt aus dem Raum
+const roomStubConfig = (hass) => {
+  const empty = { light_area: '', area_filter: true, climate: '' };
+  const states = hass?.states || {};
+  const entities = hass?.entities || {};
+  const usable = (id) => states[id] && !['unavailable', 'unknown'].includes(states[id].state);
+  const rooms = Object.keys(hass?.areas || {}).map((areaId) => {
+    const ids = [...entitiesInArea(hass, areaId)].filter(usable);
+    const dom = (d, cls) => ids.filter((id) => id.split('.')[0] === d && (!cls || cls.includes(states[id].attributes?.device_class))).length;
+    const climates = dom('climate');
+    const score = dom('binary_sensor', OPENING_CLASSES) * 2 + dom('cover') + dom('binary_sensor', MOTION_CLASSES) + dom('light') + dom('sensor', ['temperature', 'humidity']);
+    return { areaId, climates, score, name: String(hass.areas[areaId]?.name || areaId) };
+  });
+  const best = rooms.filter((r) => r.climates).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))[0];
+  if (best) return autoFillFromArea(hass, { light_area: best.areaId, area_filter: true }, DEFAULT_LABELS[resolveLang(hass)].heat.toLowerCase());
+  // Kein Raum mit Thermostat: wenigstens einen Thermostat vorbelegen
+  const climate = Object.keys(states).filter((id) => id.startsWith('climate.') && usable(id)).sort()[0];
+  return climate ? { ...empty, climate } : empty;
+};
+
+class RoomTileCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this.shadowRoot.innerHTML =
+      `<style>${STYLE}</style><div class="card" id="card"></div><div class="overlay" id="overlay" hidden></div>`;
+    this._bind();
+    this._bindOverlay();
+  }
+
+  setConfig(input) {
+    const bad = badKeys(input);
+    if (bad.length) throw new Error(I18N[resolveLang()].bad_keys.replace('{k}', bad.join(', ')));
+    const config = fromUser(input);
+    const garage = config?.mode === 'garage';
+    if (!config || (garage ? !config.door : !config.climate)) {
+      throw new Error(I18N[resolveLang()][garage ? 'need_door' : 'need_climate']);
+    }
+    this._config = config;
+    this._styleCfg = null;
+    this._last = null;
+    this._sig = null;
+    this._update();
+  }
+
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (first) this._loadLabels();
+    this._update();
+  }
+
+  // Für die Anzeige "offen seit" ist ein Takt nötig, auch wenn sich der Zustand nicht ändert
+  connectedCallback() {
+    clearInterval(this._tick);
+    this._tick = setInterval(() => {
+      if (this._hass && this._config && (this._config.mode === 'garage' || this._timed())) {
+        this._sig = null;
+        this._update();
+      }
+    }, 30000);
+  }
+
+  disconnectedCallback() {
+    clearInterval(this._tick);
+  }
+
+  getCardSize() {
+    return 5;
+  }
+
+  getGridOptions() {
+    return { columns: 6, min_columns: 3 };
+  }
+
+  _lang() {
+    return resolveLang(this._hass);
+  }
+
+  _t(key, vars) {
+    let s = I18N[this._lang()][key] ?? key;
+    Object.entries(vars || {}).forEach(([k, v]) => {
+      s = s.replace(`{${k}}`, v);
+    });
+    return s;
+  }
+
+  _mode() {
+    return this._config?.design === 'theme' ? 'theme' : 'dark';
+  }
+
+  _accent() {
+    const a = this._config?.accent;
+    if (typeof a === 'string' && a) return a;
+    return this._mode() === 'theme' ? 'var(--primary-color, #03a9f4)' : DEFAULT_ACCENT;
+  }
+
+  async _loadLabels() {
+    const byName = {};
+    const byId = {};
+    try {
+      const list = await this._hass.callWS({ type: 'config/label_registry/list' });
+      list.forEach((l) => {
+        byName[l.name.toLowerCase()] = l.label_id;
+        byId[l.label_id] = l.name;
+      });
+    } catch (e) {
+      /* ohne Label-Registry gelten alle Lichter des Bereichs */
+    }
+    this._labelByName = byName;
+    this._labelById = byId;
+    this._labelsReady = true;
+    this._sig = null;
+    this._update();
+  }
+
+  _lightLabelSpecs() {
+    if (!this._labelsReady) return [];
+    const cfgLabels = [].concat(this._config?.light_labels || []).filter(Boolean);
+    if (cfgLabels.length) {
+      return cfgLabels.map((id) => ({ id, name: this._labelById[id] || id }));
+    }
+    const found = (lang) => DEFAULT_LABELS[lang].light.map((l) => ({ id: this._labelByName[l.toLowerCase()], name: l })).filter((x) => x.id);
+    const own = found(this._lang());
+    return own.length ? own : found(otherLang(this._lang()));
+  }
+
+  _bind() {
+    const card = this.shadowRoot.getElementById('card');
+    let timer;
+    let held = false;
+    card.addEventListener('pointerdown', (e) => {
+      held = false;
+      clearTimeout(timer);
+      const el = e.target.closest('[data-hold]');
+      if (el) {
+        timer = setTimeout(() => {
+          held = true;
+          if (navigator.vibrate) navigator.vibrate(30);
+          this._act(el.dataset.hold, el.dataset.holdEntity || el.dataset.entity);
+        }, 500);
+      }
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) =>
+      card.addEventListener(ev, () => clearTimeout(timer))
+    );
+    card.addEventListener('click', (e) => {
+      if (held) {
+        held = false;
+        return;
+      }
+      const el = e.target.closest('[data-tap]');
+      this._act(el ? el.dataset.tap : 'more-info', el ? el.dataset.entity : this._config.climate || this._config.door);
+    });
+    card.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Tastatur: Enter/Leertaste = Tippen, Umschalt + Enter/Leertaste = langer Druck
+    card.addEventListener('keydown', (e) => {
+      const el = e.target.closest?.('[data-tap]');
+      if (!el || !['Enter', ' '].includes(e.key)) return;
+      e.preventDefault();
+      const hold = e.shiftKey && el.dataset.hold;
+      this._act(hold || el.dataset.tap, hold ? el.dataset.holdEntity || el.dataset.entity : el.dataset.entity);
+    });
+  }
+
+  _bindOverlay() {
+    const ov = this.shadowRoot.getElementById('overlay');
+    // Tastatur: Escape schließt, Enter/Leertaste betätigt Zeilen und Schalter
+    ov.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        this._setPopup(false);
+        return;
+      }
+      const el = e.target.closest?.('[data-pop]');
+      if (el && ['Enter', ' '].includes(e.key) && el.tagName !== 'BUTTON') {
+        e.preventDefault();
+        el.click();
+      }
+    });
+    ov.addEventListener('click', (e) => {
+      if (e.target === ov) {
+        this._setPopup(false);
+        return;
+      }
+      const el = e.target.closest('[data-pop]');
+      if (!el) return;
+      const act = el.dataset.pop;
+      const id = el.dataset.id;
+      const hass = this._hass;
+      if (act === 'close') {
+        this._setPopup(false);
+      } else if (act === 'toggle') {
+        this._call('homeassistant', 'toggle', { entity_id: id });
+      } else if (act === 'all-on' || act === 'all-off') {
+        const ids = this._areaLights();
+        if (ids.length) {
+          this._call('light', act === 'all-on' ? 'turn_on' : 'turn_off', { entity_id: ids });
+        }
+      } else if (act === 'cover-open') {
+        this._call('cover', 'open_cover', { entity_id: id });
+      } else if (act === 'cover-close') {
+        this._call('cover', 'close_cover', { entity_id: id });
+      } else if (act === 'cover-stop') {
+        this._call('cover', 'stop_cover', { entity_id: id });
+      } else if (act === 'covers-open' || act === 'covers-close') {
+        const ids = this._ids('cover');
+        if (ids.length) {
+          this._call('cover', act === 'covers-open' ? 'open_cover' : 'close_cover', { entity_id: ids });
+        }
+      } else if (act === 'door-open') {
+        // Öffnen erst nach zweitem Tipp (gegen versehentliches Öffnen)
+        if (this._config.confirm_open !== false && !this._armed) {
+          this._armed = true;
+          clearTimeout(this._armT);
+          this._armT = setTimeout(() => {
+            this._armed = false;
+            if (this._popup === 'door') this._renderPopup();
+          }, 4000);
+        } else {
+          this._armed = false;
+          clearTimeout(this._armT);
+          this._call('cover', 'open_cover', { entity_id: this._config.door });
+        }
+        this._renderPopup();
+      } else if (act === 'door-close' || act === 'door-stop') {
+        this._armed = false;
+        this._call('cover', act === 'door-close' ? 'close_cover' : 'stop_cover', { entity_id: this._config.door });
+        this._renderPopup();
+      } else if (act === 'info') {
+        this._setPopup(false);
+        this.dispatchEvent(
+          new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: id } })
+        );
+      }
+    });
+    ov.addEventListener('pointerdown', (e) => {
+      if (e.target.closest && e.target.closest('[data-pos]')) this._drag = true;
+    });
+    ['pointerup', 'pointercancel'].forEach((ev) =>
+      ov.addEventListener(ev, () => {
+        setTimeout(() => {
+          this._drag = false;
+        }, 300);
+      })
+    );
+    ov.addEventListener('change', (e) => {
+      const el = e.target.closest && e.target.closest('[data-pos]');
+      this._drag = false;
+      if (!el) return;
+      this._call('cover', 'set_cover_position', {
+        entity_id: el.dataset.pos,
+        position: Number(el.value),
+      });
+    });
+  }
+
+  // Zusammenfassung aller Thermostate des Raums (Hauptthermostat + weitere)
+  _climateAgg() {
+    const st = this._hass.states;
+    const v = this._config;
+    const num = (x) => (x === null || x === undefined || x === '' ? NaN : Number(x));
+    const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN);
+    const ids = [...new Set([v.climate, ...[].concat(v.climates || [])])].filter((id) => id && st[id]);
+    const live = ids.filter((id) => !['unavailable', 'unknown'].includes(st[id].state));
+    const active = live.filter((id) => st[id].state !== 'off');
+    const target = mean(active.map((id) => num(st[id].attributes.temperature)).filter(isFinite));
+    const current = mean(live.map((id) => num(st[id].attributes.current_temperature)).filter(isFinite));
+    const state = !live.length
+      ? st[v.climate]?.state
+      : live.some((id) => st[id].state === 'heat')
+      ? 'heat'
+      : live.every((id) => st[id].state === 'off')
+      ? 'off'
+      : st[live[0]].state;
+    const heating = live.some((id) => {
+      const x = st[id];
+      const a = x.attributes.hvac_action;
+      return a ? a === 'heating' : x.state === 'heat' && num(x.attributes.temperature) > num(x.attributes.current_temperature);
+    });
+    const mins = live.map((id) => num(st[id].attributes.min_temp)).filter(isFinite);
+    const maxs = live.map((id) => num(st[id].attributes.max_temp)).filter(isFinite);
+    return {
+      ids, live, active, target, current, state, heating, batteries: this._batteryInfo(ids),
+      min: mins.length ? Math.max(...mins) : NaN,
+      max: maxs.length ? Math.min(...maxs) : NaN,
+      step: Number(st[v.climate]?.attributes?.target_temp_step) || 0.5,
+    };
+  }
+
+  // Lesbare Schriftfarbe (hell/dunkel) auf einer Hintergrundfarbe, auch für CSS-Variablen
+  _ink(c) {
+    if (this._inkTheme !== this._hass?.themes) {
+      this._inkCache = {};
+      this._inkTheme = this._hass?.themes;
+    }
+    this._inkCache = this._inkCache || {};
+    const key = `${this._mode()}|${c}`;
+    if (this._inkCache[key]) return this._inkCache[key];
+    let out = '#fff';
+    try {
+      const span = document.createElement('span');
+      span.style.color = c;
+      span.style.display = 'none';
+      this.shadowRoot.appendChild(span);
+      const rgba = toRGBA(getComputedStyle(span).color);
+      span.remove();
+      if (rgba && (0.299 * rgba[0] + 0.587 * rgba[1] + 0.114 * rgba[2]) / 255 > 0.6) out = '#111';
+    } catch (e) {
+      /* Fallback: helle Schrift */
+    }
+    this._inkCache[key] = out;
+    return out;
+  }
+
+  // Zustandsfarbe einer festen Funktion (aus dem ersten Slot dieses Typs), z. B. für die Popups
+  _sc(type, key, def) {
+    const slot = Object.values(effectiveSlots(this._config)).find((x) => x?.type === type);
+    return stateColorOf(slot?.state_colors, key) || def;
+  }
+
+  // Ergebnis zwischenspeichern, solange sich die Abhängigkeiten (Objekt-Identität) nicht ändern
+  _memo(name, deps, fn) {
+    const c = (this._cache ||= {});
+    const e = c[name];
+    if (e && e.deps.length === deps.length && e.deps.every((d, i) => d === deps[i])) return e.val;
+    const val = fn();
+    c[name] = { deps, val };
+    return val;
+  }
+
+  // Batteriesensor eines Thermostats (gleiches Gerät, Geräteklasse battery); wird bis zur nächsten Änderung der Entitätsliste gemerkt
+  _findBattery(cid) {
+    const hass = this._hass;
+    const ents = hass?.entities;
+    if (this._batCache?.ents !== ents) this._batCache = { ents, map: {} };
+    const e = this._batCache.map[cid];
+    const now = Date.now();
+    if (e && (e.sensor ? hass.states[e.sensor] : now - e.t < 60000)) return e.sensor;
+    const sensor = findBattery(hass, cid);
+    this._batCache.map[cid] = { sensor, t: now };
+    return sensor;
+  }
+
+  _batterySensorIds() {
+    try {
+      const ids = [...new Set([this._config.climate, ...[].concat(this._config.climates || [])])];
+      return ids.map((id) => this._findBattery(id)).filter(Boolean);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // Batteriesensor je Thermostat: Überschreibung (batteries[<climate>]) oder automatisch (gleiches Gerät, Geräteklasse battery)
+  _batteryInfo(ids) {
+    try {
+      const hass = this._hass;
+      const st = hass.states;
+      const v = this._config;
+      const list = [];
+      ids.forEach((cid) => {
+        const own = v.batteries?.[cid];
+        const sensor = own && st[own] ? own : this._findBattery(cid);
+        if (!sensor || !st[sensor]) return;
+        const val = Number(st[sensor].state);
+        list.push({ climate: cid, sensor, value: val, ok: isNum(st[sensor].state) && isFinite(val) });
+      });
+      const known = list.filter((b) => b.ok);
+      let lowest = null;
+      known.forEach((b) => {
+        if (!lowest || b.value < lowest.value) lowest = b;
+      });
+      return { list, count: known.length, multi: known.length > 1, lowest, min: lowest ? lowest.value : NaN };
+    } catch (e) {
+      return { list: [], count: 0, multi: false, lowest: null, min: NaN };
+    }
+  }
+
+  // Zustand des Tors: Text, Farbe, Warnstufe und Dauer seit dem Öffnen
+  _garageInfo() {
+    const v = this._config;
+    const d = this._hass.states[v.door];
+    if (!d) return null;
+    const t = (k, x) => this._t(k, x);
+    const s = d.state;
+    const pos = isNum(d.attributes.current_position) ? Number(d.attributes.current_position) : null;
+    const down = ['unavailable', 'unknown'].includes(s);
+    const moving = s === 'opening' || s === 'closing';
+    const closed = s === 'closed';
+    const isOpen = !down && !moving && !closed;
+    const mins = isOpen && d.last_changed ? (Date.now() - new Date(d.last_changed).getTime()) / 60000 : NaN;
+    const warnAt = isNum(v.warn_after) ? Number(v.warn_after) : 15;
+    const alertAt = isNum(v.alert_after) ? Number(v.alert_after) : 30;
+    // Warnstufe: 0 = offen, 1 = lange offen, 2 = zu lange offen
+    const level = !isOpen || isNaN(mins) ? 0 : alertAt > 0 && mins >= alertAt ? 2 : warnAt > 0 && mins >= warnAt ? 1 : 0;
+    const doorCols = doorColorsOf(v);
+    const pick = (key, def) => colorOf(doorCols[key]) || def;
+    const color = down
+      ? pick('offline', 'var(--hrc-muted)')
+      : moving
+      ? pick('moving', MOVING_COLOR)
+      : closed
+      ? pick('closed', OK_COLOR)
+      : [pick('open', OPEN_COLOR), pick('warn', WARN_COLOR), pick('alert', ALERT_COLOR)][level];
+    const label = down
+      ? s === 'unavailable'
+        ? t('unavail_short')
+        : t('unknown_short')
+      : s === 'opening'
+      ? t('door_opening')
+      : s === 'closing'
+      ? t('door_closing')
+      : closed
+      ? t('closed')
+      : t('open') + (pos != null && pos > 0 && pos < 100 ? ` · ${pos} %` : '');
+    const sub = isOpen && !isNaN(mins) ? t('door_since', { t: fmtDuration(mins) }) : '';
+    const icon = closed || down ? v.icon_door || DEFAULT_ICONS.icon_door : v.icon_door_open || DEFAULT_ICONS.icon_door_open;
+    // Ring: Öffnungsgrad, wenn bekannt; sonst voller Ring in Statusfarbe
+    const fill = (isOpen || moving) && pos != null ? Math.max(0.03, pos / 100) : 1;
+    return { s, down, moving, closed, isOpen, level, color, label, sub, icon, fill };
+  }
+
+  // Service-Aufruf mit Fehlerbehandlung: Fehler landen in der Konsole und als Hinweis im Dashboard; onFail setzt die Anzeige zurück
+  _call(domain, service, data, onFail) {
+    const fail = (err) => {
+      console.warn(this._t('log_failed', { d: domain, s: service }), err);
+      try {
+        if (onFail) onFail();
+        this.dispatchEvent(
+          new CustomEvent('hass-notification', { bubbles: true, composed: true, detail: { message: this._t('action_failed', { m: err?.message || String(err) }) } })
+        );
+      } catch (e) {
+        /* Rückmeldung ist optional */
+      }
+    };
+    try {
+      const res = this._hass.callService(domain, service, data);
+      if (res && typeof res.catch === 'function') res.catch(fail);
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  _stepTemp(dir) {
+    const hass = this._hass;
+    const agg = this._climateAgg();
+    if (!agg.active.length) return;
+    const base = this._pend ? this._pend.val : agg.target;
+    if (isNaN(base)) return;
+    const step = agg.step;
+    let nv = Math.round((base + dir * step) / step) * step;
+    if (isFinite(agg.min)) nv = Math.max(agg.min, nv);
+    if (isFinite(agg.max)) nv = Math.min(agg.max, nv);
+    nv = Number(nv.toFixed(2));
+    this._pend = { val: nv };
+    this._sig = null;
+    this._update();
+    clearTimeout(this._tt);
+    clearTimeout(this._pt);
+    this._tt = setTimeout(() => {
+      this._call('climate', 'set_temperature', { entity_id: agg.active, temperature: nv }, () => {
+        clearTimeout(this._pt);
+        this._pend = null;
+        this._sig = null;
+        this._update();
+      });
+      this._pt = setTimeout(() => {
+        this._pend = null;
+        this._sig = null;
+        this._update();
+      }, 8000);
+    }, 700);
+  }
+
+  _toggleEntity(ent) {
+    const hass = this._hass;
+    const domain = String(ent).split('.')[0];
+    if (domain === 'scene' || domain === 'script') {
+      this._call('homeassistant', 'turn_on', { entity_id: ent });
+    } else if (domain === 'button' || domain === 'input_button') {
+      this._call(domain, 'press', { entity_id: ent });
+    } else {
+      this._call('homeassistant', 'toggle', { entity_id: ent });
+    }
+  }
+
+  _act(action, entity) {
+    const hass = this._hass;
+    const cfg = this._config;
+    if (!hass || !cfg) return;
+    if (action === 'noop') return;
+    if (['lights', 'covers', 'windows', 'motion', 'climates', 'door'].includes(action)) {
+      this._setPopup(action);
+      return;
+    }
+    if (action === 'temp-up' || action === 'temp-down') {
+      this._stepTemp(action === 'temp-up' ? 1 : -1);
+      return;
+    }
+    const ent = entity || cfg.climate || cfg.door;
+    if (action === 'more-info') {
+      this.dispatchEvent(
+        new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: ent } })
+      );
+    } else if (action === 'mode') {
+      const agg = this._climateAgg();
+      this._call('climate', 'set_hvac_mode', {
+        entity_id: agg.ids,
+        hvac_mode: agg.state === 'heat' ? 'off' : 'heat',
+      });
+    } else if (action === 'toggle') {
+      this._toggleEntity(ent);
+    } else if (action === 'set-temp') {
+      // Wert der Komfort-/Eco-Entität auf alle Thermostate des Raums übertragen
+      const val = Number(hass.states[ent]?.state);
+      if (!isNaN(val)) {
+        const agg = this._climateAgg();
+        this._call('climate', 'set_temperature', {
+          entity_id: agg.live.length ? agg.live : [cfg.climate],
+          hvac_mode: 'heat',
+          temperature: val,
+        });
+      }
+    }
+  }
+
+  _refs() {
+    const v = this._config;
+    const hass = this._hass;
+    const st = hass.states;
+    const ids = [
+      v.climate, v.door, ...[].concat(v.climates || []), v.temperature, v.humidity, v.outdoor_temperature, ...Object.values(v.batteries || {}), ...this._batterySensorIds(), v.vent, v.schedule, v.schedule_enabled, v.comfort, v.eco,
+      ...[].concat(v.window || []),
+      ...[].concat(v.cover || []),
+      ...[].concat(v.motion || []),
+      ...this._areaLights(),
+      ...Object.values(effectiveSlots(v)).map((s) => s && s.entity),
+    ];
+    return [hass.areas, hass.entities, this._labelsReady, this._pend ? this._pend.val : null, this._lang(),
+      ...ids.map((id) => (id ? st[id] : undefined))];
+  }
+
+  // Versorgt <ha-state-icon>-Elemente mit hass und Zustand (die Elemente bekommen ihre Daten nur als Eigenschaften)
+  _applyStateIcons() {
+    const card = this.shadowRoot.getElementById('card');
+    card.querySelectorAll('ha-state-icon[data-ent]').forEach((el) => {
+      const so = this._hass.states[el.dataset.ent];
+      if (el.hass !== this._hass) el.hass = this._hass;
+      if (el.stateObj !== so) el.stateObj = so;
+    });
+  }
+
+  // Kartenstil (Radius, Rahmen, Hintergrund, Weichzeichnung, Schatten) als CSS-Variablen; nur bei neuer Konfiguration
+  _applyCardStyle() {
+    const c = this._config;
+    if (this._styleCfg === c) return;
+    this._styleCfg = c;
+    const set = (k, v) => (v === null ? this.style.removeProperty(k) : this.style.setProperty(k, v));
+    const num = (x, lo, hi) => (isNum(x) ? Math.min(hi, Math.max(lo, Number(x))) : null);
+    const radius = num(c.card_radius, 0, 50);
+    const bw = num(c.card_border_width, 0, 8);
+    const alpha = num(c.card_opacity, 0, 100);
+    const blur = num(c.card_blur, 0, 40);
+    const bg = colorOf(c.card_background);
+    set('--hrc-radius', radius === null ? null : `${radius}px`);
+    set('--hrc-border-w', bw === null ? null : `${bw}px`);
+    set('--hrc-border-c', colorOf(c.card_border_color));
+    set('--hrc-bg-base', bg);
+    set('--hrc-dlg-bg', bg);
+    set('--hrc-bg', alpha === null || alpha >= 100 ? null : `color-mix(in srgb, var(--hrc-bg-base) ${alpha}%, transparent)`);
+    set('--hrc-blur', blur ? `blur(${blur}px)` : null);
+    set('--hrc-shadow', c.card_shadow === false ? 'none' : null);
+  }
+
+  _update() {
+    if (!this._config || !this._hass) return;
+    this.setAttribute('mode', this._mode());
+    this.style.setProperty('--acc', this._accent());
+    this._applyCardStyle();
+    const refs = this._refs();
+    const same = this._sig && refs.length === this._sig.length && refs.every((r, i) => r === this._sig[i]);
+    if (!same) {
+      this._sig = refs;
+      const html = this._render();
+      if (html !== this._last) {
+        this._last = html;
+        const card = this.shadowRoot.getElementById('card');
+        this._keepFocus(card, '[data-tap]', () => {
+          card.innerHTML = html;
+          this._focusable(card, '[data-tap]');
+        });
+      }
+      this._applyStateIcons();
+    }
+    if (this._popup) this._renderPopup();
+  }
+
+  // Raumtemperatur wie auf der Karte: Thermostat(e), mit mehreren Thermostaten bevorzugt der Temperatursensor
+  _roomTemp() {
+    const v = this._config;
+    const st = this._hass.states;
+    const agg = this._climateAgg();
+    let cur = agg.current;
+    if ((agg.ids.length > 1 || v.mode === 'garage') && v.temperature && isNum(st[v.temperature]?.state)) cur = Number(st[v.temperature].state);
+    return cur;
+  }
+
+  // Läuft eine „offen seit“-Stufe? Dann braucht die Karte einen Takt, auch wenn sich kein Zustand ändert
+  _timed() {
+    const st = this._hass.states;
+    const c = this._config;
+    const wi = windowInfo(c, this._hass, this._ids('window'));
+    if (wi.open.length && (wi.staged || wi.ctx.role === 'stop')) return true;
+    const coverOpen = this._ids('cover').some((id) => !['closed', 'unavailable', 'unknown'].includes(st[id].state) && st[id].attributes.current_position !== 0);
+    return coverOpen && limitsOf(c, 'cover').some((x) => x > 0);
+  }
+
+  // Konfigurierte Entitäten eines Feldes (window / cover / motion), die im System existieren
+  _ids(key) {
+    const st = this._hass.states;
+    return [].concat(this._config[key] || []).filter((id) => id && st[id]);
+  }
+
+  _computeLightGroups() {
+    const hass = this._hass;
+    const area = this._config?.light_area;
+    if (!hass || !area) return [];
+    const name = (id) => hass.states[id]?.attributes?.friendly_name || id;
+    const sort = (list) => list.sort((a, b) => name(a).localeCompare(name(b), this._lang()));
+    const all = Object.keys(hass.entities || {}).filter((id) => {
+      if (!id.startsWith('light.')) return false;
+      const e = hass.entities?.[id];
+      const a = e?.area_id || hass.devices?.[e?.device_id]?.area_id;
+      return a === area;
+    });
+    const specs = this._lightLabelSpecs();
+    if (!specs.length) return [{ name: null, ids: sort(all) }];
+    const used = new Set();
+    const groups = [];
+    specs.forEach((spec) => {
+      const g = all.filter((id) => !used.has(id) && (hass.entities?.[id]?.labels || []).includes(spec.id));
+      g.forEach((id) => used.add(id));
+      if (g.length) groups.push({ name: spec.name, ids: sort(g) });
+    });
+    return groups;
+  }
+
+  // Lichter des Bereichs, nach Labels gruppiert; die Suche läuft nur bei Änderungen an Registry oder Konfiguration
+  _lightGroups() {
+    const hass = this._hass;
+    if (!hass || !this._config?.light_area) return [];
+    const groups = this._memo('lights', [hass.entities, hass.devices, this._config, this._labelsReady, this._lang()], () => this._computeLightGroups());
+    const st = hass.states;
+    return groups.map((g) => ({ name: g.name, ids: g.ids.filter((id) => st[id]) })).filter((g) => g.ids.length || g.name === null);
+  }
+
+  _areaLights() {
+    return this._lightGroups().flatMap((g) => g.ids);
+  }
+
+  // Bedienelemente per Tab erreichbar machen; der Fokus bleibt beim Neuaufbau am selben Element
+  _focusable(root, selector) {
+    root.querySelectorAll(selector).forEach((el) => {
+      el.tabIndex = 0;
+      if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
+    });
+  }
+
+  _keepFocus(root, selector, replace) {
+    const index = [...root.querySelectorAll(selector)].indexOf(this.shadowRoot.activeElement);
+    replace();
+    if (index >= 0) root.querySelectorAll(selector)[index]?.focus?.();
+  }
+
+  _setPopup(kind) {
+    this._popup = kind || false;
+    const ov = this.shadowRoot.getElementById('overlay');
+    ov.hidden = !kind;
+    if (kind && !this._opener) this._opener = this.shadowRoot.activeElement;
+    if (kind) {
+      // Im Theme-Design: deckende Popup-Farbe aus dem Theme berechnen
+      if (this._mode() === 'theme' && !colorOf(this._config?.card_background)) {
+        try {
+          ov.style.setProperty('--hrc-dlg-bg', opaqueThemeBg(this));
+        } catch (e) {
+          /* Fallback: CSS-Variable des Themes */
+        }
+      } else {
+        ov.style.removeProperty('--hrc-dlg-bg');
+      }
+      this._renderPopup();
+      ov.querySelector('[data-pop="close"]')?.focus();
+    } else {
+      this._armed = false;
+      ov.innerHTML = '';
+      ov._html = null;
+      this._opener?.focus?.();
+      this._opener = null;
+    }
+  }
+
+  _renderPopup() {
+    if (this._drag) return;
+    const hass = this._hass;
+    const st = hass.states;
+    const kind = this._popup;
+    const t = (k, v) => this._t(k, v);
+    const area = hass.areas?.[this._config.light_area];
+    const room = this._config.room_name || area?.name || '';
+    const fname = (id) => esc(st[id]?.attributes?.friendly_name || id);
+    let title = '';
+    let head = '';
+    let body = '';
+
+    if (kind === 'lights') {
+      title = t('light');
+      head = `<button class="btn" data-pop="all-on">${t('all_on')}</button><button class="btn" data-pop="all-off">${t('all_off')}</button>`;
+      const row = (id) => {
+        const s = st[id];
+        const on = s.state === 'on';
+        const info =
+          s.state === 'unavailable'
+            ? t('unavailable')
+            : on
+            ? s.attributes.brightness != null
+              ? Math.round(s.attributes.brightness / 2.55) + ' %'
+              : t('on_s')
+            : t('off_s');
+        return `<div class="row"><div class="n" data-pop="info" data-id="${esc(id)}">${fname(id)}<div class="s">${info}</div></div>
+          <div class="sw ${on ? 'on' : ''}" data-pop="toggle" data-id="${esc(id)}"></div></div>`;
+      };
+      const groups = this._lightGroups();
+      const labelTxt = this._lightLabelSpecs().map((s) => s.name).join(' / ');
+      body =
+        groups
+          .map((g) => (g.name ? `<div class="sec">${esc(g.name)}</div>` : '') + g.ids.map(row).join(''))
+          .join('') ||
+        `<div class="empty">${labelTxt ? t('no_lights_labels', { l: esc(labelTxt) }) : t('no_lights')}</div>`;
+    } else if (kind === 'covers') {
+      title = t('shading');
+      head = `<button class="btn" data-pop="covers-open">${t('all_up')}</button><button class="btn" data-pop="covers-close">${t('all_down')}</button>`;
+      const row = (id) => {
+        const s = st[id];
+        const pos = s.attributes.current_position;
+        const feat = s.attributes.supported_features || 0;
+        let info = t('c_unknown');
+        if (s.state === 'opening') info = t('opening');
+        else if (s.state === 'closing') info = t('closing');
+        else if (s.state === 'unavailable') info = t('unavailable');
+        else if (s.state === 'closed' || pos === 0) info = t('c_closed');
+        else if (pos != null) info = t('pct_open', { n: pos });
+        else if (s.state === 'open') info = t('c_open');
+        const slider =
+          pos != null && (feat & 4)
+            ? `<input class="rng" type="range" min="0" max="100" value="${pos}" data-pos="${esc(id)}" aria-label="${esc(st[id]?.attributes?.friendly_name || id)}">`
+            : '';
+        return `<div class="row"><div class="n" data-pop="info" data-id="${esc(id)}">${fname(id)}<div class="s">${info}</div></div>
+          <div class="ibs">
+            <button class="ib" data-pop="cover-open" data-id="${esc(id)}">${icoPx('mdi:arrow-up', 18, 'currentColor')}</button>
+            <button class="ib" data-pop="cover-stop" data-id="${esc(id)}">${icoPx('mdi:stop', 18, 'currentColor')}</button>
+            <button class="ib" data-pop="cover-close" data-id="${esc(id)}">${icoPx('mdi:arrow-down', 18, 'currentColor')}</button>
+          </div>${slider}</div>`;
+      };
+      body = this._ids('cover').map(row).join('') || `<div class="empty">${t('no_covers')}</div>`;
+    } else if (kind === 'windows') {
+      title = t('windows');
+      const wInfo = windowInfo(this._config, hass, this._ids('window'));
+      const { wW, wA, ctx: ctxW } = wInfo;
+      const row = (id) => {
+        const s = st[id].state;
+        const mins = s === 'on' ? minsSince(st[id]) : NaN;
+        const lvl = windowLevel(mins, wW, wA, ctxW);
+        const openCol = [this._sc('window', 'open', wW > 0 || wA > 0 || ctxW.role === 'go' ? OPEN_COLOR : ALERT_COLOR), this._sc('window', 'warn', WARN_COLOR), this._sc('window', 'alert', ALERT_COLOR)][lvl];
+        const [txt, col] =
+          s === 'on'
+            ? [t('open') + (isFinite(mins) ? ` · ${t('door_since', { t: fmtDuration(mins) })}` : ''), openCol]
+            : s === 'off'
+            ? [t('closed'), this._sc('window', 'closed', OK_COLOR)]
+            : [t('unknown'), this._sc('window', 'unknown', 'var(--hrc-muted)')];
+        // Symbol je Sensorklasse: Tür, Fenster (eigene Icons aus der Konfiguration) oder allgemeine Öffnung
+        const cls = st[id].attributes?.device_class;
+        const cc = this._config;
+        const isOn = s === 'on';
+        const icon =
+          cls === 'door'
+            ? isOn ? 'mdi:door-open' : 'mdi:door-closed'
+            : cls === 'opening'
+            ? isOn ? 'mdi:square-rounded-outline' : 'mdi:square-rounded'
+            : isOn ? cc.icon_window_open || DEFAULT_ICONS.icon_window_open : cc.icon_window || DEFAULT_ICONS.icon_window;
+        return `<div class="row"><span style="display:flex">${icoPx(icon, 22, col)}</span><div class="n" data-pop="info" data-id="${esc(id)}">${fname(id)}</div>
+          <div class="s" style="color:${col};margin:0"><span class="dot" style="background:${col}"></span>${txt}</div></div>`;
+      };
+      // Außentemperatur im Vergleich zum Raum (nur Thermostat-Modus mit Außensensor)
+      let outRow = '';
+      const cfgW = this._config;
+      if (cfgW.mode !== 'garage' && cfgW.outdoor_temperature && isNum(st[cfgW.outdoor_temperature]?.state)) {
+        const out = Number(st[cfgW.outdoor_temperature].state);
+        const room = this._roomTemp();
+        if (isFinite(room)) {
+          const d = room - out;
+          const r = windowRiskFor(cfgW, hass, room, wInfo);
+          const col = r ? colorOf(cfgW.risk_colors?.[r.kind]) || RISK_VARS[r.kind] : 'var(--hrc-muted)';
+          const dd = fmtK(Math.abs(d), this._lang());
+          const o = fmtK(out, this._lang());
+          const txt = Math.abs(d) < 0.5 ? t('out_same', { o }) : d > 0 ? t('out_colder', { o, d: dd }) : t('out_warmer', { o, d: dd });
+          outRow = `<div class="row"><div class="n">${t('outdoor')}</div>
+            <div class="s" style="color:${col};margin:0">${icoPx(r ? riskIcon(cfgW, r.kind) : 'mdi:thermometer', 16, col)}&nbsp;${txt}</div></div>`;
+        }
+      }
+      body = outRow + (this._ids('window').map(row).join('') || `<div class="empty">${t('no_windows')}</div>`);
+    } else if (kind === 'door') {
+      title = t('door_title');
+      const g = this._garageInfo();
+      if (g) {
+        const armed = !!this._armed;
+        body = `<div style="text-align:center;padding:8px 0 4px">${icoPx(g.icon, 72, g.color)}
+          <div style="font-size:20px;font-weight:600;color:${g.color}">${esc(g.label)}</div>
+          <div class="s">${esc(g.sub)}</div></div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="btn big${armed ? ' arm' : ''}" data-pop="door-open" ${g.down ? 'disabled' : ''}>${armed ? t('door_confirm') : t('door_btn_open')}</button>
+            <button class="btn big" data-pop="door-stop" ${g.down ? 'disabled' : ''}>${t('door_btn_stop')}</button>
+            <button class="btn big" data-pop="door-close" ${g.down ? 'disabled' : ''}>${t('door_btn_close')}</button>
+          </div>
+          <div class="row" style="margin-top:12px"><div class="n" data-pop="info" data-id="${esc(this._config.door)}">${fname(this._config.door)}</div></div>`;
+      }
+    } else if (kind === 'climates') {
+      title = t('climates');
+      const lang = this._lang();
+      const f1 = (x) => (isNaN(x) ? '–' : fmt(x, lang) + '°');
+      const bats = this._climateAgg().batteries.list;
+      const row = (id) => {
+        const b = bats.find((x) => x.climate === id);
+        const bc = b && b.ok ? batteryColor(b.value, this._config) : 'var(--hrc-muted)';
+        const batHtml = b
+          ? `<div class="s" data-pop="info" data-id="${esc(b.sensor)}" style="color:${bc};margin:0;display:flex;align-items:center;gap:4px;cursor:pointer">${icoPx(batteryIcon(b.ok ? b.value : NaN), 16, bc)}${b.ok ? b.value.toFixed(0) + ' %' : t('unavailable')}</div>`
+          : '';
+        const s = st[id];
+        const a = s.attributes;
+        const down = ['unavailable', 'unknown'].includes(s.state);
+        const heating = a.hvac_action ? a.hvac_action === 'heating' : false;
+        const status = down
+          ? t('unavailable')
+          : s.state === 'off'
+          ? t('off')
+          : heating
+          ? t('heating')
+          : s.state === 'heat'
+          ? t('ready')
+          : s.state;
+        const col = down
+          ? this._sc('mode', 'offline', ALERT_COLOR)
+          : s.state === 'off'
+          ? this._sc('mode', 'off', 'var(--hrc-muted)')
+          : heating
+          ? this._sc('mode', 'heating', ALERT_COLOR)
+          : s.state === 'heat'
+          ? this._sc('mode', 'ready', HEAT_COLOR)
+          : OK_COLOR;
+        const nums =
+          s.state === 'off' || down
+            ? ''
+            : `${t('t_now')} ${f1(Number(a.current_temperature))} · ${t('t_set')} ${f1(Number(a.temperature))}`;
+        return `<div class="row"><div class="n" data-pop="info" data-id="${esc(id)}">${fname(id)}<div class="s">${nums}</div></div>
+          ${batHtml}<div class="s" style="color:${col};margin:0"><span class="dot" style="background:${col}"></span>${esc(status)}</div></div>`;
+      };
+      body = this._climateAgg().ids.map(row).join('');
+    } else if (kind === 'motion') {
+      title = t('motion');
+      const row = (id) => {
+        const s = st[id].state;
+        const [txt, col] =
+          s === 'on'
+            ? [t('detected'), this._sc('presence', 'active', OK_COLOR)]
+            : s === 'off'
+            ? [t('clear'), this._sc('presence', 'idle', 'var(--hrc-muted)')]
+            : [t('unknown'), this._sc('presence', 'unknown', 'var(--hrc-muted)')];
+        return `<div class="row"><div class="n" data-pop="info" data-id="${esc(id)}">${fname(id)}</div>
+          <div class="s" style="color:${col};margin:0"><span class="dot" style="background:${col}"></span>${txt}</div></div>`;
+      };
+      body = this._ids('motion').map(row).join('') || `<div class="empty">${t('no_motion')}</div>`;
+    }
+
+    const html = `<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+      <div class="dh"><div class="t" id="dlg-title">${esc(room)}${room ? ' · ' : ''}${title}</div>${head}
+        <button class="btn" data-pop="close" aria-label="${t('close')}">✕</button></div>${body}</div>`;
+    const ov = this.shadowRoot.getElementById('overlay');
+    if (ov._html !== html) {
+      ov._html = html;
+      this._keepFocus(ov, '[data-pop]', () => {
+        ov.innerHTML = html;
+        this._focusable(ov, '[data-pop]:not(button)');
+        ov.querySelectorAll('[data-pop="toggle"]').forEach((el) => {
+          el.setAttribute('role', 'switch');
+          el.setAttribute('aria-checked', String(el.classList.contains('on')));
+          el.setAttribute('aria-label', el.closest('.row')?.querySelector('.n')?.firstChild?.textContent || '');
+        });
+      });
+    }
+  }
+
+  _render() {
+    const v = this._config;
+    const hass = this._hass;
+    const st = hass.states;
+    const lang = this._lang();
+    const t_ = (k, vars) => this._t(k, vars);
+    const f = (x) => fmt(x, lang);
+    const garage = v.mode === 'garage';
+    const c = st[v.climate];
+    if (!c && !garage) return `<div class="err">${t_('missing')}${esc(v.climate)}</div>`;
+
+    // Alle Thermostate des Raums zusammenfassen (bei nur einem Thermostat identisch zu dessen Werten)
+    const agg = this._climateAgg();
+    const multi = agg.ids.length > 1;
+    const cstate = agg.state;
+    if (this._pend && Math.abs(agg.target - this._pend.val) < 0.001) this._pend = null;
+    const t = this._pend ? this._pend.val : agg.target;
+    let cur = agg.current;
+    // Mit mehreren Thermostaten ist ein eigener Temperatursensor die genauere Raumtemperatur
+    if ((multi || garage) && v.temperature && isNum(st[v.temperature]?.state)) cur = Number(st[v.temperature].state);
+    const area = hass.areas?.[v.light_area];
+
+    const ACC = 'var(--acc)';
+    const TXT = 'var(--hrc-text)';
+    const T2 = 'var(--hrc-text2)';
+    const T3 = 'var(--hrc-text3)';
+    const MUT = 'var(--hrc-muted)';
+
+    // Zustand ohne Solltemperatur: Aus / nicht verfügbar / unbekannt
+    const isOff = cstate === 'off';
+    const isDown = !agg.live.length;
+    const noTemp = isOff || isDown;
+    const stateText = isOff
+      ? t_('off')
+      : cstate === 'unavailable'
+      ? t_('unavail_short')
+      : t_('unknown_short');
+
+    // Einstellbare Größen und Icons
+    const S = Number(v.icon_size) || DEFAULT_ICON_SIZE;
+    const TS = Number(v.text_size) || DEFAULT_TEXT_SIZE;
+    const ic = (key) => v[key] || DEFAULT_ICONS[key];
+    const stackW = U(Math.max(52, Math.round(S * 1.6)));
+    const stackSpan = `font-size:${U(TS)};line-height:${U(TS + 2)}`;
+
+    const showName = v.show_room_name !== false;
+    const showIcon = v.show_room_icon !== false;
+    const roomName = showName ? v.room_name || area?.name || '' : '';
+    const roomIcon = v.room_icon || area?.icon || 'mdi:home';
+
+    const badgeHtml = (n, bg, color = this._ink(bg)) =>
+      `<span style="position:absolute;top:${U(-5)};right:${U(-11)};min-width:${U(16)};height:${U(16)};padding:0 ${U(2)};box-sizing:border-box;border-radius:999px;background:${bg};color:${color};font-size:${U(11)};line-height:${U(16)};text-align:center;font-weight:600">${n}</span>`;
+
+    // Vorbereitete Daten für die Slot-Renderer
+    const covers = this._ids('cover');
+    const wins = this._ids('window');
+    const motions = this._ids('motion');
+    const lightsOnCount = this._areaLights().filter((id) => st[id]?.state === 'on').length;
+
+    const hum = Number(st[v.humidity]?.state);
+    // Schwächster Batteriestand aller Thermostate; Farbe und Icon folgen diesem Wert
+    const bat = agg.batteries;
+    const b = bat.min;
+    const bOk = bat.count > 0;
+    const bIcon = batteryIcon(b);
+    const bCol = bOk ? batteryColor(b, v) : MUT;
+    const bLow = bat.lowest && batteryHit(bat.lowest.value, v) ? st[bat.lowest.climate]?.attributes?.friendly_name || bat.lowest.climate : '';
+
+    let mn = agg.min;
+    let mx = agg.max;
+    if (!isFinite(mn) || !isFinite(mx) || mx <= mn) {
+      mn = 5;
+      mx = 30;
+    }
+    const pct = Math.min(1, Math.max(0, ((isNaN(t) ? mn : t) - mn) / (mx - mn)));
+    const heating = agg.heating;
+    // Ringfarben je Zustand (Standard: Heizt = Heizfarbe, Bereit = Akzent, Aus = grau, Offline/unbekannt = Warnfarbe, gestrichelt)
+    const rc = (k, def) => colorOf(v.ring_colors?.[k]) || def;
+    const offlineCol = rc('offline', ALERT_COLOR);
+    const ring = noTemp ? (isDown ? offlineCol : rc('off', MUT)) : heating ? rc('heating', HEAT_COLOR) : rc('ready', ACC);
+
+    // Marker für die gemessene Temperatur auf dem Ring (Ring beginnt bei 135° und läuft 270° im Uhrzeigersinn)
+    let marker = '';
+    if (!noTemp && !isNaN(cur)) {
+      const pc = Math.min(1, Math.max(0, (cur - mn) / (mx - mn)));
+      const ang = ((135 + 270 * pc) * Math.PI) / 180;
+      const mxp = (50 + 46 * Math.cos(ang)).toFixed(2);
+      const myp = (50 + 46 * Math.sin(ang)).toFixed(2);
+      marker = `<circle cx="${mxp}" cy="${myp}" r="3" style="fill:${rc('marker', 'var(--hrc-text)')};stroke:var(--hrc-bg);stroke-width:1.2"/>`;
+    }
+
+    // ---------- Slot-Renderer (p = Positions-Style, s = Slot-Konfiguration, id = Slot-Name) ----------
+    // Farbe eines Zustands: eigene Einstellung (state_colors) oder Standardfarbe der Funktion
+    const sc = (s, key, def) => stateColorOf(s?.state_colors, key) || def;
+    const glowOf = (c, a = 55) => `filter:drop-shadow(0 0 5px color-mix(in srgb, ${c} ${a}%, transparent));`;
+
+    const renderers = {
+      // Raum: Icon + Name. Ohne Name wächst das Icon, ohne Icon wächst der Name.
+      room: (p, s, id) => {
+        if (!roomName && !showIcon) return '';
+        const iconSize = roomName ? 22 : 34;
+        const nameSize = showIcon ? 14 : 22;
+        const inner = `<div style="display:flex;align-items:center;gap:${U(roomName ? 6 : 0)};color:${T2}">
+             ${showIcon ? ico(roomIcon, iconSize, ACC) : ''}
+             ${roomName ? `<span style="font-size:${U(nameSize)};font-weight:500;line-height:1;white-space:nowrap">${esc(roomName)}</span>` : ''}
+           </div>`;
+        // In der linken oberen Ecke linksbündig, an anderen Positionen zentriert
+        return id === 'corner_tl'
+          ? `<div class="abs px" style="left:6%;top:5%">${inner}</div>`
+          : `<div class="abs px cx" style="${p}">${inner}</div>`;
+      },
+
+      light: (p, s) => {
+        const lightsOn = lightsOnCount > 0;
+        const lc = lightsOn ? sc(s, 'on', LIGHT_COLOR) : sc(s, 'off', MUT);
+        return `<div class="abs cx" data-tap="lights" data-entity="${esc(v.climate)}" role="button" aria-label="${t_('light')}" style="${p}">
+      <div style="position:relative">${ico(
+        lightsOn ? ic('icon_light') : ic('icon_light_off'),
+        S,
+        lc,
+        lightsOn ? glowOf(lc) : ''
+      )}${lightsOn ? badgeHtml(lightsOnCount, lc) : ''}</div></div>`;
+      },
+
+      cover: (p, s) => {
+        if (!covers.length) return '';
+        const isClosed = (id) => st[id].state === 'closed' || st[id].attributes.current_position === 0;
+        const known = covers.some((id) => !['unavailable', 'unknown'].includes(st[id].state));
+        const moving = covers.filter((id) => ['opening', 'closing'].includes(st[id].state));
+        const openIds = covers.filter((id) => !isClosed(id) && !['unavailable', 'unknown'].includes(st[id].state));
+        let icon = ic('icon_cover');
+        let coverLevel = 0;
+        let col = sc(s, 'unknown', MUT);
+        let glow = '';
+        if (known) {
+          if (moving.length) {
+            icon = st[moving[0]].state === 'opening' ? 'mdi:arrow-up-box' : 'mdi:arrow-down-box';
+            col = sc(s, 'moving', MOVING_COLOR);
+          } else if (!openIds.length) {
+            icon = ic('icon_cover');
+            col = sc(s, 'closed', MUT);
+          } else {
+            icon = ic('icon_cover_open');
+            // „Offen seit“ (nur wenn Stufen eingestellt sind): die am längsten offene Beschattung bestimmt die Stufe
+            const [cW, cA] = limitsOf(v, 'cover');
+            const cMins = Math.max(-1, ...openIds.map((id) => minsSince(st[id])).filter(isFinite));
+            coverLevel = cMins >= 0 ? openLevel(cMins, cW, cA) : 0;
+            col = [sc(s, 'open', OPEN_COLOR), sc(s, 'warn', WARN_COLOR), sc(s, 'alert', ALERT_COLOR)][coverLevel];
+            glow = glowOf(col);
+          }
+        }
+        const badge = covers.length > 1 && openIds.length ? badgeHtml(openIds.length, col) : '';
+        return `<div class="abs cx" data-tap="covers" data-entity="${esc(v.climate)}" role="button" aria-label="${t_('shading')}" style="${p}">
+        <div class="${coverLevel === 2 ? 'blink' : ''}" style="position:relative">${ico(icon, S, col, glow)}${badge}</div></div>`;
+      },
+
+      window: (p, s) => {
+        if (!wins.length) return '';
+        // „Offen seit“: das am längsten offene Fenster bestimmt die Stufe (ohne Stufen gilt sofort Rot und Blinken bei laufender Heizung)
+        const wi = windowInfo(v, hass, wins);
+        const { open, staged, mins: wMins, ctx: vctx, level: wLevel } = wi;
+        const known = wins.some((id) => ['on', 'off'].includes(st[id].state));
+        const icon = open.length ? ic('icon_window_open') : ic('icon_window');
+        const openCol = [sc(s, 'open', staged || vctx.role === 'go' ? OPEN_COLOR : ALERT_COLOR), sc(s, 'warn', WARN_COLOR), sc(s, 'alert', ALERT_COLOR)][wLevel];
+        const col = !known ? sc(s, 'unknown', MUT) : open.length ? openCol : sc(s, 'closed', OK_COLOR);
+        const badge = wins.length > 1 && open.length ? badgeHtml(open.length, col) : '';
+        const warn = open.length > 0 && !garage && cstate !== 'off' && vctx.role !== 'go' && (!staged || wLevel === 2);
+        // Außentemperatur: Schneeflocke (Raum kühlt aus) oder Flamme (Raum überhitzt), nur im Thermostat-Modus und nur nach Temperaturen
+        const risk = windowRiskFor(v, hass, cur, wi);
+        const riskCol = risk ? colorOf(v.risk_colors?.[risk.kind]) || RISK_VARS[risk.kind] : '';
+        const riskBadge = risk
+          ? `<span style="position:absolute;top:${U(-6)};left:${U(-12)};width:${U(18)};height:${U(18)};border-radius:50%;background:var(--hrc-bg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 ${U(1)} ${riskCol}">${ico(riskIcon(v, risk.kind), 13, riskCol)}</span>`
+          : '';
+        const since = open.length && wMins >= 0 ? t_('window_since', { t: fmtDuration(wMins) }) : '';
+        const riskTxt = risk ? t_(`risk_${risk.kind === 'heat' ? 'heat' : 'cold'}`, { o: `${fmtK(risk.out, lang)}°`, d: fmtK(Math.abs(risk.diff), lang) }) : '';
+        const ventTxt = open.length && vctx.role ? t_('window_vent', { r: vctx.text }) : '';
+        const wTitle = [since || (warn ? t_('window_warn') : ''), since && warn ? t_('window_heat') : '', ventTxt, riskTxt].filter(Boolean).join(' – ');
+        return `<div class="abs cx" data-tap="windows" data-entity="${esc(v.climate)}" role="button" aria-label="${t_('windows')}" style="${p}">
+        <div class="${warn ? 'blink' : ''}" ${wTitle ? `title="${esc(wTitle)}"` : ''} style="position:relative">${ico(icon, S, col)}${badge}${riskBadge}</div></div>`;
+      },
+
+      // Bewegung / Präsenz: ein oder mehrere Melder.
+      presence: (p, s) => {
+        if (motions.length) {
+          const active = motions.filter((id) => st[id].state === 'on');
+          const known = motions.some((id) => ['on', 'off'].includes(st[id].state));
+          const col = !known ? sc(s, 'unknown', MUT) : active.length ? sc(s, 'active', OK_COLOR) : sc(s, 'idle', MUT);
+          const glow = active.length ? glowOf(col) : '';
+          const badge = motions.length > 1 && active.length ? badgeHtml(active.length, col) : '';
+          const tap = motions.length > 1 ? 'motion' : 'more-info';
+          return `<div class="abs cx" data-tap="${tap}" data-entity="${esc(motions[0])}" role="button" aria-label="${t_('motion')}" style="${p}">
+        <div style="position:relative">${ico(active.length ? ic('icon_presence') : ic('icon_presence_off'), S, col, glow)}${badge}</div></div>`;
+        }
+        return '';
+      },
+
+      // Heizmodus: Beschriftung zeigt, ob gerade geheizt wird (Heizt / Bereit), sonst den Modus
+      mode: (p, s) => {
+        let mIcon = ic('icon_mode_off');
+        let mCol = isDown ? sc(s, 'offline', ALERT_COLOR) : sc(s, 'off', MUT);
+        let mGlow = '';
+        let mText = I18N[lang][cstate] || cstate;
+        if (cstate === 'heat') {
+          mIcon = ic('icon_mode');
+          mCol = heating ? sc(s, 'heating', ALERT_COLOR) : sc(s, 'ready', HEAT_COLOR);
+          mGlow = glowOf(mCol, 65);
+          mText = heating ? t_('heating') : t_('ready');
+        }
+        return `<div class="abs cx" data-tap="mode" data-entity="${esc(v.climate)}" role="button" style="${p}">
+      <div class="stack" style="width:${stackW}">${ico(mIcon, S, mCol, mGlow)}<span style="${stackSpan}">${esc(mText)}</span></div></div>`;
+      },
+
+      // Zeitplan: Tippen = Details des Zeitplans, langer Druck = Automation umschalten
+      schedule: (p, s) => {
+        if (!v.schedule_enabled) return '';
+        const on = st[v.schedule_enabled]?.state === 'on';
+        const schCol = on ? sc(s, 'on', ACC) : sc(s, 'off', MUT);
+        const sch = st[v.schedule];
+        const next = sch?.attributes?.next_event;
+        let lbl = next
+          ? new Date(next).toLocaleTimeString(hass.locale?.language || (lang === 'de' ? 'de-DE' : 'en-GB'), { hour: '2-digit', minute: '2-digit' })
+          : '–';
+        // Nächster Schritt: Zeitplan an -> danach Eco-Temperatur, Zeitplan aus -> danach Komfort-Temperatur
+        if (next && sch) {
+          const nextId = sch.state === 'on' ? v.eco : v.comfort;
+          const nextVal = Number(st[nextId]?.state);
+          if (nextId && st[nextId] && isFinite(nextVal)) {
+            lbl += ` · ${Number.isInteger(nextVal) ? nextVal : f(nextVal)}°`;
+          }
+        }
+        const detail = v.schedule && st[v.schedule] ? v.schedule : v.schedule_enabled;
+        return `<div class="abs cx" data-tap="more-info" data-entity="${esc(detail)}"
+          data-hold="toggle" data-hold-entity="${esc(v.schedule_enabled)}" style="${p}">
+        <div class="stack" style="width:${stackW}">${ico(ic('icon_schedule'), S, schCol)}
+          <span style="${stackSpan};color:${schCol}">${lbl}</span></div></div>`;
+      },
+
+      // Frei wählbare Entität (optional mit Warnfarben ab Schwellwerten)
+      custom: (p, s) => {
+        const id = s.entity;
+        const e = id && st[id];
+        if (!e) return '';
+        const active = !INACTIVE_STATES.includes(e.state);
+        // Farbe je Zustand (hat Vorrang), sonst Schwellwerte bei Zahlen, sonst Standardfarbe
+        const stateCol = stateColorOf(s.state_colors, e.state);
+        let base = stateCol || colorOf(s.color) || ACC;
+        if (!stateCol && active && isNum(e.state)) {
+          // Höchste passende Untergrenze gilt (inklusive); ohne eigene Farbe bleibt die Standardfarbe
+          const val = Number(e.state);
+          const hit = slotRanges(s)
+            .filter((r) => val >= r.above)
+            .sort((a, b) => b.above - a.above)[0];
+          base = colorOf(hit?.color) || base;
+        }
+        const col = stateCol || (active ? base : MUT);
+        const glow = stateCol || active ? `filter:drop-shadow(0 0 5px color-mix(in srgb, ${base} 55%, transparent));` : '';
+        // Ohne eigenes Icon: das Icon, das Home Assistant selbst für die Entität nutzt
+        const useStateIcon = !s.icon && !(!active && s.icon_off) && hasStateIcon();
+        const iconHtml = useStateIcon
+          ? stateIco(id, S, col, glow)
+          : ico(slotIcon(v, s, hass, active), S, col, glow);
+        let label = '';
+        const mode = s.label || 'state';
+        if (mode === 'state') {
+          const unit = e.attributes.unit_of_measurement;
+          label = hass.formatEntityState ? hass.formatEntityState(e) : `${e.state}${unit ? ' ' + unit : ''}`;
+        } else if (mode === 'name') {
+          label = e.attributes.friendly_name || id;
+        } else if (mode === 'text') {
+          label = s.label_text || '';
+        }
+        const tap = s.tap_action || 'more-info';
+        const hold = s.hold_action || 'none';
+        const tapAttr = tap === 'none' ? 'noop' : tap;
+        const holdAttr = hold !== 'none' ? ` data-hold="${hold}" data-hold-entity="${esc(id)}"` : '';
+        return `<div class="abs cx" data-tap="${tapAttr}" data-entity="${esc(id)}"${holdAttr} role="button" aria-label="${esc(e.attributes.friendly_name || id)}" style="${p}">
+        <div class="stack" style="width:${stackW}">${iconHtml}${
+          label ? `<span style="${stackSpan}">${esc(label)}</span>` : ''
+        }</div></div>`;
+      },
+    };
+
+    const slots = effectiveSlots(v);
+    let slotsHtml = '';
+    SLOT_IDS.forEach((id) => {
+      const s = slots[id];
+      if (!s || !s.type || s.type === 'none') return;
+      if (garage && HEATING_SLOT_TYPES.includes(s.type)) return;
+      const r = renderers[s.type];
+      if (!r) return;
+      const pos = SLOT_POS[id];
+      slotsHtml += r(`left:${pos.x}%;top:${pos.y}%`, s, id);
+    });
+
+    // Lüftungsempfehlung (optional, in jedem Modus): im Thermostat-Modus über dem Sollwert, im Garagen-Modus unter dem Status
+    let vent = '';
+    let ventInline = '';
+    const ve = v.vent ? st[v.vent] : null;
+    if (ve && ve.state !== 'unavailable' && ve.state !== 'unknown') {
+      const txt = hass.formatEntityState ? hass.formatEntityState(ve) : ve.state;
+      const vc = ventColor(v, ve) || T2;
+      ventInline = `<div style="display:flex;align-items:center;gap:${U(4)};font-size:${U(TS + 1)};line-height:${U(TS + 3)};color:${vc};white-space:nowrap">${ico(ic('icon_vent'), TS + 4, vc)}${esc(txt)}</div>`;
+      vent = `<div class="abs px cx" style="left:50%;top:30%">${ventInline}</div>`;
+    }
+
+    // Antippbare Bereiche im Ring: Batterie, Soll-/Ist-Temperatur, Luftfeuchtigkeit -> Details der jeweiligen Entität
+    const hit = (entity, inner, style = '') =>
+      `<span class="hit" data-tap="more-info" data-entity="${esc(entity)}" style="display:flex;align-items:center;padding:${U(3)} ${U(5)};${style}">${inner}</span>`;
+    const tempEntity = v.temperature && st[v.temperature] ? v.temperature : v.climate;
+    const humEntity = v.humidity && st[v.humidity] ? v.humidity : v.climate;
+    const batEntity = bat.lowest ? bat.lowest.sensor : v.climate;
+
+    // Große Anzeige in der Mitte: Solltemperatur oder Zustandstext (bei mehreren Thermostaten öffnet ein Tipp die Übersicht)
+    const bigTap = multi ? 'climates' : 'more-info';
+    const bigValue = noTemp
+      ? `<span class="hit" data-tap="${bigTap}" data-entity="${esc(v.climate)}" style="font-size:${U(isOff ? 40 : 28)};height:${U(46)};display:flex;align-items:center;gap:${U(6)};font-weight:600;color:${isDown ? offlineCol : MUT};line-height:1">${isDown ? ico('mdi:link-off', 26, offlineCol) : ''}${esc(stateText)}</span>`
+      : `<span class="hit" data-tap="${bigTap}" data-entity="${esc(v.climate)}" style="font-size:${U(46)};font-weight:600;color:${this._pend ? ACC : TXT};line-height:1">${isNaN(t) ? '–' : f(t)}°</span>`;
+
+    const fillCircle = noTemp
+      ? ''
+      : `<circle cx="50" cy="50" r="46" fill="none" style="stroke:${ring}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(217 * pct).toFixed(1)} 290" transform="rotate(135 50 50)"/>`;
+
+    const batCount = bat.multi ? `<span style="color:${T2}">&nbsp;· ${bat.count}</span>` : '';
+    const batteryRow = `<span class="hit" data-tap="${bat.multi ? 'climates' : 'more-info'}" data-entity="${esc(batEntity)}"${
+      bLow ? ` title="${esc(t_('battery_low', { n: bLow }))}"` : ''
+    } style="display:flex;align-items:center;padding:${U(3)} ${U(5)};font-size:${U(13)};color:${bCol};gap:${U(2)}">${ico(bIcon, 18, bCol)}${
+      bOk ? b.toFixed(0) + '%' : '–'
+    }${batCount}</span>`;
+    // Farbbereiche für Temperatur und Luftfeuchte (ohne Einstellung: Standardfarbe)
+    const tCol = numColor(cur, v.temp_ranges, v.temp_color) || T2;
+    const hCol = numColor(hum, v.humidity_ranges, v.humidity_color) || T2;
+    const tempPart = hit(
+      tempEntity,
+      `${ico(ic('icon_temp'), 18, tCol)}${isNaN(cur) ? '–' : f(cur)}°`,
+      `gap:${U(3)};color:${tCol}`
+    );
+    const humPart = hit(
+      humEntity,
+      `${ico(ic('icon_humidity'), 18, hCol)}${isNaN(hum) ? '–' : hum.toFixed(0) + '%'}`,
+      `gap:${U(3)};color:${hCol}`
+    );
+
+    // Garagentor-Modus: Tor als Statusanzeige in der Mitte (ohne Heizungs-Elemente)
+    if (garage) {
+      const g = this._garageInfo();
+      if (!g) return `<div class="err">${t_('missing')}${esc(v.door)}</div>`;
+      const hasT = !!(v.temperature && st[v.temperature]);
+      const hasH = !!(v.humidity && st[v.humidity]);
+      const pulse = g.moving || g.level === 2 ? 'class="blink"' : '';
+      const arc = (217 * g.fill).toFixed(1);
+      const gdial = `<div class="abs px cx" style="left:50%;top:6%;width:88%;aspect-ratio:1/1">
+        <div style="position:relative;width:100%;height:100%">
+          <svg viewBox="0 0 100 100" style="width:100%;height:100%;filter:drop-shadow(0 0 4px color-mix(in srgb, ${g.color} 50%, transparent))">
+            <circle cx="50" cy="50" r="46" fill="none" style="stroke:var(--hrc-track)" stroke-width="4" stroke-linecap="round" stroke-dasharray="217 290" transform="rotate(135 50 50)"/>
+            <circle ${pulse} cx="50" cy="50" r="46" fill="none" style="stroke:${g.color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${arc} 290" transform="rotate(135 50 50)"/>
+          </svg>
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${U(2)};padding-bottom:2%">
+            <span class="hit" data-tap="door" data-entity="${esc(v.door)}" role="button" aria-label="${t_('door_title')}" style="display:flex;flex-direction:column;align-items:center;gap:${U(2)};padding:${U(4)} ${U(16)}">
+              <span class="${g.level === 2 ? 'blink' : ''}" style="display:flex">${ico(g.icon, 84, g.color, g.level || g.isOpen ? `filter:drop-shadow(0 0 6px color-mix(in srgb, ${g.color} 55%, transparent));` : '')}</span>
+              <span style="font-size:${U(26)};font-weight:600;color:${g.color};line-height:1">${esc(g.label)}</span>
+              <span style="font-size:${U(14)};color:${T2};line-height:${U(16)};min-height:${U(16)}">${esc(g.sub)}</span>
+            </span>
+            ${ventInline}
+            ${hasT || hasH ? `<span style="font-size:${U(15)};color:${T2};display:flex;align-items:center;white-space:nowrap">${hasT ? tempPart : ''}${hasT && hasH ? `<span style="margin:0 ${U(1)}">·</span>` : ''}${hasH ? humPart : ''}</span>` : ''}
+          </div></div></div>`;
+      return gdial + slotsHtml;
+    }
+
+    const dial = `<div class="abs px cx" style="left:50%;top:6%;width:88%;aspect-ratio:1/1">
+      <div style="position:relative;width:100%;height:100%">
+        <svg viewBox="0 0 100 100" style="width:100%;height:100%;${noTemp ? '' : `filter:drop-shadow(0 0 4px color-mix(in srgb, ${ring} 50%, transparent))`}">
+          <circle cx="50" cy="50" r="46" fill="none" style="stroke:${noTemp ? (isDown ? offlineCol : rc('off', 'var(--hrc-track)')) : 'var(--hrc-track)'}" stroke-width="4" stroke-linecap="${isDown ? 'butt' : 'round'}" stroke-dasharray="${isDown ? RING_DASHED : '217 290'}" transform="rotate(135 50 50)"/>
+          ${fillCircle}
+          ${marker}
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${U(1)};padding-bottom:2%">
+          ${batteryRow}
+          ${bigValue}
+          <span style="font-size:${U(15)};color:${T2};display:flex;align-items:center;white-space:nowrap">${tempPart}<span style="margin:0 ${U(1)}">·</span>${humPart}</span>
+        </div></div></div>`;
+
+    let tempBtns = '';
+    if (v.temp_buttons !== false && !noTemp && !isNaN(t)) {
+      const btn = (act, icon, left, label) =>
+        `<div class="abs cx tb" data-tap="${act}" data-entity="${esc(v.climate)}" role="button" aria-label="${label}" style="left:${left}%;top:44%">${ico(icon, 22, T3)}</div>`;
+      tempBtns = btn('temp-down', 'mdi:minus', 24, t_('colder')) + btn('temp-up', 'mdi:plus', 76, t_('warmer'));
+    }
+
+    // Tippen setzt die Temperatur, langer Druck öffnet die Details zum Bearbeiten des Werts.
+    // Die Schaltfläche, deren Wert zum aktuellen Sollwert passt, ist hervorgehoben.
+    const pill = (id, icon, style) => {
+      if (!id || !st[id]) return '';
+      const val = Number(st[id].state);
+      const label = isNaN(val) ? '–' : f(val) + '°';
+      const on = !noTemp && isFinite(val) && isFinite(t) && Math.abs(t - val) < 0.05;
+      return `<div class="abs" style="bottom:9%;${style}">
+        <div class="pill${on ? ' on' : ''}" data-tap="set-temp" data-entity="${esc(id)}" data-hold="more-info" role="button">${ico(icon, 17, ACC)}${label}</div></div>`;
+    };
+    const comfort = pill(v.comfort, ic('icon_comfort'), `left:50%;transform:translateX(calc(-100% - ${U(5)}))`);
+    const eco = pill(v.eco, ic('icon_eco'), `left:50%;margin-left:${U(5)}`);
+
+    return dial + tempBtns + slotsHtml + vent + comfort + eco;
+  }
+
+  static getStubConfig(hass) {
+    // Nur sinnvolle Werte: leere Felder und Standardwerte bleiben aus der Startkonfiguration
+    const stub = Object.entries(roomStubConfig(hass)).filter(([k, v]) => v !== '' && v !== undefined && FORM_DEFAULTS[k] !== v);
+    return toUser(Object.fromEntries(stub));
+  }
+
+  static getConfigElement() {
+    return document.createElement('shfd-room-tile-card-editor');
+  }
+}
+
+const ED = {
+  de: {
+    labels: {
+      room_name: 'Raumname', room_icon: 'Raum-Icon', light_area: 'Bereich (Raum)',
+      show_room_name: 'Raumname anzeigen', show_room_icon: 'Raum-Icon anzeigen',
+      area_filter: 'Nur Entitäten aus diesem Bereich anbieten', climate: 'Thermostat', thermostats: 'Thermostate',
+      temperature: 'Temperatur',
+      window: 'Fenster und Türen', humidity: 'Luftfeuchtigkeit', vent: 'Lüftungsempfehlung',
+      motion: 'Bewegungs- / Präsenzmelder',
+      schedule: 'Zeitplan (Anzeige)', schedule_enabled: 'Heizplan-Automation',
+      comfort: 'Komfort-Temperatur', eco: 'Eco-Temperatur', cover: 'Rollläden / Beschattung',
+      light_labels: 'Labels für Lichter', heat_label: 'Label für Heizung (Automation, Zeitplan, Sollwerte)',
+      color_door_closed: 'Zu', color_door_open: 'Offen', color_door_warn: 'Lange offen (Orange-Stufe)', color_door_alert: 'Zu lange offen (Rot-Stufe)', color_door_moving: 'Fährt', color_door_offline: 'Offline',
+      window_warn_after: 'Fenster/Türen: Orange nach (min)', window_alert_after: 'Fenster/Türen: Rot nach (min)',
+      cover_warn_after: 'Beschattung: Orange nach (min)', cover_alert_after: 'Beschattung: Rot nach (min)',
+      vent_aware: 'Lüftungsempfehlung berücksichtigen', outdoor_temperature: 'Außentemperatur', cold_diff: 'Kälte-Warnung ab Differenz (K)', heat_diff: 'Hitze-Warnung ab Differenz (K)', min_room_temp: 'Raum mindestens (°C)',
+      mode: 'Modus', door: 'Tor', warn_after: 'Orange nach (min)', alert_after: 'Rot nach (min)', confirm_open: 'Öffnen bestätigen',
+      icon_door: 'Icon (zu)', icon_door_open: 'Icon (offen)',
+      design: 'Design', accent: 'Akzentfarbe', temp_buttons: 'Plus/Minus-Tasten für Solltemperatur',
+      icon_size: 'Größe der Symbole', text_size: 'Größe der Symbol-Texte',
+      icon_temp: 'Icon (Temperatur)', icon_humidity: 'Icon (Luftfeuchtigkeit)',
+      icon_comfort: 'Icon (Komfort)', icon_eco: 'Icon (Eco)',
+      card_border_color: 'Rahmenfarbe', card_background: 'Hintergrundfarbe', card_radius: 'Eckenradius', card_border_width: 'Rahmenbreite', card_opacity: 'Deckkraft des Hintergrunds', card_blur: 'Weichzeichnung dahinter', card_shadow: 'Schatten und Leuchten',
+      icon_vent: 'Icon (Lüftungsempfehlung)', icon_risk_cold: 'Icon (Kälte)', icon_risk_heat: 'Icon (Hitze)', icon_risk_low: 'Icon (Raum zu kalt)',
+    },
+    helpers: {
+      card_radius: 'Leer = Standard (24 im dunklen Design, Radius des Themes im Theme-Design). 0 bis 50.',
+      card_border_width: 'Leer = Standard (1). 0 blendet den Rahmen aus.',
+      card_opacity: 'Unter 100 % scheint der Hintergrund durch. Das Popup bleibt deckend.',
+      card_blur: 'Verwischt, was hinter der Karte liegt (Glas-Effekt). Wirkt nur mit Transparenz.',
+      mode: 'Was im Zentrum der Karte steht.',
+      door: 'Cover-Entität des Tors. Ein Tipp öffnet die Bedienung, nicht das Tor selbst.',
+      window_warn_after: 'Symbol wird orange, wenn ein Fenster oder eine Tür so lange offen ist. 0 = aus. Standard 15.',
+      window_alert_after: 'Symbol wird rot und blinkt (bei laufender Heizung). 0 = aus. Standard 30. Beide 0: Fenster und Türen sind sofort rot, ohne Stufen.',
+      cover_warn_after: 'Symbol wird orange, wenn die Beschattung so lange offen ist. 0 = aus (Standard).',
+      cover_alert_after: 'Symbol wird rot und blinkt. 0 = aus (Standard).',
+      vent_aware: 'Bei „Lüften“-Empfehlungen ruhen die Zeitwarnungen und die Schneeflocke oder Flamme. Bei „Schließen“ warnt ein offenes Fenster nach 3 Minuten. Die Mindesttemperatur gilt immer.',
+      outdoor_temperature: 'Optional. Mit offenem Fenster oder offener Tür erscheint eine Schneeflocke (Raum kühlt aus) oder Flamme (Raum überhitzt), abhängig vom Unterschied zur Raumtemperatur.',
+      cold_diff: 'Schneeflocke, wenn es draußen mindestens so viel kälter ist als im Raum und Fenster oder Tür die Orange-Zeit offen sind. Standard 10. 0 = aus.',
+      heat_diff: 'Flamme sofort, wenn es draußen mindestens so viel wärmer ist als im Raum. Standard 3. 0 = aus.',
+      min_room_temp: 'Fällt der Raum bei offenem Fenster oder offener Tür und Kälte darunter, wird das Symbol sofort rot (Schimmelschutz). Standard 16. 0 = aus.',
+      warn_after: 'Ring wird orange, wenn das Tor so lange offen ist. 0 = aus.',
+      alert_after: 'Ring wird rot und blinkt. 0 = aus.',
+      confirm_open: 'Öffnen erst nach einem zweiten Tipp in der Bedienung.',
+      room_name: 'Leer = Name des Bereichs.',
+      room_icon: 'Leer = Icon des Bereichs.',
+      show_room_name: 'Gilt für die Funktion „Raum“ in der Symbol-Anordnung.',
+      show_room_icon: 'Gilt für die Funktion „Raum“ in der Symbol-Anordnung.',
+      light_area: 'Füllt leere Felder automatisch (Thermostate, Fenster und Türen, Rollläden, Melder, Sensoren). Gesetzte Werte bleiben.',
+      thermostats: 'Alle gleichwertig. Bei mehreren zeigt die Karte den Durchschnitt und steuert alle gemeinsam. Ein Tipp auf die Solltemperatur öffnet die Übersicht.',
+      temperature: 'Optional. Leer = Thermostat. Bei mehreren Thermostaten dient er als Raumtemperatur.',
+      humidity: 'Optional.',
+      window: 'Ein Tipp auf das Symbol öffnet die Übersicht.',
+      cover: 'Ein Tipp auf das Symbol öffnet die Steuerung.',
+      motion: 'Gefiltert nach Bereich und Geräteklasse (Bewegung, Belegung, Präsenz). Ein Tipp öffnet die Übersicht.',
+      vent: 'Optional, in jedem Modus. Zeigt den Wert (z. B. „Jetzt lüften“) als Hinweis in der Mitte. Bei gewählten Fenstern bestimmt er die Fensterwarnung mit (Schalter „Lüftungsempfehlung berücksichtigen“).',
+      schedule: 'Zeitplan mit Heizungs-Label. Tippen öffnet die Details. Zeitplan an → danach Eco, aus → danach Komfort.',
+      schedule_enabled: 'Automation mit Heizungs-Label im Bereich. Langer Druck auf das Zeitplan-Symbol schaltet sie um.',
+      comfort: 'Input-Number mit Heizungs-Label. Tippen setzt die Temperatur, langer Druck öffnet den Wert.',
+      eco: 'Input-Number mit Heizungs-Label. Tippen setzt die Temperatur, langer Druck öffnet den Wert.',
+      light_labels: `Leer = Standard (${DEFAULT_LABELS.de.light.join(', ')}).`,
+      heat_label: `Leer = Standard („${DEFAULT_LABELS.de.heat}“).`,
+      design: 'Dunkel = eigenes Design. Theme = Farben, Rundung und Rahmen des Dashboards.',
+      accent: 'Leer = Türkis bzw. Primärfarbe des Themes.',
+      icon_size: `Standard ${DEFAULT_ICON_SIZE}. Gilt für alle Symbole rund um den Ring.`,
+      text_size: `Standard ${DEFAULT_TEXT_SIZE}. Gilt für die Texte unter den Symbolen.`,
+    },
+    styleColorsTitle: 'Rahmen- und Hintergrundfarbe', styleReset: 'Kartenstil zurücksetzen',
+    styleInfo: 'Leere Farbe = Standard. Die Hintergrundfarbe gilt auch für das Popup. Im Theme-Design bestimmt das Theme den Hintergrund, solange hier nichts gesetzt ist.',
+    titles: { door: 'Warnstufen', doorColors: 'Farben je Zustand', modes: { thermostat: 'Thermostat', garage: 'Garagentor' }, room: 'Raumanzeige', windows: 'Fenster und Türen', sensors: 'Beschattung und Melder', heating: 'Heizplan und Sollwerte', labels: 'Labels (optional)', look: 'Darstellung', style: 'Kartenstil' },
+    batLabel: 'Batterie', batAutoTxt: 'Leer = automatisch: {s} ({v})', batNone: 'Leer = automatisch: kein Batteriesensor gefunden, Thermostat wird übersprungen.',
+    dark: 'Dunkel (Standard)',
+    theme: 'Theme des Dashboards',
+    mapTitle: 'Anordnung der Symbole',
+    mapHint: 'Tippe auf eine Position und wähle, was dort erscheint: eine feste Funktion oder eine beliebige Entität.',
+    centerText: 'Thermostat',
+    centerGarage: 'Garagentor',
+    slotNames: {
+      corner_tl: 'Ecke oben links',
+      top: 'Oben Mitte', upper_left: 'Oben links', upper_right: 'Oben rechts',
+      lower_left: 'Unten links', lower_center: 'Unten Mitte', lower_right: 'Unten rechts',
+      corner_tr: 'Ecke oben rechts', corner_bl: 'Ecke unten links', corner_br: 'Ecke unten rechts',
+    },
+    types: {
+      none: 'Leer', room: 'Raum (Icon + Name)', window: 'Fenster / Türen', light: 'Licht', cover: 'Beschattung',
+      presence: 'Bewegung / Präsenz', mode: 'Heizmodus', schedule: 'Zeitplan', custom: 'Eigene Entität',
+    },
+    where: {
+      window: 'Fenster- und Türsensoren', light: 'Bereich und Licht-Labels', cover: 'Rollläden / Beschattung',
+      presence: 'Bewegungs- / Präsenzmelder', mode: 'Thermostat', schedule: 'Zeitplan und Heizplan-Automation',
+    },
+    presetHint: 'Dieser Typ nutzt die oben gewählten Entitäten ({w}). Leere Icon-Felder verwenden das Standard-Icon, Farben zeigen ihre Standardfarbe.',
+    roomHint: 'Zeigt Raum-Icon und Raumname aus dem gewählten Bereich. Name und Icon kannst du oben ändern oder ausblenden.',
+    customHint: 'Ohne eigenes Icon zeigt die Karte das Icon von Home Assistant. Zahlenwerte färben sich über Farbbereiche, alle anderen Entitäten per Zustand.',
+    noneHint: 'Dieser Platz bleibt leer.',
+    slotLabels: {
+      type: 'Funktion', entity: 'Entität', icon: 'Icon (aktiv)', icon_off: 'Icon (inaktiv)',
+      label: 'Beschriftung', label_text: 'Text', color: 'Standardfarbe',
+      stateColors: 'Farben je Zustand', state_extra: 'Weiterer Zustand', stateExtraHelp: 'Zustand eintragen, der noch nicht in der Liste steht. Er erscheint danach mit Farbwähler. Leere Farbe = Standard.',
+      tap_action: 'Tippen', hold_action: 'Langer Druck',
+      icon_window: 'Icon (geschlossen)', icon_window_open: 'Icon (offen)',
+      icon_light: 'Icon (an)', icon_light_off: 'Icon (aus)',
+      icon_cover: 'Icon (zu)', icon_cover_open: 'Icon (offen)',
+      icon_presence: 'Icon (Bewegung)', icon_presence_off: 'Icon (keine Bewegung)',
+      icon_mode: 'Icon (aktiv)', icon_mode_off: 'Icon (aus)',
+      icon_schedule: 'Icon',
+    },
+    changed: '(angepasst)', missingHint: 'Es fehlt noch: {w}.',
+    colorDefault: 'Standard', colorValue: 'Farbwert', colorDefaultHint: 'Standardfarbe', colorInvalid: 'Ungültige Farbe, z. B. #FFB74D.',
+    rangesTitle: 'Farbbereiche', rangeBase: 'Grundbereich', rangeAll: 'Alle', rangeFrom: 'Ab Wert', rangeBelow: 'Unter Wert', rangeColor: 'Farbe', rangeAdd: 'Bereich hinzufügen',
+    rangeRemove: 'Bereich entfernen', rangeReset: 'Farbbereiche zurücksetzen', statesReset: 'Farben zurücksetzen', doorReset: 'Torfarben zurücksetzen', stateAdd: 'Hinzufügen',
+    rangeDup: 'Die Grenze {n} ist mehrfach vorhanden.',
+    rangesInfo: 'Der Grundbereich gilt für alle Werte. Jede Untergrenze nur einmal; die höchste passende Untergrenze gilt (inklusive). Leere Farbe = Standardfarbe.',
+    statesInfo: 'Leere Farbe = Standardfarbe. Angezeigt wird die Standardfarbe, gespeichert nur eine Abweichung.',
+    statesInfoCustom: 'Leere Farbe = Standardfarbe. Zustände ohne eigene Farbe nutzen die Standardfarbe, inaktive Zustände sind grau.',
+    riskColorsTitle: 'Farben der Außentemperatur-Warnung', riskReset: 'Warnfarben zurücksetzen',
+    riskInfo: 'Farbe der kleinen Symbole am Fenster: Schneeflocke (Raum kühlt aus), Flamme (Raum überhitzt) und Rot-Stufe, wenn der Raum unter die Mindesttemperatur fällt. Im Theme-Design folgen die Standardfarben dem Theme (Klima-, Warn- und Fehlerfarbe).',
+    riskLabels: { cold: 'Kälte (Schneeflocke)', heat: 'Hitze (Flamme)', low: 'Raum zu kalt (Rot-Stufe)' },
+    numBase: 'Darunter',
+    tempColorsTitle: 'Temperaturfarben', tempReset: 'Temperaturfarben zurücksetzen', tempPreset: 'Vorschlag einsetzen (blau, grün, orange, rot)',
+    numColorsTitle: 'Farben für Temperatur und Luftfeuchte',
+    numInfo: 'Farbe der angezeigten Raumtemperatur und Luftfeuchte. Die höchste passende Untergrenze gilt (inklusive), „Darunter“ gilt unterhalb des ersten Bereichs. Ohne Eintrag bleibt die Standardfarbe.',
+    humColorsTitle: 'Luftfeuchtefarben', humReset: 'Luftfeuchtefarben zurücksetzen', humPreset: 'Vorschlag einsetzen (trocken, gut, feucht, kritisch)',
+    ringColorsTitle: 'Ringfarben', ringReset: 'Ringfarben zurücksetzen',
+    ringInfo: 'Farbe des Rings je Zustand des Thermostats. „Aus“ färbt den leeren Ring. „Offline / unbekannt“ (Thermostat nicht erreichbar oder Zustand unbekannt) zeigt den Ring gestrichelt. Der Marker zeigt die gemessene Temperatur.',
+    ringLabels: { heating: 'Heizt', ready: 'Bereit', off: 'Aus', offline: 'Offline / unbekannt', marker: 'Marker (Ist-Temperatur)' },
+    batColorsTitle: 'Batteriefarben', batBase: 'Grundfarbe', batReset: 'Batteriefarben zurücksetzen',
+    batColorsInfo: 'Gilt für Anzeige und Übersicht. Die Grundfarbe gilt für alle Werte, die keine Grenze unterschreiten; bei mehreren passenden Grenzen gilt die niedrigste. Standard: unter 15 % rot, unter 30 % orange.',
+    ventColorsTitle: 'Farben der Lüftungsempfehlung', ventBase: 'Grundfarbe', ventReset: 'Empfehlungsfarben zurücksetzen',
+    ventInfo: 'Farbe je Empfehlung, z. B. der FreshAirIQ-Entität. Leere Farbe = Standardfarbe; Zustände ohne Standard bleiben neutral. Zahlenwerte nutzen Farbbereiche. Im Theme-Design folgen die Standardfarben dem Theme.',
+    ventActions: {
+      check_sensor: 'Sensor prüfen', close: 'Schließen', continue_ventilating: 'Weiterlüften', ventilate: 'Lüften', do_not_ventilate: 'Nicht lüften',
+      wait: 'Warten', okay: 'In Ordnung', ventilate_for_cooling: 'Zum Kühlen lüften', monitor_only: 'Nur beobachten', ventilate_indirectly: 'Indirekt lüften', open_fully: 'Vollständig öffnen',
+    },
+    stateNames: {
+      window: { closed: 'Geschlossen', open: 'Offen', warn: 'Lange offen (Orange-Stufe)', alert: 'Zu lange offen (Rot-Stufe)', unknown: 'Unbekannt' },
+      light: { on: 'An', off: 'Aus' },
+      cover: { closed: 'Zu', open: 'Offen', warn: 'Lange offen (Orange-Stufe)', alert: 'Zu lange offen (Rot-Stufe)', moving: 'Fährt', unknown: 'Unbekannt' },
+      presence: { idle: 'Keine Bewegung', active: 'Bewegung', unknown: 'Unbekannt' },
+      mode: { heating: 'Heizt', ready: 'Bereit', off: 'Aus', offline: 'Offline / unbekannt' },
+      schedule: { on: 'Zeitplan an', off: 'Zeitplan aus' },
+    },
+    labelOpts: { none: 'Keine', state: 'Zustand', name: 'Name', text: 'Eigener Text' },
+    actions: { 'more-info': 'Details öffnen', toggle: 'Umschalten', none: 'Keine Aktion' },
+  },
+  en: {
+    labels: {
+      room_name: 'Room name', room_icon: 'Room icon', light_area: 'Area (room)',
+      show_room_name: 'Show room name', show_room_icon: 'Show room icon',
+      area_filter: 'Only offer entities from this area', climate: 'Thermostat', thermostats: 'Thermostats',
+      temperature: 'Temperature',
+      window: 'Windows and doors', humidity: 'Humidity', vent: 'Ventilation recommendation',
+      motion: 'Motion / presence sensors',
+      schedule: 'Schedule (display)', schedule_enabled: 'Heating schedule automation',
+      comfort: 'Comfort temperature', eco: 'Eco temperature', cover: 'Blinds / shading',
+      light_labels: 'Labels for lights', heat_label: 'Heating label (automation, schedule, setpoints)',
+      color_door_closed: 'Closed', color_door_open: 'Open', color_door_warn: 'Open a while (orange level)', color_door_alert: 'Open too long (red level)', color_door_moving: 'Moving', color_door_offline: 'Offline',
+      window_warn_after: 'Windows/doors: orange after (min)', window_alert_after: 'Windows/doors: red after (min)',
+      cover_warn_after: 'Shading: orange after (min)', cover_alert_after: 'Shading: red after (min)',
+      vent_aware: 'Consider ventilation recommendation', outdoor_temperature: 'Outdoor temperature', cold_diff: 'Cold warning from difference (K)', heat_diff: 'Heat warning from difference (K)', min_room_temp: 'Minimum room temperature (°C)',
+      mode: 'Mode', door: 'Door', warn_after: 'Orange after (min)', alert_after: 'Red after (min)', confirm_open: 'Confirm opening',
+      icon_door: 'Icon (closed)', icon_door_open: 'Icon (open)',
+      design: 'Design', accent: 'Accent color', temp_buttons: 'Plus/minus buttons for target temperature',
+      icon_size: 'Icon size', text_size: 'Icon text size',
+      icon_temp: 'Icon (temperature)', icon_humidity: 'Icon (humidity)',
+      icon_comfort: 'Icon (comfort)', icon_eco: 'Icon (eco)',
+      card_border_color: 'Border color', card_background: 'Background color', card_radius: 'Corner radius', card_border_width: 'Border width', card_opacity: 'Background opacity', card_blur: 'Blur behind the card', card_shadow: 'Shadow and glow',
+      icon_vent: 'Icon (ventilation recommendation)', icon_risk_cold: 'Icon (cold)', icon_risk_heat: 'Icon (heat)', icon_risk_low: 'Icon (room too cold)',
+    },
+    helpers: {
+      card_radius: 'Empty = default (24 in the dark design, the theme radius in the theme design). 0 to 50.',
+      card_border_width: 'Empty = default (1). 0 hides the border.',
+      card_opacity: 'Below 100 % the background shows through. The popup stays opaque.',
+      card_blur: 'Blurs what is behind the card (glass effect). Only visible with transparency.',
+      mode: 'What is shown in the center of the card.',
+      door: 'Cover entity of the door. Tapping opens the controls, not the door itself.',
+      window_warn_after: 'Icon turns orange when a window or door has been open this long. 0 = off. Default 15.',
+      window_alert_after: 'Icon turns red and blinks (while heating). 0 = off. Default 30. Both 0: windows and doors are red immediately, without levels.',
+      cover_warn_after: 'Icon turns orange when the shading has been open this long. 0 = off (default).',
+      cover_alert_after: 'Icon turns red and blinks. 0 = off (default).',
+      vent_aware: 'With a ventilate recommendation the time warnings and snowflake or flame rest. With close, an open window warns after 3 minutes. The minimum temperature always applies.',
+      outdoor_temperature: 'Optional. With an open window or door a snowflake (room cooling down) or flame (room overheating) appears, based on the difference to the room temperature.',
+      cold_diff: 'Snowflake when it is at least this much colder outside than in the room and the window or door has been open for the orange time. Default 10. 0 = off.',
+      heat_diff: 'Flame immediately when it is at least this much warmer outside than in the room. Default 3. 0 = off.',
+      min_room_temp: 'If the room falls below this with an open window or door in the cold, the symbol turns red immediately (mold protection). Default 16. 0 = off.',
+      warn_after: 'Ring turns orange when the door has been open this long. 0 = off.',
+      alert_after: 'Ring turns red and blinks. 0 = off.',
+      confirm_open: 'Opening needs a second tap in the controls.',
+      room_name: 'Empty = area name.',
+      room_icon: 'Empty = area icon.',
+      show_room_name: 'Applies to the "Room" function in the icon layout.',
+      show_room_icon: 'Applies to the "Room" function in the icon layout.',
+      light_area: 'Fills empty fields automatically (thermostats, windows and doors, blinds, sensors). Existing values stay.',
+      thermostats: 'All equal. With several, the card shows the average and controls them together. Tapping the target temperature opens the overview.',
+      temperature: 'Optional. Empty = thermostat. With several thermostats it serves as room temperature.',
+      humidity: 'Optional.',
+      window: 'Tapping the icon opens the overview.',
+      cover: 'Tapping the icon opens the controls.',
+      motion: 'Filtered by area and device class (motion, occupancy, presence). Tapping opens the overview.',
+      vent: 'Optional, in every mode. Shows the value (e.g. "Ventilate now") as a hint in the center. With windows selected it also shapes the window warning (switch "Consider ventilation recommendation").',
+      schedule: 'Schedule with the heating label. Tap opens details. Schedule on → eco next, off → comfort next.',
+      schedule_enabled: 'Automation with the heating label in the area. Long press on the schedule icon toggles it.',
+      comfort: 'Input number with the heating label. Tap sets the temperature, long press opens the value.',
+      eco: 'Input number with the heating label. Tap sets the temperature, long press opens the value.',
+      light_labels: `Empty = default (${DEFAULT_LABELS.en.light.join(', ')}).`,
+      heat_label: `Empty = default ("${DEFAULT_LABELS.en.heat}").`,
+      design: 'Dark = own design. Theme = colors, radius and border of the dashboard.',
+      accent: 'Empty = teal, or the theme\'s primary color.',
+      icon_size: `Default ${DEFAULT_ICON_SIZE}. Applies to all icons around the ring.`,
+      text_size: `Default ${DEFAULT_TEXT_SIZE}. Applies to the texts below the icons.`,
+    },
+    styleColorsTitle: 'Border and background color', styleReset: 'Reset card style',
+    styleInfo: 'Empty color = default. The background color also applies to the popup. In the theme design the theme sets the background while nothing is set here.',
+    titles: { door: 'Warning levels', doorColors: 'Colors per state', modes: { thermostat: 'Thermostat', garage: 'Garage door' }, room: 'Room display', windows: 'Windows and doors', sensors: 'Shading and sensors', heating: 'Schedule and setpoints', labels: 'Labels (optional)', look: 'Appearance', style: 'Card style' },
+    batLabel: 'Battery', batAutoTxt: 'Empty = automatic: {s} ({v})', batNone: 'Empty = automatic: no battery sensor found, thermostat is skipped.',
+    dark: 'Dark (default)',
+    theme: 'Dashboard theme',
+    mapTitle: 'Icon layout',
+    mapHint: 'Tap a position and choose what appears there: a built-in function or any entity.',
+    centerText: 'Thermostat',
+    centerGarage: 'Garage door',
+    slotNames: {
+      corner_tl: 'Top left corner',
+      top: 'Top center', upper_left: 'Upper left', upper_right: 'Upper right',
+      lower_left: 'Lower left', lower_center: 'Lower center', lower_right: 'Lower right',
+      corner_tr: 'Top right corner', corner_bl: 'Bottom left corner', corner_br: 'Bottom right corner',
+    },
+    types: {
+      none: 'Empty', room: 'Room (icon + name)', window: 'Window / door', light: 'Light', cover: 'Shading',
+      presence: 'Motion / presence', mode: 'Heating mode', schedule: 'Schedule', custom: 'Custom entity',
+    },
+    where: {
+      window: 'window and door sensors', light: 'area and light labels', cover: 'blinds / shading',
+      presence: 'motion / presence sensors', mode: 'thermostat', schedule: 'schedule and heating automation',
+    },
+    presetHint: 'This type uses the entities chosen above ({w}). Empty icon fields use the default icon, colors show their default.',
+    roomHint: 'Shows the room icon and name of the selected area. You can change or hide both above.',
+    customHint: 'Without its own icon, the card shows the icon Home Assistant uses. Numbers change color via color ranges, all other entities per state.',
+    noneHint: 'This position stays empty.',
+    slotLabels: {
+      type: 'Function', entity: 'Entity', icon: 'Icon (active)', icon_off: 'Icon (inactive)',
+      label: 'Label', label_text: 'Text', color: 'Default color',
+      stateColors: 'Colors per state', state_extra: 'Additional state', stateExtraHelp: 'Enter a state that is not listed yet. It then appears with a color picker. Empty color = default.',
+      tap_action: 'Tap', hold_action: 'Long press',
+      icon_window: 'Icon (closed)', icon_window_open: 'Icon (open)',
+      icon_light: 'Icon (on)', icon_light_off: 'Icon (off)',
+      icon_cover: 'Icon (closed)', icon_cover_open: 'Icon (open)',
+      icon_presence: 'Icon (motion)', icon_presence_off: 'Icon (no motion)',
+      icon_mode: 'Icon (active)', icon_mode_off: 'Icon (off)',
+      icon_schedule: 'Icon',
+    },
+    changed: '(changed)', missingHint: 'Still missing: {w}.',
+    colorDefault: 'Default', colorValue: 'Color value', colorDefaultHint: 'Default color', colorInvalid: 'Invalid color, e.g. #FFB74D.',
+    rangesTitle: 'Color ranges', rangeBase: 'Base range', rangeAll: 'All', rangeFrom: 'From value', rangeBelow: 'Below value', rangeColor: 'Color', rangeAdd: 'Add range',
+    rangeRemove: 'Remove range', rangeReset: 'Reset color ranges', statesReset: 'Reset colors', doorReset: 'Reset door colors', stateAdd: 'Add',
+    rangeDup: 'The limit {n} appears more than once.',
+    rangesInfo: 'The base range applies to all values. Each lower limit only once; the highest matching lower limit wins (inclusive). Empty color = default color.',
+    statesInfo: 'Empty color = default color. The default is shown, only a deviation is saved.',
+    statesInfoCustom: 'Empty color = default color. States without their own color use the default color, inactive states are gray.',
+    riskColorsTitle: 'Outdoor temperature warning colors', riskReset: 'Reset warning colors',
+    riskInfo: 'Color of the small symbols on the window: snowflake (room cooling down), flame (room overheating) and the red level when the room falls below the minimum temperature. In the theme design the default colors follow the theme (climate, warning and error colors).',
+    riskLabels: { cold: 'Cold (snowflake)', heat: 'Heat (flame)', low: 'Room too cold (red level)' },
+    numBase: 'Below',
+    tempColorsTitle: 'Temperature colors', tempReset: 'Reset temperature colors', tempPreset: 'Use suggestion (blue, green, orange, red)',
+    numColorsTitle: 'Colors for temperature and humidity',
+    numInfo: 'Color of the displayed room temperature and humidity. The highest matching lower limit applies (inclusive); "Below" applies under the first range. Without entries the default color stays.',
+    humColorsTitle: 'Humidity colors', humReset: 'Reset humidity colors', humPreset: 'Use suggestion (dry, good, humid, critical)',
+    ringColorsTitle: 'Ring colors', ringReset: 'Reset ring colors',
+    ringInfo: 'Ring color per thermostat state. "Off" colors the empty ring. "Offline / unknown" (thermostat unreachable or state unknown) shows a dashed ring. The marker shows the measured temperature.',
+    ringLabels: { heating: 'Heating', ready: 'Ready', off: 'Off', offline: 'Offline / unknown', marker: 'Marker (current temperature)' },
+    batColorsTitle: 'Battery colors', batBase: 'Base color', batReset: 'Reset battery colors',
+    batColorsInfo: 'Applies to the display and the overview. The base color applies to all values above every limit; with several matching limits the lowest wins. Default: below 15 % red, below 30 % orange.',
+    ventColorsTitle: 'Ventilation recommendation colors', ventBase: 'Base color', ventReset: 'Reset recommendation colors',
+    ventInfo: 'Color per recommendation, e.g. of the FreshAirIQ entity. Empty color = default; states without a default stay neutral. Numbers use color ranges. In the theme design the default colors follow the theme.',
+    ventActions: {
+      check_sensor: 'Check sensor', close: 'Close', continue_ventilating: 'Keep ventilating', ventilate: 'Ventilate', do_not_ventilate: 'Do not ventilate',
+      wait: 'Wait', okay: 'OK', ventilate_for_cooling: 'Ventilate for cooling', monitor_only: 'Monitor only', ventilate_indirectly: 'Ventilate indirectly', open_fully: 'Open fully',
+    },
+    stateNames: {
+      window: { closed: 'Closed', open: 'Open', warn: 'Open for long (orange level)', alert: 'Open too long (red level)', unknown: 'Unknown' },
+      light: { on: 'On', off: 'Off' },
+      cover: { closed: 'Closed', open: 'Open', warn: 'Open for long (orange level)', alert: 'Open too long (red level)', moving: 'Moving', unknown: 'Unknown' },
+      presence: { idle: 'No motion', active: 'Motion', unknown: 'Unknown' },
+      mode: { heating: 'Heating', ready: 'Ready', off: 'Off', offline: 'Offline / unknown' },
+      schedule: { on: 'Schedule on', off: 'Schedule off' },
+    },
+    labelOpts: { none: 'None', state: 'State', name: 'Name', text: 'Custom text' },
+    actions: { 'more-info': 'Open details', toggle: 'Toggle', none: 'No action' },
+  },
+};
+
+const EDITOR_STYLE = `
+  :host { display: block; }
+  .mapsec { margin: 16px 0; }
+  .mapsec h3 { margin: 0 0 4px; font-size: 16px; font-weight: 500; color: var(--primary-text-color); }
+  .hint { color: var(--secondary-text-color); font-size: 13px; margin: 4px 0 8px; }
+  .subh { font-size: 16px; font-weight: 500; color: var(--primary-text-color); margin: 20px 0 8px; }
+  .mapbox {
+    position: relative; width: min(100%, 320px); aspect-ratio: 1 / 1; margin: 8px auto;
+    background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 16px;
+    box-sizing: border-box;
+  }
+  .mapbox svg { position: absolute; inset: 6%; width: 88%; height: 88%; pointer-events: none; }
+  .mapbox .ct {
+    position: absolute; left: 50%; top: 40%; transform: translateX(-50%);
+    color: var(--secondary-text-color); font-size: 12px; pointer-events: none; text-align: center;
+  }
+  .sl {
+    position: absolute; transform: translateX(-50%); width: 13%; aspect-ratio: 1 / 1; padding: 0;
+    border-radius: 50%; border: 1px dashed var(--secondary-text-color);
+    background: var(--card-background-color, #fff); color: var(--primary-text-color);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    --mdc-icon-size: 20px;
+  }
+  .sl.empty { opacity: 0.55; }
+  .sl.sel { border: 2px solid var(--primary-color); opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 25%, transparent); }
+  .cdet { border: 1px solid var(--divider-color); border-radius: 12px; margin: 8px 0 16px; background: var(--card-background-color, transparent); }
+  .cdet > summary { cursor: pointer; padding: 12px 16px; font-weight: 500; color: var(--primary-text-color); list-style: none; display: flex; align-items: center; gap: 8px; }
+  .cdet > summary::-webkit-details-marker { display: none; }
+  .cdet > summary::before { content: '▸'; color: var(--secondary-text-color); transition: transform 0.15s; }
+  .cdet[open] > summary::before { transform: rotate(90deg); }
+  .cdet .cbody { padding: 0 16px 8px; }
+  .colors { margin: 8px 0 16px; }
+  .colors[hidden] { display: none; }
+  .colors h4 { margin: 12px 0 4px; font-size: 15px; font-weight: 500; color: var(--primary-text-color); }
+  .crow, .rrow { margin: 0 0 12px; }
+  .rrow { display: grid; grid-template-columns: minmax(90px, 30%) 1fr; gap: 12px; align-items: start; }
+  .clabel { font-size: 14px; color: var(--primary-text-color); margin-bottom: 4px; }
+  .cmain, .addrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .colors input[type=color] { width: 48px; height: 36px; padding: 0; border: none; border-radius: 6px; background: none; cursor: pointer; }
+  .colors input.hex, .colors input.num {
+    min-width: 0; width: 110px; flex: 1; padding: 8px 10px; border-radius: 6px; box-sizing: border-box;
+    border: 1px solid var(--divider-color); background: var(--secondary-background-color); color: var(--primary-text-color); font: inherit;
+  }
+  .colors input.num { width: 100%; flex: none; }
+  .colors input.bad { border-color: var(--error-color, #db4437); }
+  .cbtn {
+    padding: 8px 12px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--secondary-background-color);
+    color: var(--primary-text-color); font: inherit; cursor: pointer;
+  }
+  .cbtn:disabled { opacity: 0.45; cursor: default; }
+  .cbtn.wide { display: block; margin: 8px 0; }
+  .chint { font-size: 12px; color: var(--secondary-text-color); margin-top: 4px; }
+  .cerr { color: var(--error-color, #db4437); font-size: 13px; margin: 4px 0 8px; }
+  .slotname { font-weight: 500; margin: 8px 0 0; color: var(--primary-text-color); }
+`;
+
+class RoomTileCardEditor extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this._sel = 'top';
+
+    const style = document.createElement('style');
+    style.textContent = EDITOR_STYLE;
+
+    this._formTop = this._mkForm();
+    this._batBox = document.createElement('div');
+    this._formRest = this._mkForm();
+    this._formRest2 = this._mkForm();
+    this._formLook = this._mkForm();
+    this._formRest3 = this._mkForm();
+    this._formView = this._mkForm();
+    this._formCard = this._mkForm();
+    this._styleBox = mk('div', 'colors');
+    this._styleBox.hidden = true;
+    this._formVent = this._mkForm();
+    this._formBottom = this._mkForm();
+
+    this._mapSec = document.createElement('div');
+    this._mapSec.className = 'mapsec';
+    this._mapSec.innerHTML =
+      '<h3 id="mt"></h3><div class="hint" id="mh"></div><div class="mapbox" id="mb"></div>' +
+      '<div class="slotname" id="sn"></div><div class="hint" id="sh"></div><div id="sw"></div>';
+    this._mapSec.querySelector('#mb').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-slot]');
+      if (!b) return;
+      this._sel = b.dataset.slot;
+      this._apply();
+    });
+
+    this._slotForm = document.createElement('ha-form');
+    this._slotForm.computeLabel = (s) => {
+      const ed = this._ed();
+      return ed.slotLabels[s.name] || ed.labels[s.name] || s.name;
+    };
+    this._slotForm.addEventListener('value-changed', (e) => {
+      e.stopPropagation();
+      this._onSlot(e.detail.value || {});
+    });
+    this._mapSec.querySelector('#sw').appendChild(this._slotForm);
+    this._colorBox = mk('div', 'colors');
+    this._mapSec.querySelector('#sw').appendChild(this._colorBox);
+    this._doorBox = mk('div', 'colors');
+    this._doorBox.hidden = true;
+    this._batColorBox = mk('div', 'colors');
+    this._batColorBox.hidden = true;
+    this._ringBox = mk('div', 'colors');
+    this._ringBox.hidden = true;
+    this._riskBox = mk('div', 'colors');
+    this._riskBox.hidden = true;
+    this._numBox = mk('div', 'colors');
+    this._numBox.hidden = true;
+    this._ventBox = mk('div', 'colors');
+    this._ventBox.hidden = true;
+    this._accentBox = mk('div', 'colors');
+
+    // „Darstellung“ fasst Design, Akzentfarbe, Größen und Kartenstil in einem ausklappbaren Bereich zusammen
+    this._cardHead = mk('div', 'subh');
+    this._lookPanel = document.createElement('ha-expansion-panel');
+    this._lookPanel.outlined = true;
+    this._lookPanel.expanded = false;
+    this._lookPanel.addEventListener('expanded-changed', (e) => {
+      if (e.target === this._lookPanel) this._open = { ...(this._open || {}), look: !!e.detail?.expanded };
+    });
+    this._lookPanel.append(this._formLook, this._accentBox, this._formView, this._cardHead, this._formCard, this._styleBox);
+
+    // Farben stehen direkt bei dem, was sie färben: Tor und Ring unter Tor bzw. Thermostaten, Batteriefarben unter den Batterien, Akzentfarbe unter „Aussehen“
+    this.shadowRoot.append(style, this._formTop, this._doorBox, this._ringBox, this._batBox, this._batColorBox, this._formRest, this._numBox, this._formVent, this._ventBox, this._formRest2, this._riskBox, this._formRest3, this._mapSec, this._formBottom, this._lookPanel);
+  }
+
+  _mkForm() {
+    const form = document.createElement('ha-form');
+    form.computeLabel = (s) => this._ed().labels[s.name] || s.name;
+    form.computeHelper = (s) => this._ed().helpers[s.name];
+    form.addEventListener('value-changed', (e) => {
+      e.stopPropagation();
+      let cfg = {};
+      const value = e.detail.value || {};
+      Object.entries(value).forEach(([k, val]) => {
+        const empty =
+          val === '' || val === undefined || val === null || (Array.isArray(val) && !val.length);
+        if (!empty && !['thermostats', 'climate', 'climates'].includes(k)) cfg[k] = val;
+      });
+      // Nur Abweichungen speichern: Standardwerte bleiben aus der Konfiguration
+      Object.entries(FORM_DEFAULTS).forEach(([k, d]) => {
+        if (cfg[k] === d) delete cfg[k];
+      });
+      // Diese Werte pflegen eigene Eingabeblöcke, nicht die Formulare
+      ['battery_ranges', 'battery_color', 'accent', 'card_border_color', 'card_background', 'ring_colors', 'risk_colors', 'door_colors', 'temp_ranges', 'temp_color', 'humidity_ranges', 'humidity_color', 'vent_colors', 'vent_ranges', 'vent_color'].forEach((k) => {
+        if (this._config?.[k] !== undefined) cfg[k] = this._config[k];
+        else delete cfg[k];
+      });
+      // Alle Thermostate sind gleichwertig: das erste wird intern als "climate" geführt
+      const th = [].concat(value.thermostats || []).filter(Boolean);
+      if (th[0]) cfg.climate = th[0];
+      if (th.length > 1) cfg.climates = th.slice(1);
+      // Neuer Bereich gewählt: leere Felder automatisch befüllen
+      if (cfg.light_area && cfg.light_area !== this._config?.light_area) {
+        cfg = this._autoFill(cfg, this._config?.light_area);
+      }
+      this._config = cfg;
+      this._fire();
+      this._apply();
+    });
+    return form;
+  }
+
+  _fire() {
+    this.dispatchEvent(
+      new CustomEvent('config-changed', { detail: { config: toUser(this._config) }, bubbles: true, composed: true })
+    );
+  }
+
+  _ed() {
+    return ED[resolveLang(this._hass)];
+  }
+
+  setConfig(config) {
+    this._config = fromUser(config);
+    this._apply();
+  }
+
+  set hass(hass) {
+    const prev = this._hass;
+    this._hass = hass;
+    if (!prev) this._loadLabel();
+    // Zustände ändern sich ständig: dann bekommen die Formulare nur das neue hass. Neu aufgebaut wird bei Registries oder Sprache.
+    if (!prev || prev.entities !== hass.entities || prev.areas !== hass.areas || prev.devices !== hass.devices || resolveLang(prev) !== resolveLang(hass)) this._apply();
+    else [...this._forms(), this._slotForm, ...Object.values(this._batForms || {})].forEach((f) => (f.hass = hass));
+  }
+
+  _forms() {
+    return [this._formTop, this._formRest, this._formVent, this._formRest2, this._formRest3, this._formBottom, this._formLook, this._formView, this._formCard];
+  }
+
+  async _loadLabel() {
+    try {
+      const list = await this._hass.callWS({ type: 'config/label_registry/list' });
+      const lang = resolveLang(this._hass);
+      const find = (l) => list.find((x) => x.name.toLowerCase() === DEFAULT_LABELS[l].heat.toLowerCase());
+      const hit = find(lang) || find(otherLang(lang));
+      this._defaultLabelId = hit ? hit.label_id : null;
+    } catch (e) {
+      this._defaultLabelId = DEFAULT_LABELS[resolveLang(this._hass)].heat.toLowerCase();
+    }
+    this._labelReady = true;
+    this._schemaKey = null;
+    this._apply();
+  }
+
+  // Befüllt nur leere Felder anhand des gewählten Bereichs (bereits gesetzte Werte bleiben)
+  _autoFill(cfg, prevArea) {
+    return autoFillFromArea(this._hass, cfg, cfg.heat_label || this._defaultLabelId, prevArea);
+  }
+
+
+  // Das Slot-Formular enthält Slot-Eigenschaften und die Icon-Felder der festen Funktionen.
+  // Die Icon-Felder gehören zur Karten-Konfiguration (icon_window usw.), alles andere zum Slot.
+  _onSlot(val) {
+    const slot = {};
+    const cfg = { ...this._config };
+    // Farben je Zustand und Farbbereiche gelten nur für die gewählte Funktion und Entität
+    const prev = effectiveSlots(cfg)[this._sel] || {};
+    const sameEntity = prev.entity === val.entity && (prev.type || 'none') === (val.type || 'none');
+    Object.entries(val).forEach(([k, x]) => {
+      const empty = x === '' || x === undefined || x === null || (Array.isArray(x) && !x.length);
+      if (DEFAULT_ICONS[k] !== undefined) {
+        if (empty) delete cfg[k];
+        else cfg[k] = x;
+        return;
+      }
+      if (!empty) slot[k] = x;
+    });
+    if (!slot.type) slot.type = 'none';
+    // Standardwerte nicht speichern; Beschriftung und Aktionen gibt es nur bei eigenen Entitäten
+    Object.entries(SLOT_FORM_DEFAULTS).forEach(([k, d]) => {
+      if (slot.type !== 'custom' || slot[k] === d) delete slot[k];
+    });
+    if (slot.type !== 'custom') delete slot.label_text;
+    if (!sameEntity) ['state_colors', 'ranges'].forEach((k) => delete slot[k]);
+    const slots = JSON.parse(JSON.stringify(effectiveSlots(cfg)));
+    slots[this._sel] = slot;
+    this._config = { ...cfg, slots };
+    this._fire();
+    this._apply();
+  }
+
+  // Zustände einer Entität: feste Liste der Domain, Attribut options / hvac_modes, vorhandene Farben, aktueller Zustand.
+  // Bei Textsensoren ohne Liste kommen die Zustände der letzten 7 Tage aus dem Verlauf dazu.
+  _statesFor(id, own = this._config?.slots?.[this._sel]?.state_colors) {
+    const e = id && this._hass?.states?.[id];
+    if (!e) return [];
+    const dom = id.split('.')[0];
+    const a = e.attributes || {};
+    const list = [
+      ...(a.options || a.hvac_modes || a.operation_list || a.preset_modes || DOMAIN_STATES[dom] || []),
+      ...Object.keys(own || {}),
+      ...(this._hist?.[id] || []),
+      e.state,
+      'unavailable',
+      'unknown',
+    ];
+    const noList = !(a.options || a.hvac_modes || a.operation_list || DOMAIN_STATES[dom]);
+    if (noList && ['sensor', 'input_text', 'text'].includes(dom) && !this._numeric(e) && !this._histLoading?.[id]) this._loadHistory(id);
+    return [...new Set(list.map(String))];
+  }
+
+  // Zahlen (mit Einheit oder state_class) bekommen Schwellwerte, alles andere Farben je Zustand
+  _numeric(e) {
+    return !!e && (isNum(e.state) || !!e.attributes?.unit_of_measurement || !!e.attributes?.state_class);
+  }
+
+  async _loadHistory(id) {
+    this._histLoading = { ...(this._histLoading || {}), [id]: true };
+    try {
+      const end = new Date();
+      const res = await this._hass.callWS({
+        type: 'history/history_during_period',
+        start_time: new Date(end.getTime() - 7 * 86400000).toISOString(),
+        end_time: end.toISOString(),
+        entity_ids: [id],
+        include_start_time_state: true,
+        significant_changes_only: false,
+        minimal_response: true,
+        no_attributes: true,
+      });
+      const states = (res?.[id] || []).map((x) => x.s ?? x.state).filter((x) => x !== undefined && x !== null && x !== '');
+      this._hist = { ...(this._hist || {}), [id]: [...new Set(states.map(String))] };
+      this._slotKey = null;
+      this._apply();
+    } catch (err) {
+      /* ohne Verlauf bleiben nur die bekannten Zustände */
+    }
+  }
+
+  // "Standardfarbe" wird nur gebraucht, solange ein Zustand ohne eigene Farbe auftreten kann.
+  // Bei geschlossener Zustandsmenge (Liste der Domain bzw. options) und Farben für alle echten Zustände entfällt sie.
+  _stdColorHidden(slot) {
+    const e = this._hass?.states?.[slot.entity];
+    if (!e || this._numeric(e)) return false;
+    const a = e.attributes || {};
+    if (!(a.options || a.hvac_modes || a.operation_list || DOMAIN_STATES[slot.entity.split('.')[0]])) return false;
+    const real = this._statesFor(slot.entity).filter((x) => !['unavailable', 'unknown'].includes(x));
+    return real.length > 0 && real.every((x) => rawStateColor(slot.state_colors, x));
+  }
+
+  _accentRgb() {
+    return toRgb(this._config?.accent) || toRgb(DEFAULT_ACCENT);
+  }
+
+  // Standardfarbe eines Zustands als [r, g, b]
+  _stateDefault(slot, key) {
+    if (STATE_DEFS[slot.type]) {
+      const hex = STATE_DEFAULTS[slot.type][key];
+      return hex ? toRgb(hex) : this._accentRgb();
+    }
+    return INACTIVE_STATES.includes(key) ? toRgb(HEX.muted) : toRgb(slot.color) || this._accentRgb();
+  }
+
+  // Anzeigename eines Zustands im Editor
+  _stateLabel(slot, key) {
+    const own = this._ed().stateNames[slot.type]?.[key];
+    if (own) return own;
+    const ent = this._hass?.states?.[slot.entity];
+    let txt = key;
+    try {
+      if (ent && this._hass.formatEntityState && !['unavailable', 'unknown'].includes(key)) txt = this._hass.formatEntityState(ent, key);
+    } catch (err) {
+      /* Rohwert bleibt */
+    }
+    return txt && txt !== key ? `${txt} (${key})` : key;
+  }
+
+  // Bausteine der Farbbereiche: Wert setzen/entfernen, Zustandsfarbe in einer Zuordnung, mehrere Werte entfernen, Farbbereiche speichern.
+  // mut ist _mutCfg (Karte) oder _mutSlot (Symbol); on/off gelten auch als true/false (YAML).
+  _put(key, mut = this._mutCfg) {
+    return (hex) =>
+      mut.call(this, (o) => {
+        if (hex) o[key] = hex;
+        else delete o[key];
+      });
+  }
+
+  _putMap(key, state, mut = this._mutCfg) {
+    return (hex) =>
+      mut.call(this, (o) => {
+        const m = { ...(o[key] || {}) };
+        [state, state === 'on' ? 'true' : state === 'off' ? 'false' : null].forEach((k) => k && delete m[k]);
+        if (hex) m[state] = hex;
+        if (Object.keys(m).length) o[key] = m;
+        else delete o[key];
+      });
+  }
+
+  _clear(keys, mut = this._mutCfg) {
+    return () => mut.call(this, (o) => keys.forEach((k) => delete o[k]));
+  }
+
+  // Sortiert, ohne Zeilen ohne Zahl; leer = Eintrag entfällt (keepEmpty: leere Liste bleibt, isDefault: Standard wird nicht gespeichert)
+  _rows(key, dir, { mut = this._mutCfg, keepEmpty = false, isDefault } = {}) {
+    return (list) =>
+      mut.call(this, (o) => {
+        const valid = list.filter((r) => isNum(r.lim));
+        const out = valid.map((r) => ({ [dir]: Number(r.lim), ...(r.color ? { color: r.color } : {}) })).sort((a, b) => a[dir] - b[dir]);
+        if ((isDefault && isDefault(valid)) || (!out.length && !keepEmpty)) delete o[key];
+        else o[key] = out;
+      });
+  }
+
+  _button(parent, label, fn) {
+    const b = mk('button', 'cbtn wide', label);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    parent.append(b);
+    return b;
+  }
+
+  // Bereich nur neu aufbauen, wenn sich Sichtbarkeit, Eingaben oder Sprache ändern
+  _section(box, cache, show, deps, build) {
+    box.hidden = !show;
+    const key = JSON.stringify([show, ...deps, resolveLang(this._hass)]);
+    if (key === this[cache]) return;
+    this[cache] = key;
+    box.replaceChildren();
+    if (show) build(this._ed());
+  }
+
+  // Farbe je Zustand in einer Zuordnung (Tor, Ring, Fenster-Warnung)
+  _stateMap(box, cache, o) {
+    const c = this._config;
+    this._section(box, cache, o.show, [c[o.key] || null, ...(o.deps || [])], (ed) => {
+      const map = c[o.key];
+      const changed = !!(map && Object.keys(map).length);
+      const body = this._detail(box, o.id, o.title(ed), changed);
+      body.append(mk('div', 'hint', o.info(ed)));
+      Object.entries(o.defs).forEach(([k, def]) => body.append(this._colorRow(o.label(ed, k), rawStateColor(map, k), toRgb(def), this._putMap(o.key, k))));
+      if (changed) this._button(body, o.reset(ed), this._clear([o.key]));
+    });
+  }
+
+  // Ausklappbarer Block für Farben; der Zustand (offen/zu) bleibt beim Neuaufbau erhalten
+  _detail(box, id, title, changed = false) {
+    const det = mk('details', 'cdet');
+    det.open = !!this._open?.[id];
+    det.addEventListener('toggle', () => {
+      this._open = { ...(this._open || {}), [id]: det.open };
+    });
+    det.append(mk('summary', '', changed ? `${title} ${this._ed().changed}` : title));
+    const body = mk('div', 'cbody');
+    det.append(body);
+    box.append(det);
+    return body;
+  }
+
+  // Farbzeile: Farbfeld, Hex-Eingabe und Knopf "Standard". Gespeichert wird Hex (#rrggbb); leer = Standardfarbe (onChange(null)).
+  _colorRow(label, value, def, onChange) {
+    const ed = this._ed();
+    const cur = toRgb(value);
+    const shown = cur || def || [128, 128, 128];
+    const row = mk('div', 'crow');
+    if (label) row.append(mk('div', 'clabel', label));
+    const main = mk('div', 'cmain');
+    const pick = mk('input');
+    pick.type = 'color';
+    pick.value = rgbToHex(shown);
+    const txt = mk('input', 'hex');
+    txt.type = 'text';
+    txt.value = cur ? rgbToHex(cur) : '';
+    txt.placeholder = rgbToHex(def || shown);
+    const btn = mk('button', 'cbtn', ed.colorDefault);
+    btn.type = 'button';
+    btn.disabled = !cur;
+    const hint = mk('div', 'chint', `${cur ? ed.colorValue : ed.colorDefaultHint}: ${rgbToHex(shown).toUpperCase()}`);
+    const commit = (rgb) => onChange(rgb && def && sameRgb(rgb, def) ? null : rgb ? rgbToHex(rgb) : null);
+    pick.addEventListener('change', () => commit(toRgb(pick.value)));
+    txt.addEventListener('change', () => {
+      const t = txt.value.trim();
+      if (!t) return commit(null);
+      const rgb = toRgb(t);
+      if (!rgb) {
+        txt.classList.add('bad');
+        hint.textContent = ed.colorInvalid;
+        return;
+      }
+      commit(rgb);
+    });
+    btn.addEventListener('click', () => onChange(null));
+    main.append(pick, txt, btn);
+    row.append(main, hint);
+    return row;
+  }
+
+  _mutSlot(fn) {
+    const slots = JSON.parse(JSON.stringify(effectiveSlots(this._config)));
+    const cur = slots[this._sel] || { type: 'none' };
+    fn(cur);
+    slots[this._sel] = cur;
+    this._config = { ...this._config, slots };
+    this._fire();
+    this._apply();
+  }
+
+  _mutCfg(fn) {
+    const cfg = { ...this._config };
+    fn(cfg);
+    this._config = cfg;
+    this._fire();
+    this._apply();
+  }
+
+  // Farbbereiche: Grundbereich + Zeilen "Ab Wert" / "Unter Wert" mit Farbe, "×", Hinzufügen und Zurücksetzen.
+  // o: { dir 'above'|'below', rows [{ lim, color }], baseValue, baseDef, baseLabel, onBase(hex|null), onRows(list), newColor, canReset, onReset, resetLabel }
+  _rangesUI(box, o) {
+    const ed = this._ed();
+    const base = mk('div', 'rrow');
+    const bl = mk('div', 'rlabel');
+    bl.append(mk('div', 'clabel', ed.rangeBase));
+    const all = mk('input', 'num');
+    all.value = ed.rangeAll;
+    all.disabled = true;
+    bl.append(all);
+    base.append(bl, this._colorRow(o.baseLabel, o.baseValue, o.baseDef, o.onBase));
+    box.append(base);
+    o.rows.forEach((r, i) => {
+      const line = mk('div', 'rrow');
+      const left = mk('div', 'rlabel');
+      left.append(mk('div', 'clabel', o.dir === 'below' ? ed.rangeBelow : ed.rangeFrom));
+      const num = mk('input', 'num');
+      num.type = 'number';
+      num.step = 'any';
+      num.value = String(r.lim);
+      num.addEventListener('change', () => {
+        if (isNum(num.value)) o.onRows(o.rows.map((x, j) => (j === i ? { ...x, lim: Number(num.value) } : x)));
+      });
+      left.append(num);
+      const cr = this._colorRow(ed.rangeColor, r.color, o.baseDef, (hex) => o.onRows(o.rows.map((x, j) => (j === i ? { ...x, color: hex || undefined } : x))));
+      const del = mk('button', 'cbtn x', '×');
+      del.type = 'button';
+      del.title = ed.rangeRemove;
+      del.addEventListener('click', () => o.onRows(o.rows.filter((_, j) => j !== i)));
+      cr.querySelector('.cmain').append(del);
+      line.append(left, cr);
+      box.append(line);
+    });
+    const dup = o.rows.map((r) => r.lim).filter((a, i, arr) => arr.indexOf(a) !== i);
+    if (dup.length) box.append(mk('div', 'cerr', ed.rangeDup.replace('{n}', [...new Set(dup)].join(', '))));
+    const add = mk('button', 'cbtn wide', ed.rangeAdd);
+    add.type = 'button';
+    add.addEventListener('click', () => {
+      const lims = o.rows.map((r) => r.lim);
+      const next = lims.length ? Math.max(...lims) + (o.step ?? 10) : o.start ?? (o.dir === 'below' ? 20 : 0);
+      o.onRows([...o.rows, { lim: next, color: o.newColor }]);
+    });
+    box.append(add);
+    if (o.canReset) {
+      const reset = mk('button', 'cbtn wide', o.resetLabel);
+      reset.type = 'button';
+      reset.addEventListener('click', o.onReset);
+      box.append(reset);
+    }
+  }
+
+  // Farben des gewählten Slots: je Zustand (feste Funktionen, Entitäten mit Zuständen) oder als Bereiche (Zahlenwerte)
+  _renderColors(slot) {
+    const ed = this._ed();
+    const box = this._colorBox;
+    const ent = this._hass.states[slot.entity];
+    const custom = slot.type === 'custom' && !!ent;
+    const numeric = custom && this._numeric(ent);
+    const incomplete = this._slotMissing(slot).length > 0;
+    const mode = incomplete ? null : STATE_DEFS[slot.type] ? 'states' : numeric ? 'ranges' : custom ? 'states' : null;
+    const states = incomplete ? [] : STATE_DEFS[slot.type] || (custom && !numeric ? this._statesFor(slot.entity) : []);
+    const hidden = custom && !numeric && this._stdColorHidden(slot);
+    const key = JSON.stringify([this._sel, mode, slot.type, slot.entity, slot.state_colors || null, slot.ranges || null, slot.color || null, states, hidden, resolveLang(this._hass), this._config.accent || null]);
+    if (key === this._colorKey) return;
+    this._colorKey = key;
+    box.replaceChildren();
+    if (!mode) return;
+
+    const std = this._accentRgb();
+    const mut = this._mutSlot;
+    const resetAll = this._clear(['state_colors', 'ranges', 'color'], mut);
+    const changed = !!(slot.state_colors || slot.ranges || slot.color);
+    const body = this._detail(box, `slot:${this._sel}`, mode === 'ranges' ? ed.rangesTitle : ed.slotLabels.stateColors, changed);
+    body.append(mk('div', 'hint', mode === 'ranges' ? ed.rangesInfo : custom ? ed.statesInfoCustom : ed.statesInfo));
+
+    if (mode === 'states') {
+      states.forEach((st) => body.append(this._colorRow(this._stateLabel(slot, st), rawStateColor(slot.state_colors, st), this._stateDefault(slot, st), this._putMap('state_colors', st, mut))));
+      if (custom && !hidden) body.append(this._colorRow(ed.slotLabels.color, slot.color, std, this._put('color', mut)));
+      if (custom) {
+        const add = mk('div', 'addrow');
+        const inp = mk('input', 'hex');
+        inp.type = 'text';
+        inp.placeholder = ed.slotLabels.state_extra;
+        const btn = mk('button', 'cbtn', ed.stateAdd);
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          const name = inp.value.trim();
+          if (!name) return;
+          this._mutSlot((cur) => {
+            cur.state_colors = { ...(cur.state_colors || {}), [name]: rgbToHex(this._accentRgb()) };
+          });
+        });
+        add.append(inp, btn);
+        body.append(add, mk('div', 'chint', ed.slotLabels.stateExtraHelp));
+      }
+      if (changed) this._button(body, ed.statesReset, resetAll);
+    } else {
+      this._rangesUI(body, {
+        dir: 'above', rows: slotRanges(slot).map((r) => ({ lim: r.above, color: r.color })), baseLabel: ed.slotLabels.color, baseValue: slot.color, baseDef: std, newColor: HEX.warn,
+        onBase: this._put('color', mut), onRows: this._rows('ranges', 'above', { mut }), canReset: changed, onReset: resetAll, resetLabel: ed.rangeReset,
+      });
+    }
+  }
+
+  // Farben des Garagentors je Zustand
+  _renderDoorColors() {
+    const c = this._config;
+    this._stateMap(this._doorBox, '_doorKey', {
+      id: 'door', key: 'door_colors', show: c.mode === 'garage' && !!c.door, defs: DOOR_DEFAULTS,
+      title: (ed) => ed.titles.doorColors, info: (ed) => ed.statesInfo, label: (ed, k) => ed.labels[`color_door_${k}`], reset: (ed) => ed.doorReset,
+    });
+  }
+
+  // Batteriefarben: Bereiche "unter Wert". Ohne eigene Einstellung gelten die Standardwerte (15 % rot, 30 % orange, sonst grün).
+  _renderBatteryColors() {
+    const c = this._config;
+    // Nur sinnvoll, wenn mindestens ein Thermostat einen Batteriesensor hat (automatisch gefunden oder gewählt)
+    const show = c.mode !== 'garage' && this._thermostats().some((id) => c.batteries?.[id] || findBattery(this._hass, id));
+    this._section(this._batColorBox, '_batColorKey', show, [c.battery_ranges || null, c.battery_color || null], (ed) => {
+      const rows = Array.isArray(c.battery_ranges)
+        ? c.battery_ranges.filter((r) => r && isNum(r.below)).map((r) => ({ lim: Number(r.below), color: r.color }))
+        : BATTERY_DEFAULTS.map((r) => ({ lim: r.below, color: r.color }));
+      const isDefault = (list) =>
+        list.length === BATTERY_DEFAULTS.length &&
+        [...list].sort((a, b) => a.lim - b.lim).every((r, i) => r.lim === BATTERY_DEFAULTS[i].below && sameRgb(toRgb(r.color), toRgb(BATTERY_DEFAULTS[i].color)));
+      const body = this._detail(this._batColorBox, 'bat', ed.batColorsTitle, !!(c.battery_ranges || c.battery_color));
+      body.append(mk('div', 'hint', ed.batColorsInfo));
+      this._rangesUI(body, {
+        dir: 'below', rows, baseLabel: ed.batBase, baseValue: c.battery_color, baseDef: toRgb(HEX.ok), newColor: HEX.warn,
+        onBase: this._put('battery_color'), onRows: this._rows('battery_ranges', 'below', { keepEmpty: true, isDefault }),
+        canReset: !!(c.battery_ranges || c.battery_color), onReset: this._clear(['battery_ranges', 'battery_color']), resetLabel: ed.batReset,
+      });
+    });
+  }
+
+  // Farben der Außentemperatur-Warnung am Fenster-Symbol
+  _renderRiskColors() {
+    const c = this._config;
+    this._stateMap(this._riskBox, '_riskKey', {
+      id: 'risk', key: 'risk_colors', show: c.mode !== 'garage' && !!c.outdoor_temperature && [].concat(c.window || []).length > 0, defs: RISK_COLORS,
+      title: (ed) => ed.riskColorsTitle, info: (ed) => ed.riskInfo, label: (ed, k) => ed.riskLabels[k], reset: (ed) => ed.riskReset,
+    });
+  }
+
+  // Farbbereiche für Raumtemperatur und Luftfeuchte in einem Block: „ab Wert“, Grundfarbe darunter
+  _renderNumColors() {
+    const c = this._config;
+    const shows = { temp: !!c.temperature || (c.mode !== 'garage' && this._thermostats().length > 0), hum: !!c.humidity };
+    const kinds = Object.keys(shows).filter((k) => shows[k]);
+    const used = (k) => !!(c[NUM_COLOR_SPECS[k].rangesKey] || c[NUM_COLOR_SPECS[k].colorKey]);
+    this._section(this._numBox, '_numKey', kinds.length > 0, [kinds, kinds.map((k) => [c[NUM_COLOR_SPECS[k].rangesKey] || null, c[NUM_COLOR_SPECS[k].colorKey] || null])], (ed) => {
+      const body = this._detail(this._numBox, 'num', ed.numColorsTitle, kinds.some(used));
+      body.append(mk('div', 'hint', ed.numInfo));
+      kinds.forEach((kind) => {
+        const sp = NUM_COLOR_SPECS[kind];
+        const changed = used(kind);
+        if (kinds.length > 1) body.append(mk('h4', '', ed[`${kind}ColorsTitle`]));
+        this._rangesUI(body, {
+          dir: 'above', rows: slotRanges({ ranges: c[sp.rangesKey] }).map((r) => ({ lim: r.above, color: r.color })),
+          baseLabel: ed.numBase, baseValue: c[sp.colorKey], baseDef: toRgb('#94a3b8'), newColor: HEX.warn, start: sp.start, step: sp.step,
+          onBase: this._put(sp.colorKey), onRows: this._rows(sp.rangesKey, 'above'),
+          canReset: changed, onReset: this._clear([sp.rangesKey, sp.colorKey]), resetLabel: ed[`${kind}Reset`],
+        });
+        if (!changed) {
+          this._button(body, ed[`${kind}Preset`], () =>
+            this._mutCfg((cfg) => {
+              cfg[sp.colorKey] = sp.preset.base;
+              cfg[sp.rangesKey] = sp.preset.ranges.map((r) => ({ ...r }));
+            })
+          );
+        }
+      });
+    });
+  }
+
+  // Ringfarben im Thermostat-Modus: Heizt, Bereit, Aus, Offline/unbekannt (gestrichelt) und der Marker der gemessenen Temperatur
+  _renderRingColors() {
+    const c = this._config;
+    this._stateMap(this._ringBox, '_ringKey', {
+      id: 'ring', key: 'ring_colors', show: c.mode !== 'garage' && this._thermostats().length > 0, deps: [c.accent || null],
+      defs: { heating: HEX.heat, ready: rgbToHex(this._accentRgb()), off: '#1e293b', offline: HEX.alert, marker: '#f8fafc' },
+      title: (ed) => ed.ringColorsTitle, info: (ed) => ed.ringInfo, label: (ed, k) => ed.ringLabels[k], reset: (ed) => ed.ringReset,
+    });
+  }
+
+  // Farben der Lüftungsempfehlung: je Empfehlung (Standard wie in der FreshAirIQ-Raumkarte) oder als Bereiche bei Zahlenwerten
+  _renderVentColors() {
+    const c = this._config;
+    const ent = c.vent ? this._hass.states[c.vent] : null;
+    const numeric = !!ent && this._numeric(ent);
+    const extras = ent && !numeric ? this._statesFor(c.vent, c.vent_colors).filter((x) => !['unavailable', 'unknown'].includes(x) && !VENT_ACTIONS.includes(ventKey(x))) : [];
+    this._section(this._ventBox, '_ventKey', !!ent, [c.vent || null, numeric, extras, c.vent_colors || null, c.vent_ranges || null, c.vent_color || null], (ed) => {
+      const neutral = toRgb('#94a3b8');
+      const changed = !!(c.vent_colors || c.vent_ranges || c.vent_color);
+      const reset = this._clear(['vent_colors', 'vent_ranges', 'vent_color']);
+      const body = this._detail(this._ventBox, 'vent', ed.ventColorsTitle, changed);
+      body.append(mk('div', 'hint', ed.ventInfo));
+      if (numeric) {
+        this._rangesUI(body, {
+          dir: 'above', rows: slotRanges({ ranges: c.vent_ranges }).map((r) => ({ lim: r.above, color: r.color })),
+          baseLabel: ed.ventBase, baseValue: c.vent_color, baseDef: neutral, newColor: HEX.warn,
+          onBase: this._put('vent_color'), onRows: this._rows('vent_ranges', 'above'), canReset: changed, onReset: reset, resetLabel: ed.ventReset,
+        });
+        return;
+      }
+      const row = (k, label, def) => body.append(this._colorRow(label, rawStateColor(c.vent_colors, k), def, this._putMap('vent_colors', k)));
+      VENT_ACTIONS.forEach((k) => row(k, ed.ventActions[k], toRgb(VENT_DEFAULTS[k])));
+      extras.forEach((k) => row(k, k, toRgb(c.vent_color) || neutral));
+      if (changed) this._button(body, ed.ventReset, reset);
+    });
+  }
+
+  // Akzentfarbe (Standard: Türkis; im Theme-Design die Primärfarbe des Themes)
+  _renderAccent() {
+    const c = this._config;
+    const theme = c.design === 'theme';
+    this._section(this._accentBox, '_accentKey', !(theme && !c.accent), [c.accent || null, theme], (ed) => {
+      const body = this._detail(this._accentBox, 'accent', ed.labels.accent, !!c.accent);
+      body.append(this._colorRow(ed.labels.accent, c.accent, toRgb(DEFAULT_ACCENT), this._put('accent')), mk('div', 'chint', ed.helpers.accent));
+    });
+  }
+
+  // Rahmen- und Hintergrundfarbe der Karte, dazu „Kartenstil zurücksetzen“
+  _renderStyleColors() {
+    const c = this._config;
+    const dark = c.design !== 'theme';
+    const keys = ['card_radius', 'card_border_width', 'card_opacity', 'card_blur', 'card_border_color', 'card_background'];
+    const set = keys.some((k) => c[k] !== undefined) || c.card_shadow === false;
+    this._section(this._styleBox, '_styleKey', true, [dark, c.card_border_color || null, c.card_background || null, set, c.accent || null], (ed) => {
+      const body = this._detail(this._styleBox, 'cardstyle', ed.styleColorsTitle, !!(c.card_border_color || c.card_background));
+      body.append(mk('div', 'hint', ed.styleInfo));
+      body.append(this._colorRow(ed.labels.card_border_color, c.card_border_color, this._accentRgb(), this._put('card_border_color')));
+      if (dark || c.card_background) body.append(this._colorRow(ed.labels.card_background, c.card_background, toRgb('#0f172a'), this._put('card_background')));
+      if (set) this._button(body, ed.styleReset, this._clear([...keys, 'card_shadow']));
+    });
+  }
+
+  _inArea(areaId) {
+    return entitiesInArea(this._hass, areaId);
+  }
+
+
+  _schemas() {
+    const cfg = this._config || {};
+    const hass = this._hass;
+    const ed = this._ed();
+    const areaId = cfg.light_area;
+    const inArea = cfg.area_filter !== false && areaId ? this._inArea(areaId) : null;
+    const labelId = cfg.heat_label || (this._labelReady ? this._defaultLabelId : null);
+    const areaIcon = areaId ? hass.areas?.[areaId]?.icon : undefined;
+    const garage = cfg.mode === 'garage';
+
+    // deviceClass: einzelne Klasse oder Liste von Klassen
+    const ent = (domain, deviceClass, opt = {}) => {
+      const { area = true, device = null, label = false, multiple = false } = opt;
+      const doms = Array.isArray(domain) ? domain : [domain];
+      const classes = deviceClass ? [].concat(deviceClass) : null;
+      const sel = { domain };
+      if (multiple) sel.multiple = true;
+      if (deviceClass) sel.device_class = deviceClass;
+
+      const useArea = area && inArea && !device;
+      const useLabel = label && labelId;
+      if (useArea || device || useLabel) {
+        const list = Object.keys(hass.entities || {}).filter((id) => {
+          if (!doms.includes(id.split('.')[0])) return false;
+          if (classes && !classes.includes(hass.states[id]?.attributes?.device_class)) return false;
+          const e = hass.entities[id];
+          if (device && e.device_id !== device) return false;
+          if (useArea && !inArea.has(id)) return false;
+          if (useLabel && !(e.labels || []).includes(labelId)) return false;
+          return true;
+        });
+        sel.include_entities = list.length ? list : ['none.none'];
+      }
+      return { entity: sel };
+    };
+
+    const iconField = (key) => ({ name: key, selector: { icon: { placeholder: DEFAULT_ICONS[key] } } });
+    const twoCols = (schema) => ({ type: 'grid', name: '', flatten: true, column_min_width: '200px', schema });
+
+    const top = [
+      {
+        name: 'mode',
+        selector: {
+          select: {
+            mode: 'dropdown',
+            options: ['thermostat', 'garage'].map((m) => ({ value: m, label: ed.titles.modes[m] })),
+          },
+        },
+      },
+      { name: 'light_area', selector: { area: {} } },
+      {
+        type: 'expandable', name: '', flatten: true, title: ed.titles.room,
+        schema: [
+          ...(areaId ? [{ name: 'area_filter', selector: { boolean: {} } }] : []),
+          twoCols([
+            { name: 'show_room_name', selector: { boolean: {} } },
+            { name: 'show_room_icon', selector: { boolean: {} } },
+          ]),
+          ...(cfg.show_room_name !== false ? [{ name: 'room_name', selector: { text: {} } }] : []),
+          ...(cfg.show_room_icon !== false ? [{ name: 'room_icon', selector: { icon: areaIcon ? { placeholder: areaIcon } : {} } }] : []),
+        ],
+      },
+      ...(garage
+        ? [
+            { name: 'door', required: true, selector: ent('cover') },
+            {
+              type: 'expandable', name: '', flatten: true, title: ed.titles.door, expanded: true,
+              schema: [
+                twoCols([
+                  { name: 'warn_after', selector: { number: { min: 0, max: 600, step: 1, mode: 'box' } } },
+                  { name: 'alert_after', selector: { number: { min: 0, max: 1440, step: 1, mode: 'box' } } },
+                ]),
+                { name: 'confirm_open', selector: { boolean: {} } },
+                twoCols([iconField('icon_door'), iconField('icon_door_open')]),
+              ],
+            },
+          ]
+        : [{ name: 'thermostats', required: true, selector: ent('climate', null, { multiple: true }) }]),
+    ];
+
+    const rest = [
+      twoCols([
+        { name: 'temperature', selector: ent('sensor', 'temperature') },
+        { name: 'humidity', selector: ent('sensor', 'humidity') },
+      ]),
+      // Icons nur, wenn die jeweilige Anzeige existiert (Temperatur: auch vom Thermostat, Luftfeuchtigkeit: nur mit Sensor)
+      ...(cfg.temperature || cfg.humidity || !garage
+        ? [twoCols([...(cfg.temperature || !garage ? [iconField('icon_temp')] : []), ...(cfg.humidity ? [iconField('icon_humidity')] : [])])]
+        : []),
+    ];
+
+    const vent = [{ name: 'vent', selector: ent('sensor') }, ...(cfg.vent ? [iconField('icon_vent')] : [])];
+
+    const rest2 = [
+      {
+        type: 'expandable', name: '', flatten: true, title: ed.titles.windows, expanded: true,
+        schema: [
+          { name: 'window', selector: ent('binary_sensor', OPENING_CLASSES, { multiple: true }) },
+          // „Offen seit“-Warnstufen und Außentemperatur nur, wenn Fenster gewählt sind
+          ...([].concat(cfg.window || []).length
+            ? [twoCols([
+                { name: 'window_warn_after', selector: { number: { min: 0, max: 1440, step: 1, mode: 'box' } } },
+                { name: 'window_alert_after', selector: { number: { min: 0, max: 1440, step: 1, mode: 'box' } } },
+              ])]
+            : []),
+          ...([].concat(cfg.window || []).length && !garage && cfg.vent ? [{ name: 'vent_aware', selector: { boolean: {} } }] : []),
+          ...([].concat(cfg.window || []).length && !garage ? [{ name: 'outdoor_temperature', selector: ent('sensor', 'temperature', { area: false }) }] : []),
+          ...([].concat(cfg.window || []).length && !garage && cfg.outdoor_temperature
+            ? [
+                twoCols([
+                  { name: 'cold_diff', selector: { number: { min: 0, max: 40, step: 0.5, mode: 'box', unit_of_measurement: 'K' } } },
+                  { name: 'heat_diff', selector: { number: { min: 0, max: 40, step: 0.5, mode: 'box', unit_of_measurement: 'K' } } },
+                ]),
+                { name: 'min_room_temp', selector: { number: { min: 0, max: 25, step: 0.5, mode: 'box', unit_of_measurement: '°C' } } },
+                twoCols([iconField('icon_risk_cold'), iconField('icon_risk_heat')]),
+                iconField('icon_risk_low'),
+              ]
+            : []),
+        ],
+      },
+    ];
+
+    const rest3 = [
+      {
+        type: 'expandable', name: '', flatten: true, title: ed.titles.sensors, expanded: true,
+        schema: [
+          { name: 'cover', selector: ent('cover', null, { multiple: true }) },
+          ...([].concat(cfg.cover || []).length
+            ? [twoCols([
+                { name: 'cover_warn_after', selector: { number: { min: 0, max: 1440, step: 1, mode: 'box' } } },
+                { name: 'cover_alert_after', selector: { number: { min: 0, max: 1440, step: 1, mode: 'box' } } },
+              ])]
+            : []),
+          { name: 'motion', selector: ent('binary_sensor', MOTION_CLASSES, { multiple: true }) },
+        ],
+      },
+      // Heizplan und Sollwerte nur mit gewähltem Thermostat
+      ...(garage || !this._thermostats().length
+        ? []
+        : [
+            {
+              type: 'expandable', name: '', flatten: true, title: ed.titles.heating, expanded: true,
+              schema: [
+                twoCols([
+                  { name: 'schedule', selector: ent('schedule', null, { area: false, label: true }) },
+                  { name: 'schedule_enabled', selector: ent('automation', null, { label: true }) },
+                ]),
+                twoCols([
+                  { name: 'comfort', selector: ent('input_number', null, { label: true }) },
+                  { name: 'eco', selector: ent('input_number', null, { label: true }) },
+                ]),
+                ...(cfg.comfort || cfg.eco
+                  ? [twoCols([...(cfg.comfort ? [iconField('icon_comfort')] : []), ...(cfg.eco ? [iconField('icon_eco')] : [])])]
+                  : []),
+              ],
+            },
+          ]),
+    ];
+
+    // Labels nur, wenn sie gebraucht werden: Licht-Labels mit Bereich, Heizungs-Label mit Thermostat
+    const labelFields = [
+      ...(cfg.light_area ? [{ name: 'light_labels', selector: { label: { multiple: true } } }] : []),
+      ...(garage || !this._thermostats().length ? [] : [{ name: 'heat_label', selector: { label: {} } }]),
+    ];
+    const bottom = labelFields.length ? [{ type: 'expandable', name: '', flatten: true, title: ed.titles.labels, schema: labelFields }] : [];
+    const look = [
+      {
+        name: 'design',
+        selector: {
+          select: {
+            mode: 'dropdown',
+            options: [
+              { value: 'dark', label: ed.dark },
+              { value: 'theme', label: ed.theme },
+            ],
+          },
+        },
+      },
+    ];
+    const view = [
+      { name: 'icon_size', selector: { number: { min: 20, max: 52, step: 1, mode: 'slider' } } },
+      { name: 'text_size', selector: { number: { min: 8, max: 18, step: 1, mode: 'slider' } } },
+      ...(garage ? [] : [{ name: 'temp_buttons', selector: { boolean: {} } }]),
+    ];
+    const card = [
+      twoCols([
+        { name: 'card_radius', selector: { number: { min: 0, max: 50, step: 1, mode: 'box', unit_of_measurement: 'px' } } },
+        { name: 'card_border_width', selector: { number: { min: 0, max: 8, step: 1, mode: 'box', unit_of_measurement: 'px' } } },
+      ]),
+      { name: 'card_opacity', selector: { number: { min: 0, max: 100, step: 5, mode: 'slider', unit_of_measurement: '%' } } },
+      ...(cfg.card_opacity !== undefined && cfg.card_opacity < 100
+        ? [{ name: 'card_blur', selector: { number: { min: 0, max: 40, step: 1, mode: 'slider', unit_of_measurement: 'px' } } }]
+        : []),
+      { name: 'card_shadow', selector: { boolean: {} } },
+    ];
+    return { top, rest, vent, rest2, rest3, bottom, look, view, card };
+  }
+
+  _slotSchema(slot) {
+    const ed = this._ed();
+    const hass = this._hass;
+    const type = slot.type || 'none';
+    const schema = [
+      {
+        name: 'type',
+        selector: {
+          select: {
+            mode: 'dropdown',
+            options: SLOT_TYPES.filter((tp) => this._config?.mode !== 'garage' || !HEATING_SLOT_TYPES.includes(tp)).map((tp) => ({ value: tp, label: ed.types[tp] })),
+          },
+        },
+      },
+    ];
+
+    // Fehlt eine Voraussetzung (z. B. Sensor nicht gewählt), bleiben nur die Funktion (und bei eigenen Entitäten die Entität)
+    if (type === 'custom') schema.push({ name: 'entity', selector: { entity: {} } });
+    if (this._slotMissing(slot).length) return schema;
+
+    // Feste Funktionen: Icon-Felder mit dem Standard-Icon als Platzhalter
+    if (SLOT_ICON_KEYS[type]) {
+      schema.push({
+        type: 'grid', name: '', flatten: true, column_min_width: '180px',
+        schema: SLOT_ICON_KEYS[type].map((k) => ({
+          name: k,
+          selector: { icon: { placeholder: DEFAULT_ICONS[k] } },
+        })),
+      });
+    }
+
+    if (type === 'custom') {
+      const placeholder = slotIcon({}, { ...slot, icon: undefined }, hass);
+      schema.push(
+        {
+          type: 'grid', name: '', flatten: true, column_min_width: '180px',
+          schema: [
+            { name: 'icon', selector: { icon: { placeholder } } },
+            { name: 'icon_off', selector: { icon: { placeholder } } },
+          ],
+        },
+        {
+          name: 'label',
+          selector: {
+            select: {
+              mode: 'dropdown',
+              options: ['state', 'name', 'text', 'none'].map((o) => ({ value: o, label: ed.labelOpts[o] })),
+            },
+          },
+        }
+      );
+      if (slot.label === 'text') schema.push({ name: 'label_text', selector: { text: {} } });
+      schema.push(
+        {
+          type: 'grid', name: '', flatten: true, column_min_width: '180px',
+          schema: [
+            {
+              name: 'tap_action',
+              selector: {
+                select: {
+                  mode: 'dropdown',
+                  options: ['more-info', 'toggle', 'none'].map((o) => ({ value: o, label: ed.actions[o] })),
+                },
+              },
+            },
+            {
+              name: 'hold_action',
+              selector: {
+                select: {
+                  mode: 'dropdown',
+                  options: ['none', 'more-info', 'toggle'].map((o) => ({ value: o, label: ed.actions[o] })),
+                },
+              },
+            },
+          ],
+        }
+      );
+    }
+    return schema;
+  }
+
+  // Was für die gewählte Funktion eines Slots noch fehlt (Bezeichnungen der Felder); leer = alles vorhanden
+  _slotMissing(slot) {
+    const c = this._config || {};
+    const ed = this._ed();
+    const has = (v) => [].concat(v || []).filter(Boolean).length > 0;
+    const need = {
+      window: [has(c.window), ed.labels.window],
+      light: [!!c.light_area, ed.labels.light_area],
+      cover: [has(c.cover), ed.labels.cover],
+      presence: [has(c.motion), ed.labels.motion],
+      mode: [this._thermostats().length > 0 && c.mode !== 'garage', ed.labels.thermostats],
+      schedule: [!!c.schedule_enabled, ed.labels.schedule_enabled],
+    }[slot.type];
+    if (need) return need[0] ? [] : [need[1]];
+    if (slot.type === 'custom' && !this._hass?.states?.[slot.entity]) return [ed.slotLabels.entity];
+    return [];
+  }
+
+  _thermostats() {
+    const c = this._config || {};
+    return [...new Set([c.climate, ...[].concat(c.climates || [])])].filter(Boolean);
+  }
+
+  // Je Thermostat ein Batterie-Feld (leer = automatisch gefunden). Alle Thermostate sind gleichwertig.
+  _renderBatteries() {
+    const hass = this._hass;
+    const ed = this._ed();
+    const c = this._config;
+    this._batBox.hidden = c.mode === 'garage';
+    const ids = this._thermostats();
+    const key = `${ids.join(',')}|${resolveLang(hass)}`;
+    const name = (id) => hass.states[id]?.attributes?.friendly_name || id;
+    if (key !== this._batKey) {
+      this._batKey = key;
+      this._batForms = {};
+      const forms = ids.map((cid) => {
+        const f = document.createElement('ha-form');
+        const dev = hass.entities?.[cid]?.device_id;
+        const own = Object.keys(hass.entities || {}).filter(
+          (id) => id.startsWith('sensor.') && dev && hass.entities[id].device_id === dev && hass.states[id]?.attributes?.device_class === 'battery'
+        );
+        const sel = { domain: 'sensor', device_class: 'battery' };
+        if (own.length) sel.include_entities = own;
+        f.schema = [{ name: 'battery', selector: { entity: sel } }];
+        f.computeLabel = () => `${ed.batLabel} – ${name(cid)}`;
+        f.addEventListener('value-changed', (e) => {
+          e.stopPropagation();
+          const val = e.detail.value?.battery;
+          const batteries = { ...(this._config.batteries || {}) };
+          if (val) batteries[cid] = val;
+          else delete batteries[cid];
+          const cfg = { ...this._config };
+          if (Object.keys(batteries).length) cfg.batteries = batteries;
+          else delete cfg.batteries;
+          this._config = cfg;
+          this._fire();
+          this._apply();
+        });
+        this._batForms[cid] = f;
+        return f;
+      });
+      this._batBox.replaceChildren(...forms);
+    }
+    ids.forEach((cid) => {
+      const f = this._batForms[cid];
+      const auto = findBattery(hass, cid);
+      const helper = auto
+        ? ed.batAutoTxt.replace('{s}', name(auto)).replace('{v}', `${hass.states[auto]?.state ?? '?'} ${hass.states[auto]?.attributes?.unit_of_measurement || ''}`.trim())
+        : ed.batNone;
+      f.hass = hass;
+      f.data = { battery: c.batteries?.[cid] || '' };
+      if (f._h !== helper) {
+        f._h = helper;
+        f.computeHelper = () => helper;
+      }
+    });
+  }
+
+  _renderMap() {
+    const ed = this._ed();
+    const cfg = this._config;
+    const slots = effectiveSlots(cfg);
+    const sec = this._mapSec;
+    sec.querySelector('#mt').textContent = ed.mapTitle;
+    sec.querySelector('#mh').textContent = ed.mapHint;
+
+    const buttons = SLOT_IDS.map((id) => {
+      const s = slots[id];
+      const empty = !s || !s.type || s.type === 'none';
+      const pos = SLOT_POS[id];
+      // Eigene Entität ohne eigenes Icon: das Icon, das Home Assistant selbst verwendet
+      const useStateIcon =
+        !empty && s.type === 'custom' && s.entity && !s.icon && this._hass?.states?.[s.entity] && hasStateIcon();
+      const inner = useStateIcon
+        ? `<ha-state-icon data-ent="${esc(s.entity)}"></ha-state-icon>`
+        : `<ha-icon icon="${slotIcon(cfg, empty ? { type: 'none' } : s, this._hass)}"></ha-icon>`;
+      return `<button class="sl ${empty ? 'empty' : ''} ${id === this._sel ? 'sel' : ''}" data-slot="${id}" title="${esc(ed.slotNames[id])}" style="left:${pos.x}%;top:${pos.y}%">${inner}</button>`;
+    }).join('');
+
+    const mb = sec.querySelector('#mb');
+    mb.innerHTML =
+      '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--divider-color)" stroke-width="3" stroke-linecap="round" stroke-dasharray="217 290" transform="rotate(135 50 50)"/></svg>' +
+      `<div class="ct">${esc(cfg.mode === 'garage' ? ed.centerGarage : ed.centerText)}</div>` +
+      buttons;
+    mb.querySelectorAll('ha-state-icon[data-ent]').forEach((el) => {
+      el.hass = this._hass;
+      el.stateObj = this._hass.states[el.dataset.ent];
+    });
+
+    const cur = slots[this._sel] || { type: 'none' };
+    const type = cur.type || 'none';
+    sec.querySelector('#sn').textContent = ed.slotNames[this._sel];
+    sec.querySelector('#sh').textContent =
+      type === 'none'
+        ? ed.noneHint
+        : type === 'custom'
+        ? ed.customHint
+        : type === 'room'
+        ? ed.roomHint
+        : ed.presetHint.replace('{w}', ed.where[type] || '');
+    const miss = this._slotMissing(cur);
+    if (miss.length) sec.querySelector('#sh').textContent += ` ${ed.missingHint.replace('{w}', miss.join(', '))}`;
+  }
+
+  _apply() {
+    if (!this._hass || !this._config) return;
+    const c = this._config;
+    const flags = [c.show_room_name !== false, c.show_room_icon !== false, !!c.temperature, !!c.humidity, !!c.comfort, !!c.eco, this._thermostats().length > 0, [].concat(c.window || []).length > 0, [].concat(c.cover || []).length > 0, !!c.outdoor_temperature, !!c.vent, (c.card_opacity ?? 100) < 100].join(',');
+    const key = `${c.light_area}|${c.area_filter}|${c.climate}|${c.heat_label}|${c.mode}|${flags}|${this._labelReady}|${resolveLang(this._hass)}`;
+    const data = {
+      ...FORM_DEFAULTS,
+      ...c,
+      thermostats: this._thermostats(),
+    };
+    this._forms().forEach((f) => {
+      f.hass = this._hass;
+      f.data = data;
+    });
+    this._renderBatteries();
+    if (key !== this._schemaKey) {
+      this._schemaKey = key;
+      const s = this._schemas();
+      this._formTop.schema = s.top;
+      this._formRest.schema = s.rest;
+      this._formRest2.schema = s.rest2;
+      this._formVent.schema = s.vent;
+      this._formBottom.schema = s.bottom;
+      this._formLook.schema = s.look;
+      this._lookPanel.header = this._ed().titles.look;
+      this._cardHead.textContent = this._ed().titles.style;
+      this._formRest3.schema = s.rest3;
+      this._formView.schema = s.view;
+      this._formCard.schema = s.card;
+    }
+
+    this._renderMap();
+
+    // Slot-Daten + Icon-Werte der gewählten festen Funktion aus der Karten-Konfiguration
+    const slots = effectiveSlots(c);
+    const base = { type: 'none', label: 'state', tap_action: 'more-info', hold_action: 'none', ...(slots[this._sel] || {}) };
+    const iconVals = {};
+    (SLOT_ICON_KEYS[base.type] || []).forEach((k) => {
+      if (c[k]) iconVals[k] = c[k];
+    });
+    const slot = { ...base, ...iconVals };
+    const sKey = `${this._sel}|${slot.type}|${slot.label}|${slot.entity}|${this._slotMissing(slot).join(',')}|${resolveLang(this._hass)}`;
+    if (sKey !== this._slotKey) {
+      this._slotKey = sKey;
+      this._slotForm.schema = this._slotSchema(slot);
+    }
+    this._slotForm.hass = this._hass;
+    this._slotForm.data = slot;
+    this._renderColors(slot);
+    this._renderDoorColors();
+    this._renderBatteryColors();
+    this._renderRingColors();
+    this._renderRiskColors();
+    this._renderNumColors();
+    this._renderVentColors();
+    this._renderAccent();
+    this._renderStyleColors();
+  }
+}
+
+customElements.define('shfd-room-tile-card', RoomTileCard);
+customElements.define('shfd-room-tile-card-editor', RoomTileCardEditor);
+console.info(I18N[resolveLang()].log_loaded.replace('{v}', VERSION));
