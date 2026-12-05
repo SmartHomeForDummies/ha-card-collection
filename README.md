@@ -11,6 +11,7 @@ The cards are installed as a dashboard package.
 | --- | --- |
 | Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/de/room-card.md) |
 | FreshAirIQ Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/freshairiq-climate-room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/de/freshairiq-climate-room-card.md) |
+| Room Tile Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/room-tile-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/de/room-tile-card.md) |
 | Markdown Table Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/markdown-table-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/de/markdown-table-card.md) |
 
 ## Preview
@@ -22,6 +23,10 @@ The cards are installed as a dashboard package.
 ### FreshAirIQ Room Card
 
 ![FreshAirIQ Room Card with room climate, recommendation and outdoor values](https://raw.githubusercontent.com/SmartHomeForDummies/ha-card-collection/9799b54a8365fc3421ed2fceb5171ca471a32733/docs/images/climate-card.png)
+
+### Room Tile Card
+
+![Room Tile Card with thermostat ring, icons and warnings](https://raw.githubusercontent.com/SmartHomeForDummies/ha-card-collection/v0.8.0/docs/images/room-tile-card.png)
 
 ### Markdown Table Card
 
@@ -38,9 +43,9 @@ The FreshAirIQ Room Card also requires the
 [FreshAirIQ integration](https://github.com/rupascha/freshairiq).
 It reads room data from the FreshAirIQ action sensor.
 
-These requirements are card-specific. The Markdown Table Card uses native
-Home Assistant frontend components; it does not require Mushroom, UIX
-or the FreshAirIQ integration.
+These requirements are card-specific. The Room Tile Card and the Markdown
+Table Card use native Home Assistant frontend components; they do not require
+Mushroom, UIX, button-card or the FreshAirIQ integration.
 
 ## Installation with HACS
 
@@ -72,7 +77,8 @@ Keep any `?hacstag=...` parameter added by HACS.
 
 Only the collection entry point needs to be registered.
 Do not add `raumkarte.js`,
-`freshairiq-climate-room-card.js`, `shfd-markdown-table-card.js` or the picker modules as separate
+`freshairiq-climate-room-card.js`, `room-tile-card.js`,
+`shfd-markdown-table-card.js` or the picker modules as separate
 dashboard resources.
 
 Reload the browser page after installation.
@@ -131,6 +137,28 @@ with the FreshAirIQ action sensor for your room.
 See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/freshairiq-climate-room-card.md)
 or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.6.0/docs/de/freshairiq-climate-room-card.md)
 for room options, outdoor values, weather integration and color settings.
+
+## Add a Room Tile Card
+
+Select **SHFD Room Tile Card** (German: **SHFD Raumkachel**) in the card
+picker, or add a manual card:
+
+```yaml
+type: custom:shfd-room-tile-card
+thermostats:
+  - climate.living_room
+room:
+  area: living_room
+```
+
+Choosing an area lets the visual editor fill windows, doors, blinds and
+sensors from that room. Use `mode: garage` with `door: cover.garage` for a
+garage door instead of a thermostat. The card and its editor follow the
+Home Assistant language (German or English).
+
+See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/room-tile-card.md)
+or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.8.0/docs/de/room-tile-card.md)
+for modes, warnings, the icon layout, colors, appearance and keyboard operation.
 
 ## Add a Markdown Table Card
 
@@ -287,6 +315,8 @@ cached responses from your browser or reverse proxy/CDN.
   and reload the page. Check for old resource entries or cached imports.
 - **Room Card layout error:** Use known section keys, no duplicates in `order`,
   integer columns from 1 to 6, and boolean `visible` values.
+- **Room Tile Card shows a key error:** Use the grouped keys from its guide;
+  the message names the old key and its new name.
 - **Markdown Table preview shows examples:** This is intentional. Configure
   your own data sources; the examples are not connected to real sensors.
 - **Markdown Table changes are missing:** Save valid changes and reload
