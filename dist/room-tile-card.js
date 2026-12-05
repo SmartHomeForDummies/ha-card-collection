@@ -1,4 +1,4 @@
-/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.8.0
+/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.9.0
    Raumkachel mit Thermostat oder Garagentor im Zentrum (eigenständig, ohne button-card)
 
    Aufbau der Datei:
@@ -24,7 +24,7 @@
    Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch.
    Tastatur: Tab erreicht alle Symbole; Enter/Leertaste = Tippen, Umschalt + Enter/Leertaste = langer Druck; Escape schließt Popups. */
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
