@@ -51,6 +51,7 @@ jobs:
               "ha-card-collection.js",
               "raumkarte.js", "raumkarte-picker.js",
               "freshairiq-climate-room-card.js", "freshairiq-card-picker.js",
+              "room-tile-card.js", "room-tile-card-picker.js",
               "shfd-markdown-table-card.js", "shfd-markdown-table-card-picker.js",
           ]
           for name in required:
@@ -67,9 +68,9 @@ jobs:
                   assert (file.parent / target).is_file(), f"Missing import: {file}: {target}"
 
           for language in [root / "docs", root / "docs/de"]:
-              for name in ["room-card.md", "freshairiq-climate-room-card.md", "markdown-table-card.md"]:
+              for name in ["room-card.md", "freshairiq-climate-room-card.md", "room-tile-card.md", "markdown-table-card.md"]:
                   assert (language / name).is_file(), f"Missing documentation: {language / name}"
-          for name in ["room-card.png", "climate-card.png", "markdown-table-card.png"]:
+          for name in ["room-card.png", "climate-card.png", "room-tile-card.png", "markdown-table-card.png"]:
               file = root / "docs/images" / name
               assert file.is_file() and file.stat().st_size, f"Missing image: {file}"
           for file in [root / "README.md", *(root / "docs").rglob("*.md")]:
