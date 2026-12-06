@@ -1,0 +1,32 @@
+ _roomName(room,payload=this._payload(room)) {
+  const text=v=>typeof v==='string'?v.trim():'';
+  return text(room.name)||text(payload.name)||tr('Raum');
+ }
+ _roomDetailsLabel(room) {
+  const p=climateRoomPresentation(this._config,room);
+  return p.labelMode==='room_name'||(['auto','auto_hide_empty'].includes(p.labelMode)&&!p.heading)?this._roomName(room):tr('Details');
+ }
+ _details(room,outdoor,path){if(!detailsAllowed(this._config,room,outdoor))return null;const rows=[];const add=(label,text,long=false,warning=false)=>{const row=el('div',`detail-row${long?' long':''}${warning?' warning':''}`);row.append(el('span','detail-label',label),el('span','detail-value',text));rows.push(row);};if(outdoor){const host=el('div','weather-host');host.dataset.weatherHost='true';rows.push(host);}else{const p=this._payload(room),s=this._state(room.recommendation_entity),usable=!!s&&s.state!=='unavailable',options=climateRoomDetails(this._config,room),selected=options.fields;for(const def of DETAIL_DEFS){if(!selected.includes(def[0]))continue;const result=this._detailText(def,room,p,usable);if(result.skip||result.text===null&&options.hideMissing)continue;add(def[1],result.text??'–',['text','entities'].includes(def[3]),def[0]==='measurement_frame_reason'&&p.measurement_frame_quality==='stale');}}if(!rows.length)return null;const details=el('details','details'),body=el('div','details-content');details.dataset.path=path;details.append(el('summary','',outdoor?tr('Wetterdetails'):this._roomDetailsLabel(room)));body.append(...rows);details.append(body);if(outdoor)details.addEventListener('toggle',()=>{if(details.open)this._mountWeather();});return details;}
+ _room(room,outdoor=false,child=false,path='') {
+  const payload=outdoor?{}:this._payload(room),section=el('section',child?'child':'section');
+  const presentation=outdoor?{heading:room.show_room_heading??true}:climateRoomPresentation(this._config,room);
+  const text=v=>typeof v==='string'?v.trim():'';
+  const name=outdoor?text(room.name)||tr('Draußen'):this._roomName(room,payload);
+  if(presentation.heading){const heading=el('div','room-heading'),icon=el('ha-icon');icon.setAttribute('icon',text(room.icon)||text(payload.icon)||(outdoor?'mdi:weather-partly-cloudy':'mdi:home-thermometer'));heading.append(icon,el('span','',name));section.append(heading);}
+  const grid=el('div',outdoor?'grid outdoor-grid':'grid indoor-grid');grid.style.setProperty('--neutral',neutralBackground(sideConfig(this._config,outdoor).tile?.tint_strength,sideConfig(this._config,outdoor).tile?.tint_color));
+  if(outdoor){
+   const columns=outdoorColumns(room);
+   if(columns.length!==DEFAULT_OUTDOOR_TYPES.length)grid.style.setProperty('grid-template-columns','repeat('+columns.length+',minmax(0,1fr))');
+   if(room.show_header!==false)for(const col of columns)grid.append(el('div','out-label',this._outLabel(col)));
+   for(const col of columns)grid.append(this._outCell(col));
+  } else for(const m of INDOOR_COLUMNS)grid.append(this._cell(room,m.entity));
+  section.append(grid);
+  const details=this._details(room,outdoor,path);
+  if(details)section.append(details);
+  else if(!outdoor&&!presentation.heading&&presentation.labelMode!=='auto_hide_empty')section.append(el('div','room-identity',name));
+  (room.children||[]).forEach((row,index)=>section.append(this._room(row,false,true,`${path}/children/${index}`)));
+  return section;
+ }
+ async _mountWeather(){const host=this.shadowRoot.querySelector('[data-weather-host]');if(!host||!host.closest('details')?.open||!this.isConnected)return;const outdoor=this._config.outdoor;if(!outdoor?.weather_entity||outdoor.show_weather===false)return;const config={type:'weather-forecast',entity:outdoor.weather_entity,show_current:true,show_forecast:outdoor.show_forecast!==false,forecast_type:['daily','hourly','twice_daily'].includes(outdoor.forecast_type)?outdoor.forecast_type:'daily'},signature=JSON.stringify(config);if(this._weatherCard&&signature===this._weatherSignature){this._weatherCard.hass=this._hass;if(this._weatherCard.parentNode!==host)host.replaceChildren(this._weatherCard);return;}const token=++this._weatherToken;host.replaceChildren(el('div','',tr('Wetterkarte wird geladen …')));try{if(typeof window.loadCardHelpers!=='function')throw Error(tr('Home-Assistant-Kartenhelfer nicht verfügbar. Bitte Seite vollständig neu laden.'));const helpers=await window.loadCardHelpers();if(token!==this._weatherToken||!this.isConnected)return;if(typeof helpers.createCardElement!=='function')throw Error(tr('Wetterkarte konnte nicht erstellt werden.'));const card=helpers.createCardElement(config);card.hass=this._hass;this._weatherCard=card;this._weatherSignature=signature;const current=this.shadowRoot.querySelector('[data-weather-host]');if(current&&current.closest('details')?.open)current.replaceChildren(card);}catch(error){if(token===this._weatherToken){const current=this.shadowRoot.querySelector('[data-weather-host]');if(current)current.replaceChildren(el('div','warning',tr('Wetterkarte')+': '+error.message));}}}
+ _render(){if(!this._config)return;this._renderLang=isDe();this._weatherToken++;const opened=new Set([...this.shadowRoot.querySelectorAll('details[open]')].map(d=>d.dataset.path)),card=el('ha-card');if(this._config.title){const title=el('h2','title',this._config.title),size=Number(this._config.title_font_size);if(Number.isFinite(size)&&size>=10&&size<=72)title.style.setProperty('--title-size',`${size}px`);if(validColor(this._config.title_color))title.style.setProperty('--title-color',this._config.title_color);card.append(title);}if(this._config.outdoor)card.append(this._room(this._config.outdoor,true,false,'outdoor'));if(sideConfig(this._config).show_header!==false&&(this._config.rooms||[]).length){const header=el('div','grid header indoor-grid');for(const m of INDOOR_COLUMNS)header.append(el('div','',climateColumnLabel(this._config,m.entity,m.label)));card.append(header);}(this._config.rooms||[]).forEach((r,i)=>card.append(this._room(r,false,false,`rooms/${i}`)));if(!this._config.outdoor&&!this._config.rooms?.length)card.append(el('div','empty',tr('Bitte im Editor einen Raum hinzufügen.')));const actionBackground=this._actionBackground();if(actionBackground)this._paintCard(card,actionBackground);this.shadowRoot.replaceChildren(el('style','',CARD_CSS+(this._appearanceCss?'\n'+this._appearanceCss:'')),card);for(const d of this.shadowRoot.querySelectorAll('details'))d.open=opened.has(d.dataset.path);this._mountWeather();}
+}
