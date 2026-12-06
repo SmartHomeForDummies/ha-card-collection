@@ -5,16 +5,16 @@ SmartHome for Dummies (SHFD).
 
 The cards are installed as a dashboard package.
 
-## Release preparation: 0.10.0
+## Version 0.10.0
 
-This branch prepares version 0.10.0. The documentation links below target
-`v0.10.0` and become available when that tag is published; this README does
-not announce an already published release. Real Home Assistant validation
-of the development build is still pending.
+Version 0.10.0 adds sensor mode, extended label filters and appearance
+options to the Room Tile Card. See the [bilingual release notes](docs/releases/v0.10.0.md).
+The release-tag links below resolve once `v0.10.0` is published.
 
-Until publication, read the [English Room Tile guide](docs/room-tile-card.md),
-[German Room Tile guide](docs/de/room-tile-card.md) and
-[bilingual release notes](docs/releases/v0.10.0.md) directly on this branch.
+The [English Room Tile guide](docs/room-tile-card.md) and
+[German Room Tile guide](docs/de/room-tile-card.md) are also available
+in this repository. Validation scope and remaining limitations are described
+in the release notes; no complete real-HA test is claimed.
 
 ## Available cards
 
