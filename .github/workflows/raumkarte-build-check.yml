@@ -1,0 +1,48 @@
+name: Raumkarte build check
+
+on:
+  push:
+    paths:
+      - "src/raumkarte/**"
+      - "scripts/build-raumkarte.mjs"
+      - "dist/raumkarte.js"
+      - ".github/workflows/raumkarte-build-check.yml"
+  pull_request:
+    paths:
+      - "src/raumkarte/**"
+      - "scripts/build-raumkarte.mjs"
+      - "dist/raumkarte.js"
+      - ".github/workflows/raumkarte-build-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  raumkarte-build:
+    name: dist/raumkarte.js matches src/raumkarte
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build Room Card from source modules
+        shell: bash
+        run: node scripts/build-raumkarte.mjs "$RUNNER_TEMP/raumkarte.built.js"
+      - name: Compare build with dist/raumkarte.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          if cmp -s "$RUNNER_TEMP/raumkarte.built.js" dist/raumkarte.js; then
+            echo "dist/raumkarte.js matches the build from src/raumkarte."
+          else
+            echo "::error file=dist/raumkarte.js::dist/raumkarte.js differs from the build of src/raumkarte. Run: node scripts/build-raumkarte.mjs"
+            diff -u dist/raumkarte.js "$RUNNER_TEMP/raumkarte.built.js" | head -n 80 || true
+            exit 1
+          fi
+      - name: Check built file syntax
+        shell: bash
+        run: node --input-type=module --check < "$RUNNER_TEMP/raumkarte.built.js"
