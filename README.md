@@ -5,14 +5,25 @@ SmartHome for Dummies (SHFD).
 
 The cards are installed as a dashboard package.
 
+## Release preparation: 0.10.0
+
+This branch prepares version 0.10.0. The documentation links below target
+`v0.10.0` and become available when that tag is published; this README does
+not announce an already published release. Real Home Assistant validation
+of the development build is still pending.
+
+Until publication, read the [English Room Tile guide](docs/room-tile-card.md),
+[German Room Tile guide](docs/de/room-tile-card.md) and
+[bilingual release notes](docs/releases/v0.10.0.md) directly on this branch.
+
 ## Available cards
 
 | Card | Documentation |
 | --- | --- |
-| Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/de/room-card.md) |
-| FreshAirIQ Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/freshairiq-climate-room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/de/freshairiq-climate-room-card.md) |
-| Room Tile Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/room-tile-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/de/room-tile-card.md) |
-| Markdown Table Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/markdown-table-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/de/markdown-table-card.md) |
+| Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/de/room-card.md) |
+| FreshAirIQ Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/freshairiq-climate-room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/de/freshairiq-climate-room-card.md) |
+| Room Tile Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/room-tile-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/de/room-tile-card.md) |
+| Markdown Table Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/markdown-table-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/de/markdown-table-card.md) |
 
 ## Preview
 
@@ -27,6 +38,8 @@ The cards are installed as a dashboard package.
 ### Room Tile Card
 
 ![Room Tile Card with thermostat ring, icons and warnings](https://raw.githubusercontent.com/SmartHomeForDummies/ha-card-collection/v0.9.0/docs/images/room-tile-card.png)
+
+The preview shows the thermostat mode; garage and sensor modes are also available.
 
 ### Markdown Table Card
 
@@ -116,8 +129,8 @@ raum: Living Room
 Use the visual editor to configure the card's sections,
 entities, layout and title colors. Empty sections are hidden.
 
-See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/room-card.md)
-or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/de/room-card.md) for entry options
+See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/room-card.md)
+or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/de/room-card.md) for entry options
 and YAML examples. Configuration keys and editor labels use German names.
 
 ## Add a FreshAirIQ Room Card
@@ -134,8 +147,8 @@ rooms:
 The FreshAirIQ integration is required. Replace the action sensor
 with the FreshAirIQ action sensor for your room.
 
-See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/freshairiq-climate-room-card.md)
-or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/de/freshairiq-climate-room-card.md)
+See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/freshairiq-climate-room-card.md)
+or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/de/freshairiq-climate-room-card.md)
 for room options, outdoor values, weather integration and color settings.
 
 ## Add a Room Tile Card
@@ -152,15 +165,66 @@ room:
 ```
 
 Choosing an area lets the visual editor fill windows, doors, blinds and
-sensors from that room. Use `mode: garage` with `door: cover.garage` for a
-garage door instead of a thermostat. Fourteen positions around the ring can
-show lights, switches, scenes, power, batteries, media players, safety
-detectors, setpoints and your own entities. The card and its editor follow the
-Home Assistant language (German or English).
+sensors from that room. The card supports three center modes:
 
-See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/room-tile-card.md)
-or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/de/room-tile-card.md)
-for modes, warnings, the groups, the icon layout, colors, appearance and keyboard operation.
+| Mode | Center |
+| --- | --- |
+| `thermostat` (default) | Current and target temperature, with shared controls for multiple thermostats |
+| `garage` | Door status and controls; use `door: cover.garage` |
+| `sensor` | Temperature, humidity, CO₂, room power total or a custom sensor; no thermostat required |
+
+Fourteen positions around the ring can show lights, switches, scenes, power,
+batteries, media players, safety detectors, setpoints and your own entities.
+Heating-only functions are hidden in garage and sensor modes. The card and
+its editor follow the Home Assistant language (German or English).
+
+### Sensor mode example
+
+```yaml
+type: custom:shfd-room-tile-card
+mode: sensor
+room:
+  area: living_room
+sensor:
+  preset: temperature
+  icon: true
+temperature: sensor.living_room_temperature
+humidity: sensor.living_room_humidity
+```
+
+Available presets are `temperature`, `humidity`, `co2`, `power` and `custom`.
+Temperature and humidity use the top-level `temperature` and `humidity`
+sensors. CO₂ and custom presets use `sensor.entity`. Power sums the room's
+power sensors, filtered by area and labels, without needing a power slot.
+`sensor.min` and `sensor.max` override the ring scale. Custom color ranges
+are separate from the scale, except that automatic power colors start at
+exactly 80% and 100% of `sensor.max` (default 3000 W).
+
+### New in 0.10.0
+
+- Global label exclusions and group-specific include/exclude filters,
+  including windows/doors, covers and motion/presence. Exclusions win.
+  Device labels count only when available in `hass.devices`; entity labels
+  are the fallback. Area labels do not count.
+- Saved mode-specific assignments survive mode switching. The editor offers
+  an explicit action to remove unused settings. Room reassignment retains
+  matching custom slots and explicitly selected entities without an area.
+- Icon backgrounds, font selection, numeric weight, ring width, center
+  scaling and an optional temperature/humidity row. Appearance reset keeps
+  entity assignments, slots, custom icons and value colors.
+- Celsius/Fahrenheit defaults, sensor conversion and unit-change refresh.
+  Saved custom temperature thresholds are interpreted in the current system
+  unit and must be adjusted manually when that unit changes.
+
+Migration: remove the obsolete global `labels_include` from YAML; use the
+appropriate group include fields instead. Existing explicit window, cover
+and motion selections are not deleted merely by changing labels: use
+room reassignment and inspect the preview.
+
+See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/room-tile-card.md)
+or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/de/room-tile-card.md)
+for modes, warnings, label filters, groups, icon layout, colors, appearance
+and keyboard operation. See also the [0.10.0 release notes](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/releases/v0.10.0.md).
 
 ## Add a Markdown Table Card
 
@@ -186,8 +250,8 @@ automatically; use Home Assistant's Save button to persist them.
 There is no general Apply button for this card. Overwriting rules or
 deleting rows/columns has its own confirmation.
 
-See [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/markdown-table-card.md) or
-[Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.9.0/docs/de/markdown-table-card.md) for layout, formatting, templates,
+See [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/markdown-table-card.md) or
+[Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/de/markdown-table-card.md) for layout, formatting, templates,
 color/icon rules and rule transfer. Layout and rule formats are
 card-specific: Room Card examples below do not apply to the table.
 
@@ -318,7 +382,11 @@ cached responses from your browser or reverse proxy/CDN.
 - **Room Card layout error:** Use known section keys, no duplicates in `order`,
   integer columns from 1 to 6, and boolean `visible` values.
 - **Room Tile Card shows a key error:** Use the grouped keys from its guide;
-  the message names the old key and its new name.
+  the message names the old key and its new name. Remove obsolete global
+  `labels_include` from existing configurations.
+- **Room Tile sensor shows no value:** Select `temperature`/`humidity` for
+  those presets, `sensor.entity` for CO₂/custom, or check the room and labels
+  for the power preset.
 - **Markdown Table preview shows examples:** This is intentional. Configure
   your own data sources; the examples are not connected to real sensors.
 - **Markdown Table changes are missing:** Save valid changes and reload

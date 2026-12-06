@@ -2,42 +2,45 @@
 
 [English](../room-tile-card.md) · [Deutsch](room-tile-card.md)
 
-Raumkachel mit Thermostat oder Garagentor in der Mitte, vierzehn frei belegbaren Plätzen drumherum (Lichter, Schalter, Szenen, Leistung, Batterien, Medien, Sicherheitsmelder, Sollwerte und mehr), Warnungen für offene Fenster, Türen und Beschattung und einem integrierten visuellen Editor. Die Karte zeichnet alles selbst; Mushroom, UIX oder button-card sind nicht nötig.
+Dokumentation für den Entwicklungsstand 0.10.0.
+
+Raumkachel mit Thermostat, Garagentor oder Sensorwert in der Mitte und vierzehn frei belegbaren Positionen für Licht, Beschattung, Gruppen, eigene Entitäten und Heizungsfunktionen. Enthält Warnungen für offene Fenster und Türen sowie einen visuellen Editor. Mushroom, UIX und button-card sind nicht erforderlich.
 
 ![SHFD Raumkachel](../images/room-tile-card.png)
 
 ## Einstieg und Voraussetzungen
 
-Lade den Einstiegspunkt der Sammlung als JavaScript-Modul: `/hacsfiles/ha-card-collection/ha-card-collection.js`, manuell `/local/ha-card-collection/ha-card-collection.js`. Registriere keine zusätzliche Karten-, Editor- oder Picker-Datei und lade keine zweite Kopie der Karte neben der Sammlung; siehe die [Installationsanleitung](../../README.md#installation-with-hacs). Wähle im Karten-Picker **SHFD Raumkachel** oder nutze:
+Registriere ausschließlich den Einstiegspunkt der Sammlung als JavaScript-Modul: `/hacsfiles/ha-card-collection/ha-card-collection.js`, bei manueller Installation `/local/ha-card-collection/ha-card-collection.js`. Lade keine zweite Kopie der Karte und registriere Karten-, Editor- oder Picker-Dateien nicht zusätzlich. Siehe [Installation](../../README.md#installation-with-hacs).
 
 ```yaml
 type: custom:shfd-room-tile-card
-thermostats:
-  - climate.wohnzimmer
+thermostats: [climate.wohnzimmer]
 room:
   area: wohnzimmer
 ```
 
-Mit einem Bereich füllt der Editor leere Felder (Fenster und Türen, Beschattung, Melder) aus diesem Raum. Vorhandene Werte bleiben. Hilfsentitäten sind nicht nötig; Zeitplan, Sollwerte und die Gruppen nutzen die Labels aus dem Abschnitt [Labels](#labels).
+Mit einem Bereich schlägt der Editor passende Entitäten vor und füllt leere Felder. Bereits belegte Felder bleiben grundsätzlich erhalten. Eigene Entitäts-IDs und Bereichs-IDs in allen Beispielen ersetzen. Heizplan, Automation und Sollwerte sind optional; die Karte erstellt diese Entitäten nicht.
 
-### Sprache
-
-Karte und Editor sind zweisprachig: **Deutsch**, wenn die Sprache von Home Assistant mit `de` beginnt, sonst **Englisch**. Die YAML-Schlüssel sind in beiden Sprachen gleich. Diese Anleitung nennt die deutschen Editor-Bezeichnungen; die englischen stehen in der [englischen Anleitung](../room-tile-card.md).
+Karte und Editor verwenden Deutsch, wenn die HA-Sprache mit `de` beginnt, sonst Englisch. YAML-Schlüssel sind sprachunabhängig.
 
 ## Modi
 
-| `mode` | Mitte der Karte |
+| `mode` | Mitte und Voraussetzung |
 | --- | --- |
-| `thermostat` (Standard) | Ring mit Ist- und Solltemperatur; mehrere Thermostate erscheinen als Mittelwert und werden gemeinsam gesteuert |
-| `garage` | Tor mit Zustandsring; Tippen öffnet die Bedienung (Auf, Zu, Stopp) |
+| `thermostat` (Standard) | Ist-/Solltemperatur; mindestens ein Eintrag in `thermostats` |
+| `garage` | Zustandsring und Torbedienung; `door` erforderlich |
+| `sensor` | Messwert und Fortschrittsring; kein Thermostat erforderlich |
 
-Die Lüftungsempfehlung (`vent`) funktioniert in beiden Modi.
+Die optionale Lüftungsempfehlung `vent` funktioniert in allen drei Modi. Heizmodus, Heizplan, Komfort/Eco und Sollwerttasten werden nur im Thermostat-Modus angezeigt.
+
+Beim Moduswechsel bleiben modusspezifische Zuordnungen gespeichert, damit etwa ein Sommer-/Winterwechsel möglich ist. Der Editor nennt ungenutzte gespeicherte Einstellungen. „Jetzt entfernen“ löscht die dort genannten Einstellungen ausdrücklich; ein normaler Moduswechsel tut dies nicht.
 
 ### Thermostat-Modus
 
 ```yaml
 type: custom:shfd-room-tile-card
 thermostats: [climate.wohnzimmer, climate.wohnzimmer_fussboden]
+room: {area: wohnzimmer}
 temperature: sensor.wohnzimmer_temperatur
 humidity: sensor.wohnzimmer_luftfeuchte
 appearance: {temp_buttons: true}
@@ -45,12 +48,15 @@ appearance: {temp_buttons: true}
 
 | Option | Bedeutung |
 | --- | --- |
-| `thermostats` | Ein oder mehrere `climate`-Entitäten, alle gleichwertig. Tippen auf die Solltemperatur öffnet die Übersicht mit Mittelwert, Soll und Batterien |
-| `temperature`, `humidity` | Optionale Sensoren. Ohne `temperature` gilt das Thermostat; bei mehreren Thermostaten dient der Sensor als Raumtemperatur |
-| `batteries` | `{ <climate-Entität>: <Batteriesensor> }`. Ohne Eintrag sucht die Karte einen Batteriesensor (Geräteklasse `battery`) am selben Gerät. Unter 30 % wird die Batterie orange, unter 15 % rot (änderbar unter [Farben](#farben)) |
-| `comfort`, `eco` | `input_number`-Entitäten mit dem Heizungs-Label. Sie erscheinen als Pills in den Slots `comfort` und `eco` (Standard: unten außen links und rechts). Tippen setzt die Temperatur an allen Thermostaten, langer Druck öffnet den Wert; die Pill, die zum aktuellen Sollwert passt, ist hervorgehoben |
-| `schedule`, `schedule_enabled` | Zeitplan für die Anzeige (an = als Nächstes Eco, aus = als Nächstes Komfort) und die zugehörige Automation; langer Druck auf das Zeitplan-Symbol schaltet die Automation |
-| `appearance.temp_buttons` | Hauptschalter für die Plus/Minus-Tasten der Solltemperatur (Slot-Typen `temp_down` und `temp_up`), Standard `true`. Mit `false` sind die Tasten überall ausgeblendet und ihre Plätze frei |
+| `thermostats` | Gleichwertige `climate`-Entitäten; gemeinsame Steuerung und Übersicht bei mehreren Thermostaten |
+| `temperature` | Optionaler Raumtemperatursensor; bei mehreren Thermostaten wird er bevorzugt, bei einem Thermostat stammt die Isttemperatur vom Thermostat |
+| `humidity` | Optionaler Luftfeuchtesensor |
+| `batteries` | Zuordnung `{climate.wohnzimmer: sensor.heizung_batterie}`; ohne Eintrag automatische Suche nach einem Batteriesensor am selben Gerät |
+| `comfort`, `eco` | Optionale `input_number`-Sollwerte; Tippen übernimmt den Wert an den Thermostaten, langer Druck öffnet die Entität |
+| `schedule`, `schedule_enabled` | Optionaler Zeitplan und zugehörige Automation; langer Druck auf den Zeitplan schaltet die Automation |
+| `appearance.temp_buttons` | Standard `true`; `false` blendet Plus/Minus auch an eigenen Slotpositionen aus |
+
+Thermostat-Batteriefarben gelten auch für die Raumgruppe `battery`. Standard: unter 15 % rot, unter 30 % orange, sonst grün.
 
 ### Garagen-Modus
 
@@ -58,38 +64,115 @@ appearance: {temp_buttons: true}
 type: custom:shfd-room-tile-card
 mode: garage
 door: cover.garage
-warn_after: { door: 15 }
-alert_after: { door: 30 }
+warn_after: {door: 15}
+alert_after: {door: 30}
 confirm_open: true
 ```
 
-Der Ring zeigt zu, offen, in Bewegung und offline. Nach `warn_after.door` Minuten offen wird er orange, nach `alert_after.door` rot und blinkend; `0` schaltet eine Stufe aus (Standard 15 und 30). Mit `confirm_open` (Standard `true`) braucht das Öffnen einen zweiten Tipp in der Bedienung.
+Der Ring unterscheidet geschlossen, offen, Bewegung und offline. Tippen öffnet die Bedienung mit Auf/Zu/Stopp. `confirm_open: true` verlangt vor dem Öffnen einen zweiten Tipp. Nach 15 Minuten offen gilt standardmäßig Orange, nach 30 Minuten Rot mit Blinken. `0` deaktiviert die jeweilige Zeitstufe.
 
-## Raum, Fenster und Melder
+### Sensor-Modus
 
-| Option | Bedeutung |
+```yaml
+type: custom:shfd-room-tile-card
+mode: sensor
+room: {area: wohnzimmer}
+sensor:
+  preset: temperature
+  icon: true
+temperature: sensor.wohnzimmer_temperatur
+humidity: sensor.wohnzimmer_luftfeuchte
+```
+
+| `sensor.preset` | Datenquelle | Standardskala | Ringfarben ohne eigene Vorgaben |
+| --- | --- | --- | --- |
+| `temperature` (Standard) | `temperature` | 16–32 °C bzw. 60–90 °F | Blau; ab 18/24/27 °C bzw. 64/75/81 °F Grün/Orange/Rot |
+| `humidity` | `humidity` | 20–80 % | Trocken; ab 40/60/70 % Grün/Orange/Rot |
+| `co2` | `sensor.entity` | 400–2000 ppm | Grün; ab 1000 ppm Orange, ab 1400 ppm Rot |
+| `power` | Summe der Leistungssensoren des Raums | 0–3000 W | Akzentfarbe; ab 80 % des Maximalwerts Orange, ab 100 % Rot |
+| `custom` | `sensor.entity` | 0–100 | Akzentfarbe, solange keine eigenen Farben gesetzt sind |
+
+`sensor.min` und `sensor.max` überschreiben die Skala. Sie steuern den Füllstand, nicht automatisch die Farbgrenzen; Ausnahme ist der automatische Leistungsvorschlag, der `sensor.max` verwendet. Bei ungültiger Reihenfolge verwendet der Ring die Preset-Skala. Füllstände werden auf 0–100 % begrenzt. Eigene Farbbereiche haben Vorrang. Ein CO₂-Sensor muss einen passenden ppm-Wert liefern; das Preset rechnet keine CO₂-Einheiten um.
+
+`sensor.icon: false` blendet das mittlere Icon aus; `icons.sensor` ersetzt es. Temperatur und Feuchte verwenden ihre gemeinsamen Farbfelder `colors.temperature` bzw. `colors.humidity`; CO₂, Leistung und eigene Sensoren verwenden `colors.sensor`. Ein Tipp auf einen verfügbaren Einzelsensor öffnet dessen Details, auf die Leistungssumme die Leistungsübersicht.
+
+CO₂-Beispiel:
+
+```yaml
+mode: sensor
+sensor: {preset: co2, entity: sensor.wohnzimmer_co2, min: 400, max: 2000}
+colors:
+  sensor:
+    base: "#22c55e"
+    ranges:
+      - {above: 1000, color: "#f59e0b"}
+      - {above: 1400, color: "#ef4444"}
+```
+
+Leistungsbeispiel (zusätzlich zu `type`):
+
+```yaml
+mode: sensor
+room: {area: wohnzimmer}
+sensor: {preset: power, max: 3333}
+power_labels: [raumverbrauch]
+```
+
+Ohne eigene Ringfarben beginnt Orange hier exakt bei 2666,4 W und Rot bei 3333 W. Die Summe folgt denselben Bereichs- und Labelfiltern wie die Gruppe `power`; ein zusätzlicher Power-Slot ist nicht nötig. Keine überlappenden Gesamt- und Einzelmessungen einschließen.
+
+## Raum, Zuordnung und Editor
+
+`room` unterstützt `area`, `filter_by_area` (Standard `true`), `show_name`, `show_icon` (jeweils `true`), `name` und `icon`. Ohne eigene Beschriftung gelten Bereichsname und -icon. `filter_by_area` betrifft die Editor-Auswahl; die Raumgruppen bleiben an `room.area` gebunden.
+
+Reihenfolge: Bereich/Modus, Raum mit Optionen/Neuzuordnung/Labels, Modusdetails, Batterien und Heizung, Temperatur/Feuchte/Lüftung, Fenster/Türen, Beschattung/Melder, Symbolanordnung, Darstellung. Nicht relevante Felder bleiben ausgeblendet. Im Sensor-Modus stehen Preset, zugehöriger Sensor, Skala und Ringfarben zusammen im Block „Ring-Anzeige“.
+
+„Entitäten dem Raum neu zuordnen“ bereinigt und ergänzt die raumbezogenen Zuordnungen anhand des gewählten Bereichs und der Filter. Passende eigene Slot-Entitäten sowie ausdrücklich gewählte Entitäten ohne Bereich bleiben erhalten. Slot-Entitäten aus fremden Räumen verlieren ihre Entitätszuordnung, nicht ihren Slottyp. Gruppen-Einschlusslabels werden beim Neuzuordnen streng auf bereits ausgewählte Fenster, Beschattung und Melder angewendet. Prüfe deshalb die Vorschau, bevor du speicherst.
+
+Vorschauänderungen werden erst mit „Speichern“ im HA-Dialog dauerhaft. Der Editor speichert überwiegend Abweichungen von Standardwerten. Beim Ändern einer Position schreibt er die vollständige Slotbelegung.
+
+## Labels
+
+Es zählen Label-IDs an Entitäten und an deren Geräten, nicht Labels an Bereichen. Geräte-Labels können nur berücksichtigt werden, wenn Home Assistant sie in `hass.devices` bereitstellt; fehlen sie dort, verwende Entitäts-Labels. Ihre tatsächliche Bereitstellung ist noch im echten HA zu prüfen.
+
+| Feld | Wirkung |
 | --- | --- |
-| `room` | `area`, `filter_by_area` (nur Entitäten dieses Bereichs anbieten, Standard `true`), `show_name`, `show_icon` (beide Standard `true`), `name` und `icon` (leer = Name und Icon des Bereichs) |
-| `windows` | `binary_sensor`-Entitäten (Geräteklasse Fenster, Tür oder Öffnung); Tippen auf das Symbol öffnet die Übersicht |
-| `covers` | Rollläden und Beschattung; Tippen öffnet die Bedienung mit Positionsregler |
-| `motion` | Bewegungs-, Belegungs- oder Präsenzmelder |
-| `vent` | Lüftungsempfehlung (Text) oder eine Zahl wie CO₂; zeigt den Wert in der Mitte |
-| `vent_aware` | Standard `true`: bei *Lüften* ruhen die Zeitwarnungen, bei *Schließen* warnt ein offenes Fenster nach 3 Minuten |
-| `light_labels`, `switch_labels`, `scene_labels`, `power_labels`, `battery_labels`, `media_labels`, `safety_labels`, `heat_label` | Siehe [Labels](#labels) |
+| `labels_exclude` | Globale Ausschlussliste für Raumgruppen und Editorvorschläge/-auswahl |
+| `light_labels`, `switch_labels`, `scene_labels`, `power_labels`, `battery_labels`, `media_labels`, `safety_labels` | Einschluss je Raumgruppe |
+| `light_exclude_labels`, `switch_exclude_labels`, `scene_exclude_labels`, `power_exclude_labels`, `battery_exclude_labels`, `media_exclude_labels`, `safety_exclude_labels` | Zusätzlicher Ausschluss je Raumgruppe |
+| `window_labels`, `cover_labels`, `motion_labels` | Einschluss für Vorschläge und Auswahl von Fenstern/Türen, Beschattung und Bewegungs-/Präsenzmeldern |
+| `window_exclude_labels`, `cover_exclude_labels`, `motion_exclude_labels` | Zusätzliche Ausschlüsse dieser Auswahlgruppen |
+| `heat_label`, `heat_exclude_labels` | Einschluss/Ausschluss für Heizplan-, Automations- und Sollwertvorschläge; `heat_label` akzeptiert auch mehrere Label-IDs |
 
-### Warnungen für offene Fenster, Türen und Beschattung
+Ausschluss gewinnt gegen Einschluss; globale und gruppeneigene Ausschlüsse werden kombiniert. Leerer Einschluss bedeutet grundsätzlich alle passenden Entitäten des Raums. Für Licht ohne eigene Auswahl gelten vorhandene Standardlabels: Deutsch „Hauptbeleuchtung“ und „Ambiente Beleuchtung“, Englisch „Main lighting“ und „Ambient lighting“, mit Rückfall auf die andere Sprache. Fehlen diese Labels, gilt eine gemeinsame Liste. Heizungsstandard: „Heizung“ bzw. „Heating“.
 
-`warn_after` und `alert_after` nehmen Minuten für `door`, `window` und `cover`; `0` schaltet eine Stufe aus.
+Raumgruppen setzen eine Bereichszuordnung an Entität oder Gerät voraus. Bei mehreren Einschlusslabels erscheint eine Entität unter dem ersten passenden Label, ohne doppelte Zählung innerhalb der Gruppe. Labels stehen im Raumblock; zusätzliche Gruppenfelder erscheinen bedarfsabhängig, Leistung auch bei aktivem Leistungspreset.
 
-| | Orange nach | Rot nach |
-| --- | --- | --- |
-| `door` (Garagen-Modus) | 15 | 30 |
-| `window` | 15 | 30 |
-| `cover` | 0 (aus) | 0 (aus) |
+Gruppen aktualisieren sich direkt. Bereits explizit gespeicherte Fenster-/Beschattungs-/Melderzuordnungen werden nicht allein durch eine Labeländerung gelöscht: nutze „Neu zuordnen“. Die Ausschlüsse sind kein allgemeiner Sichtbarkeits- oder Zugriffsfilter für beliebige manuell belegte Custom-Slots.
 
-Sind beide Fensterwerte `0`, sind offene Fenster sofort rot. Rot blinkt während des Heizens; wer reduzierte Bewegung eingestellt hat, sieht kein Blinken.
+```yaml
+labels_exclude: [nicht_anzeigen]
+light_labels: [hauptlicht, ambiente]
+light_exclude_labels: [dekoration]
+window_labels: [lueften]
+window_exclude_labels: [ignorieren]
+heat_label: [heizung]
+```
 
-### Außentemperatur
+Das alte globale `labels_include` entfällt: aus vorhandener YAML entfernen und nötigenfalls durch Gruppen-Einschlussfelder ersetzen.
+
+## Fenster, Beschattung und Lüftung
+
+| Option | Inhalt |
+| --- | --- |
+| `windows` | Liste von `binary_sensor`-Entitäten der Klassen Fenster/Tür/Öffnung |
+| `covers` | Liste von Beschattungsentitäten; Popup mit Bedienung und Positionsregler |
+| `motion` | Liste von Bewegungs-, Belegungs- oder Präsenzmeldern |
+| `vent` | Entität mit Lüftungsempfehlung oder numerischem Wert |
+| `vent_aware` | Standard `true`; bei Lüftungsempfehlung „Lüften“ ruhen Zeitwarnungen, bei „Schließen“ gilt eine kurze Warnfrist von 3 Minuten |
+
+`warn_after` und `alert_after` enthalten Minuten je `door`, `window` und `cover`. Standard: Tor/Fenster 15/30 Minuten, Beschattung 0/0 (Zeitstufen aus). Eine einzelne `0` deaktiviert die entsprechende Stufe. Bei Fenstern mit beiden Stufen auf `0` ist offen sofort rot. Im Thermostat-Modus hängt das Warnblinken von der Heizsituation ab; im Sensor-Modus kann die rote Zeitstufe auch ohne Heizinformation blinken. Reduzierte Bewegung unterdrückt Animationen.
+
+### Außentemperatur und Einheiten
 
 ```yaml
 outdoor:
@@ -99,232 +182,124 @@ outdoor:
   min_room_temp: 16
 ```
 
-Bei offenem Fenster und vorhandenem Außensensor erscheint eine Schneeflocke, wenn es draußen mindestens `cold_diff` K kälter ist (nach der Orange-Zeit), und sofort eine Flamme, wenn es mindestens `heat_diff` K wärmer ist. Fällt der Raum unter `min_room_temp`, wird das Symbol sofort rot; `0` schaltet den jeweiligen Wert aus. Standard 10 K, 3 K und 16 °C.
+Dieses Beispiel gilt für ein Celsius-System. Die Karte folgt `hass.config.unit_system.temperature`. Sensorwerte mit explizitem `°C` oder `°F` werden bei abweichender Einheit umgerechnet.
 
-## Labels
-
-| Option | Standard |
-| --- | --- |
-| `light_labels` | Deutsch: `Hauptbeleuchtung`, `Ambiente Beleuchtung`; Englisch: `Main lighting`, `Ambient lighting`. Gibt es in deiner Sprache keines davon, gelten die Labels der anderen Sprache |
-| `switch_labels`, `scene_labels`, `power_labels`, `battery_labels`, `media_labels`, `safety_labels` | Kein Standard: leer bedeutet alle Entitäten des Raums |
-| `heat_label` | Deutsch: `Heizung`; Englisch: `Heating` |
-
-Die [Gruppen](#gruppen) berücksichtigen nur Entitäten, die zum Raum gehören: Die Entität oder ihr Gerät muss dem Bereich `room.area` zugeordnet sein. Ohne Labels erscheinen alle passenden Entitäten des Raums. Mit Labels erscheinen nur Entitäten, die eines dieser Labels tragen, im Popup nach Label gruppiert in der Reihenfolge deiner Liste; eine Entität steht unter ihrem ersten passenden Label. Die Einträge sind Label-IDs, der Editor bietet sie zur Auswahl an. Die Label-Felder im Editor erscheinen nur, wenn ein Slot die Gruppe nutzt.
-
-Für Lichter ohne `light_labels` gelten die Standard-Labels, falls es sie gibt; sonst zeigt das Popup eine Liste. Das Heizungs-Label schränkt im Editor die Vorschläge für Zeitplan, Automation und Sollwerte ein. Eigene Labels funktionieren genauso.
-
-## Gruppen
-
-Sieben Slot-Typen fassen eine Gruppe von Entitäten des Raums zusammen. Tippen auf das Symbol öffnet ein Popup mit allen Entitäten der Gruppe. Popups bleiben nach einer Aktion offen; Escape schließt sie.
-
-| `type` | Entitäten | Symbol | Popup |
-| --- | --- | --- | --- |
-| `light` | `light` | Leuchtet, wenn ein Licht an ist, Badge mit der Anzahl | Schalter je Licht, *Alle an* und *Alle aus*, „An seit 12 min · 60 %“ |
-| `switch` | `switch` | Leuchtet, wenn ein Schalter an ist, Badge mit der Anzahl | Schalter je Entität, *Alle an* und *Alle aus*, „An seit 12 min“ |
-| `scene` | `scene` | Farbig, wenn eine Szene aktiv ist, Name als Tooltip | Tippen auf eine Zeile aktiviert die Szene, „Zuletzt vor 5 min“, die aktive Szene ist markiert |
-| `power` | `sensor` mit Geräteklasse `power` | Summe als Text unter dem Symbol | Summe und alle Sensoren, höchster Wert zuerst |
-| `battery` | `sensor` mit Geräteklasse `battery` (Einheit %) | Niedrigster Stand als Icon und Text, Badge mit der Zahl schwacher Geräte | Alle Sensoren, niedrigster zuerst |
-| `media` | `media_player` | Farbig, wenn etwas spielt, Badge ab zwei Playern, Titel als Tooltip, kein Text | Je Player Zurück, Play/Pause, Weiter und Lautstärke; *Alle pausieren* |
-| `safety` | `binary_sensor` mit Geräteklasse `smoke`, `moisture`, `gas`, `carbon_monoxide` oder `safety` | Grau bei Entwarnung, bei Alarm rot und blinkend, Badge mit der Zahl ausgelöster Melder | Alle Melder, Alarme zuerst mit der Dauer |
-
-### Szenen
-
-Der Zustand einer Szene ist der Zeitpunkt ihrer letzten Aktivierung. Als aktiv gilt die zuletzt aktivierte Szene, solange keine ihrer Entitäten sich seitdem geändert hat (zehn Sekunden nach der Aktivierung werden toleriert). Stellst du danach ein Licht nach, ist die Szene nicht mehr aktiv. Nach einem Neustart von Home Assistant ist keine Szene aktiv. Szenen ohne Eintrag in der Entitätenliste, etwa YAML-Szenen ohne `id`, lassen sich keinem Bereich zuordnen und erscheinen nicht.
-
-### Leistung
-
-Die Karte addiert alle Sensoren in Watt (mW, W, kW, MW und GW werden umgerechnet); Sensoren, die nicht verfügbar sind oder keine Zahl liefern, bleiben außen vor. Die Slot-Option `unit` legt die Anzeige fest: `auto` (Standard) zeigt unter 100 W ganze Watt und ab 100 W Kilowatt mit höchstens zwei Nachkommastellen („85 W“, „0,15 kW“, „1,23 kW“); `W` und `kW` legen die Einheit fest. Das Symbol ist unter 1 W grau. Farben nach Wert (in Watt) funktionieren wie bei einer eigenen Entität mit `ranges` und `color`. Sensoren, die dieselbe Last messen, sollten das Label nur einmal tragen, sonst zählt die Summe sie doppelt.
-
-### Batterien
-
-Es zählen nur Sensoren mit der Einheit `%`. Das Symbol zeigt den niedrigsten Stand in der Farbe von `colors.battery`; das Badge zählt die Geräte unter der ersten Grenze dieser Farben. Batterien von Thermostaten im Raum sind eingeschlossen.
-
-### Medien
-
-Ein Player gilt als aktiv, wenn er `playing` oder `buffering` meldet, und standardmäßig auch, wenn er nur `on` meldet. Mit der Slot-Option `on_is_active: false` zählen nur spielende Player. Pausierte Player zeigen ihre eigene Farbe ohne Leuchten. Das Popup zeigt Zurück, Play/Pause und Weiter nur, wenn der Player sie unterstützt, und den Lautstärkeregler nur, wenn er die Lautstärke setzen kann. Gruppen- und Einzelplayer (zum Beispiel Sonos) erscheinen beide; Labels vermeiden Doppelte.
-
-### Sicherheit
-
-Der Zustand `on` der Melder bedeutet Alarm. Die Zustandstexte im Popup stammen von Home Assistant (zum Beispiel „Rauch erkannt“ oder „Trocken“). Wer reduzierte Bewegung eingestellt hat, sieht kein Blinken.
-
-### Farben der Gruppen
-
-Die Farben stellst du im Slot unter `state_colors` ein (Editor: *Farben je Zustand*).
-
-| `type` | Zustandsschlüssel | Standardfarben |
+| Standard | Celsius-System | Fahrenheit-System |
 | --- | --- | --- |
-| `light` | `on`, `off` | Gelb, Grau |
-| `switch` | `on`, `off` | Akzentfarbe, Grau |
-| `scene` | `active`, `idle` | Akzentfarbe, Grau |
-| `media` | `playing`, `paused`, `idle` | Akzentfarbe, Hellblau, Grau |
-| `safety` | `alarm`, `ok`, `unknown` | Rot, Grau, Grau |
-| `power` | `ranges`, `color` | Akzentfarbe ab 1 W, sonst Grau |
-| `battery` | Nutzt `colors.battery` | Rot, Orange, Grün |
+| Kaltdifferenz | 10 K | 18 °F Differenz |
+| Wärmedifferenz | 3 K | 5,5 °F Differenz |
+| Raum-Untergrenze | 16 °C | 61 °F |
+| Temperatur-Sensorring | 16–32 °C | 60–90 °F |
+| Temperatur-Farbvorschlag | 18/24/27 °C | 64/75/81 °F |
+
+Bei offenem Fenster erscheint die Kältewarnung nach der Warnfrist, wenn die Kaltdifferenz erreicht ist. Bei gleichzeitig unterschrittener Raum-Untergrenze ist diese Kältewarnung sofort kritisch. Die Wärmewarnung erscheint bei erreichter Wärmedifferenz sofort. Lüftungsempfehlungen können die Anzeige beeinflussen. `0` deaktiviert die jeweilige Differenz bzw. die Raum-Untergrenze.
+
+Eigene Temperaturgrenzen, `sensor.min/max` des Temperaturpresets und eigene Temperatur-Farbbereiche gelten in der aktuellen Systemeinheit. Gespeicherte Zahlen werden bei einem Systemwechsel nicht automatisch umgerechnet: eigene YAML-Werte prüfen und anpassen. Nur nicht konfigurierte Standardwerte wechseln automatisch. Fahrenheit-Standardwerte sind bewusst gerundet.
+
+## Raumgruppen
+
+Tippen auf ein Gruppensymbol öffnet dessen Popup. Popups bleiben nach Aktionen offen; Escape schließt sie.
+
+| Slottyp | Quelle und Verhalten |
+| --- | --- |
+| `light` | Lichter, Anzahl eingeschalteter Entitäten; Einzelschalter und Alle an/aus, Dauer und ggf. Helligkeit |
+| `switch` | Schalter, Anzahl eingeschalteter Entitäten; Einzelschalter und Alle an/aus, Dauer |
+| `scene` | Szenen mit Registryeintrag und Bereich; Aktivieren, letzte Nutzung, Aktivmarkierung |
+| `power` | Sensoren der Klasse `power`; Summe und sortierte Einzelwerte |
+| `battery` | Batteriesensoren mit `%`; niedrigster Stand und Anzahl unter der Warnschwelle, Liste aufsteigend |
+| `media` | Mediaplayer; Aktivstatus, Wiedergabe- und unterstützte Lautstärkesteuerung, Alle pausieren |
+| `safety` | Rauch/Wasser/Gas/CO/Sicherheitsmelder; Alarmanzahl, Zustand und Dauer |
+
+Szenenaktivität ist eine Näherung: zuletzt aktivierte Szene, deren Mitglieder sich danach nicht geändert haben, mit 10 Sekunden Toleranz. Nach einem HA-Neustart ist keine Szene aktiv. YAML-Szenen benötigen einen Registryeintrag, typischerweise durch `id`, und einen Bereich.
+
+Leistung wird aus mW/W/kW/MW/GW in Watt summiert; ungültige oder nicht verfügbare Werte werden übersprungen. Slotoption `unit: auto` zeigt unter 100 W ganze Watt, darüber kW mit höchstens zwei Nachkommastellen; `W`/`kW` fixieren die Anzeige. Doppelte Messung derselben Last mit Labels vermeiden.
+
+Medien zählen `playing`, `buffering` und standardmäßig `on` als aktiv; `on_is_active: false` nimmt `on` aus. Pausierte Player haben eine eigene Farbe. Gruppen- und Einzelplayer können gleichzeitig erscheinen; Labels vermeiden Doppelungen. Sicherheitsmelder behandeln `on` als Alarm; Zustandstexte kommen aus HA.
 
 ## Anordnung der Symbole
 
-`slots` weist vierzehn Positionen je eine Funktion zu: `corner_tl`, `top`, `upper_left`, `upper_right`, `middle_left`, `middle_right`, `lower_left`, `lower_center`, `lower_right`, `bottom_left`, `bottom_right`, `corner_tr`, `corner_bl`, `corner_br`. `middle_left` und `middle_right` liegen neben dem Ring, `bottom_left` und `bottom_right` darunter im äußeren Bereich.
+Positionen: `corner_tl`, `top`, `upper_left`, `upper_right`, `middle_left`, `middle_right`, `lower_left`, `lower_center`, `lower_right`, `bottom_left`, `bottom_right`, `corner_tr`, `corner_bl`, `corner_br`.
 
-| `type` | Funktion |
-| --- | --- |
-| `none` | Leer |
-| `room` | Raum-Icon und Name |
-| `window`, `light`, `cover`, `presence` | Eingebaute Funktionen mit Zustandsfarben und Übersicht bzw. Bedienung beim Tippen |
-| `switch`, `scene`, `power`, `battery`, `media`, `safety` | [Gruppen](#gruppen) des Raums |
-| `mode`, `schedule` | Heizmodus und Zeitplan (nur im Thermostat-Modus) |
-| `comfort`, `eco` | Sollwert-Pill mit der Entität `comfort` bzw. `eco` (nur im Thermostat-Modus) |
-| `temp_down`, `temp_up` | Minus- und Plus-Taste für die Solltemperatur (nur im Thermostat-Modus; mit `appearance.temp_buttons: false` ausgeblendet) |
-| `custom` | Beliebige Entität |
+Slottypen: `none`, `room`, `window`, `light`, `cover`, `presence`, `switch`, `scene`, `power`, `battery`, `media`, `safety`, `mode`, `schedule`, `comfort`, `eco`, `temp_down`, `temp_up`, `custom`. Die letzten Heizungsfunktionen von `mode` bis `temp_up` gelten nur im Thermostat-Modus.
 
-Ohne `slots` gilt im Thermostat-Modus: `corner_tl` Raum, `top` Fenster, `upper_left` Licht, `upper_right` Beschattung, `lower_left` Präsenz, `lower_center` Modus, `lower_right` Zeitplan, `middle_left` Minus, `middle_right` Plus, `bottom_left` Komfort und `bottom_right` Eco. Der Garagen-Modus belegt `corner_tl`, `top`, `upper_left` und `lower_left`; die übrigen Positionen sind frei. In eigenen `slots` bleibt die linke obere Ecke *Raum*, solange du sie nicht belegst. Ältere Konfigurationen mit eigenen `slots` behalten die Pills für `comfort` und `eco` sowie die Plus/Minus-Tasten automatisch, solange du diese Positionen nicht belegst; setze eine Position auf `none`, um sie auszublenden.
+Ohne eigene Belegung nutzt Thermostat: Raum oben links, Fenster oben, Licht/Beschattung oben seitlich, Präsenz/Modus/Zeitplan unten, Minus/Plus mittig seitlich, Komfort/Eco unten außen. Garage nutzt Raum/Fenster/Licht/Präsenz; Sensor zusätzlich Beschattung. Bei eigenen Layouts bleibt `corner_tl` standardmäßig Raum. Ältere Thermostat-Layouts ergänzen Sollwerte und Tasten auf unbelegten Standardpositionen; `type: none` unterdrückt die jeweilige Position ausdrücklich.
 
 ```yaml
 slots:
   upper_right:
     type: custom
     entity: sensor.wohnzimmer_co2
-    label: state        # none, state, name oder text
+    label: state
     ranges:
       - {above: 800, color: "#f59e0b"}
       - {above: 1200, color: "#ef4444"}
   corner_tr:
     type: custom
-    entity: switch.wohnzimmer_ventilator
-    tap_action: toggle   # more-info (Standard), toggle oder none
+    entity: switch.ventilator
+    tap_action: toggle
     hold_action: more-info
+  corner_br: {type: power, unit: auto}
 ```
 
-| Slot-Option | Bedeutung |
-| --- | --- |
-| `entity` | Pflicht bei `custom` |
-| `label`, `label_text` | Text unter dem Symbol: keiner, Zustand (Standard), Name oder eigener Text |
-| `icon`, `icon_off` | Icon aktiv und inaktiv; ohne `icon` gilt das Zustands-Icon von Home Assistant |
-| `tap_action`, `hold_action` | `more-info` (Standard beim Tippen), `toggle` oder `none` (Standard beim langen Druck) |
-| `state_colors` | Farbe je Zustand, zum Beispiel `{ "on": "#f59e0b" }` |
-| `ranges`, `color` | Für Zahlenwerte: `[{ above, color }]` und die Farbe unter der ersten Grenze. Auch für `power` (in Watt) |
-| `unit` | Nur `power`: `auto` (Standard), `W` oder `kW` |
-| `on_is_active` | Nur `media`: Standard `true`, der Zustand `on` zählt als aktiv |
+Slotoptionen: `entity` für Custom, `label: none|state|name|text`, `label_text`, `icon`, `icon_off`, `tap_action` und `hold_action` (`more-info|toggle|none`), `state_colors`, `ranges` und `color`. Standard: Zustandstext, Tippen `more-info`, langer Druck `none`. Ohne eigenes Icon gilt bei Custom das HA-Zustandsicon. `unit` gilt nur für Leistung, `on_is_active` nur für Medien.
 
-## Farben
+## Farben und Icons
 
-Farben sind immer Hex-Werte (in YAML in Anführungszeichen). Der Editor zeigt die Standardfarben; gespeichert werden nur Abweichungen. Im Design `theme` folgen die Standardfarben dem Theme des Dashboards.
+Hex-Farben in YAML immer zitieren. Numerische `ranges` verwenden `above` inklusive Grenze und die Farbe der höchsten erreichten Grenze; Batterien verwenden `below`. `base` gilt außerhalb der Bereiche. Bei Slot-Farben heißt die Grundfarbe `color` statt `base`.
 
 | Schlüssel | Inhalt |
 | --- | --- |
-| `colors.ring` | Thermostat-Ring: `heating`, `ready`, `off`, `offline`, `marker` |
-| `colors.risk` | Fenster-Symbole: `cold`, `heat`, `low` |
-| `colors.door` | Garagen-Ring: `closed`, `open`, `warn`, `alert`, `moving`, `offline` |
-| `colors.vent` | `states` je Empfehlung oder `ranges` für Zahlen, mit `base` als Farbe unter der ersten Grenze |
-| `colors.battery` | `ranges` `[{ below, color }]` und `base` (Standard: unter 15 % rot, unter 30 % orange); gilt auch für die Gruppe `battery` |
-| `colors.temperature`, `colors.humidity` | `ranges` `[{ above, color }]` und `base`; der Editor bietet eine Vorlage an |
+| `colors.ring` | `heating`, `ready`, `off`, `offline`, `marker` |
+| `colors.door` | `closed`, `open`, `warn`, `alert`, `moving`, `offline` |
+| `colors.risk` | `cold`, `heat`, `low` |
+| `colors.vent` | `states` oder numerische `ranges` plus `base` |
+| `colors.battery` | `ranges: [{below, color}]` plus `base`, gemeinsam für Thermostate und Batteriegruppe |
+| `colors.temperature`, `colors.humidity`, `colors.sensor` | `ranges: [{above, color}]` plus `base` |
 
-Ein Wert bekommt die Farbe der höchsten Grenze, die er erreicht (einschließlich); bei Batterien gilt die niedrigste passende Grenze.
+Im Slot setzt `state_colors` je nach Typ: Licht/Schalter `on/off`, Szenen `active/idle`, Medien `playing/paused/idle`, Sicherheit `alarm/ok/unknown`.
 
-```yaml
-colors:
-  ring: {heating: "#f97316"}
-  temperature:
-    base: "#64B5F6"
-    ranges:
-      - {above: 18, color: "#81C784"}
-      - {above: 24, color: "#f59e0b"}
-```
-
-## Icons
-
-`icons` ersetzt die Standard-Icons; ohne Eintrag gilt der Standard. Das Icon der Gruppe `battery` folgt dem niedrigsten Stand, und die Tasten `temp_down` und `temp_up` haben feste Symbole; beides lässt sich nicht ändern.
-
-| Schlüssel | Standard |
-| --- | --- |
-| `window`, `window_open` | `mdi:window-closed`, `mdi:window-open` |
-| `light`, `light_off` | `mdi:lightbulb-on`, `mdi:lightbulb-outline` |
-| `switch`, `switch_off` | `mdi:toggle-switch`, `mdi:toggle-switch-off-outline` |
-| `scene_active`, `scene` | `mdi:palette`, `mdi:palette-outline` |
-| `power` | `mdi:flash` |
-| `media`, `media_off` | `mdi:speaker-wireless`, `mdi:speaker-off` |
-| `safety`, `safety_alarm` | `mdi:shield-check`, `mdi:shield-alert` |
-| `cover`, `cover_open` | `mdi:blinds`, `mdi:blinds-open` |
-| `presence`, `presence_off` | `mdi:motion-sensor`, `mdi:motion-sensor-off` |
-| `mode`, `mode_off` | `mdi:fire`, `mdi:fire-off` |
-| `schedule`, `comfort`, `eco` | `mdi:calendar-clock`, `mdi:white-balance-sunny`, `mdi:leaf` |
-| `temp`, `humidity`, `vent` | `mdi:thermometer`, `mdi:water-percent`, `mdi:air-filter` |
-| `risk_cold`, `risk_heat`, `risk_low` | `mdi:snowflake`, `mdi:fire`, `mdi:snowflake-alert` |
-| `door`, `door_open` | `mdi:garage`, `mdi:garage-open` |
+`icons` überschreibt die Standards über `window`, `window_open`, `light`, `light_off`, `switch`, `switch_off`, `scene`, `scene_active`, `power`, `media`, `media_off`, `safety`, `safety_alarm`, `cover`, `cover_open`, `presence`, `presence_off`, `mode`, `mode_off`, `schedule`, `comfort`, `eco`, `temp`, `humidity`, `vent`, `risk_cold`, `risk_heat`, `risk_low`, `door`, `door_open` und `sensor`. Ohne Eintrag gelten die eingebauten MDI-Icons bzw. im Sensorzentrum das Preset-Icon. Das Batteriegruppen-Icon folgt dem Ladestand; Plus/Minus sind fest.
 
 ## Darstellung
 
-| `appearance`-Schlüssel | Bedeutung / Standard |
+Alle folgenden Felder stehen unter `appearance`.
+
+| Schlüssel | Werte / Standard |
 | --- | --- |
-| `design` | `dark` (Standard, eigenes Design) oder `theme` (Farben, Rundung und Rahmen des Dashboards) |
-| `accent` | Akzentfarbe; Standard Türkis, im Theme-Design die Primärfarbe |
-| `icon_size`, `text_size` | Symbole 20–52 px (Standard 34), Texte darunter 8–18 px (Standard 11) |
-| `radius` | 0–50 px; Standard 24 (dunkel) bzw. die Rundung des Themes |
-| `border_width`, `border_color` | 0–8 px (Standard 1), `0` blendet den Rahmen aus |
-| `background`, `opacity`, `blur` | Hintergrundfarbe, Deckkraft 0–100 % und Unschärfe 0–40 px hinter der Karte (Glaseffekt, braucht Deckkraft unter 100) |
-| `shadow` | `false` entfernt Schatten und Leuchten |
-| `temp_buttons` | Hauptschalter für die Plus/Minus-Tasten, siehe [Thermostat-Modus](#thermostat-modus) |
+| `design` | `dark` (Standard) oder `theme` |
+| `accent` | Akzentfarbe; Türkis bzw. Theme-Primärfarbe |
+| `icon_size`, `text_size` | 20–52 px (34) bzw. 8–18 px (11) |
+| `icon_style` | `none` (Standard), `circle`, `rounded`; Hintergründe für Positionssymbole einschließlich Raum |
+| `font` | `theme` (Standard), `sans`, `rounded`, `serif`, `mono`, `condensed`, `custom` |
+| `font_custom` | Name/Schriftstapel einer bereits verfügbaren Schrift; lädt keine Schrift herunter |
+| `value_weight` | 300, 400, 500, 600 (Standard), 700; tatsächliche Darstellung abhängig von Schrift |
+| `ring_width` | 0–12, Standard 4; 0 blendet die Ringlinien aus |
+| `center_scale` | 50–150 %, Standard 100; Wert/Icon/Zusatzzeile in allen Modi |
+| `sub_row` | Standard `true`; optionale Temperatur-/Feuchtezeile unter dem Zentrum |
+| `temp_buttons` | Standard `true`, nur Thermostat |
+| `radius` | 0–50 px, Standard 24 bzw. Theme |
+| `border_width`, `border_color` | 0–8 px (Standard 1), 0 ohne Rahmen |
+| `background`, `opacity`, `blur` | Hintergrund, 0–100 % Deckkraft, 0–40 px Hintergrundunschärfe; Glaseffekt braucht Deckkraft unter 100 |
+| `shadow` | `false` entfernt Kartenschatten/Leuchten |
 
-Das Popup bleibt deckend; sein Hintergrund folgt `background`.
+Schriften stammen vom Gerät oder bereits geladenen Dashboard-Ressourcen; fehlende Schriften fallen auf Alternativen zurück. Das Popup bleibt deckend und folgt der Hintergrundfarbe.
 
-## Editor
-
-Gültige Änderungen aktualisieren die Vorschau sofort; dauerhaft gespeichert wird mit **Speichern** im Home-Assistant-Dialog. Die Bereiche in der Reihenfolge: Modus, Bereich und **Raumanzeige**, Thermostate oder Tor mit **Warnstufen**, Farben je Zustand bzw. Ring, Batterien, Temperatur und Luftfeuchte, Lüftung, **Fenster und Türen**, **Beschattung und Melder**, **Heizplan und Sollwerte**, **Labels (optional)**, die **Anordnung der Symbole** mit ihren vierzehn Positionen und **Darstellung** mit **Kartenstil**. Farbbereiche erscheinen nur dort, wo sie zutreffen, und zeigen den Standard als Platzhalter. Die Schaltflächen zum Zurücksetzen entfernen deine Abweichungen eines Bereichs.
-
-Eine alte Konfiguration mit flachen Schlüsseln (zum Beispiel `climate` oder `card_radius`) zeigt in der Karte eine Fehlermeldung mit dem Schlüssel und seinem neuen Namen. Der Editor öffnet sie trotzdem und schreibt die neue Struktur, sobald du etwas änderst. Sobald du eine Position änderst, schreibt der Editor die vollständige Belegung in die Konfiguration.
+„Darstellung auf Standard zurücksetzen“ verlangt einen zweiten Tipp. Es entfernt Design-, Akzent-, Größen-, Schrift-, Ring- und Kartenstilabweichungen, nicht Entitäten, Positionen, eigene Icons oder Werte-/Slotfarben. Separate Farb-Resets betreffen nur ihren jeweiligen Bereich.
 
 ## Tastatur
 
-Mit Tab erreichst du jedes Symbol sowie jede Zeile und jeden Schalter eines offenen Popups. Enter oder Leertaste tippt, Umschalt + Enter oder Umschalt + Leertaste ist der lange Druck. Escape schließt ein Popup; der Fokus kehrt zum Symbol zurück und bleibt bei Aktualisierungen auf demselben Element. Das Popup wird als Dialog angesagt, Schalter melden ihren Zustand.
+Tab navigiert durch Symbole und Popup-Steuerungen. Enter/Leertaste tippt; Umschalt+Enter/Leertaste entspricht langem Druck. Escape schließt das Popup und führt den Fokus zurück. Die tatsächliche Fokusbedienung ist für 0.10.0 noch im echten Browser/HA zu prüfen.
 
-## Vollständiges Beispiel
+## Migration, Fehlersuche und Prüfstand
 
-```yaml
-type: custom:shfd-room-tile-card
-thermostats: [climate.wohnzimmer]
-room: {area: wohnzimmer, name: Wohnzimmer}
-temperature: sensor.wohnzimmer_temperatur
-humidity: sensor.wohnzimmer_luftfeuchte
-vent: sensor.freshairiq_wohnzimmer_aktion
-windows: [binary_sensor.wohnzimmer_fenster, binary_sensor.terrassentuer]
-covers: [cover.wohnzimmer_rollo]
-motion: [binary_sensor.wohnzimmer_bewegung]
-schedule: schedule.heizplan
-schedule_enabled: automation.heizplan_automation
-comfort: input_number.komforttemperatur
-eco: input_number.ecotemperatur
-outdoor: {temperature: sensor.aussentemperatur}
-warn_after: {window: 10}
-alert_after: {window: 20}
-colors:
-  ring: {heating: "#f97316"}
-appearance: {design: theme, radius: 20}
-```
+- Altes globales `labels_include` entfernen; Gruppenfilter verwenden. Es gibt keinen globalen Einschlussersatz.
+- Alte flache Schlüssel wie `climate`/`card_radius` werden von der Karte mit Ersatzhinweis abgewiesen. Der Editor kann ältere Konfigurationen öffnen und bei Änderungen in die öffentliche Struktur schreiben.
+- Eigene Temperaturgrenzen beim Wechsel des Einheitensystems selbst anpassen.
+- Fehlende Gruppen: Bereichszuordnung, Einschluss- und Ausschlusslabels prüfen. Fehlende Geräte-Labels ggf. durch Entitäts-Labels ersetzen.
+- Bereits ausgewählte Fenster reagieren nicht durch Löschen auf neue Labels: „Neu zuordnen“ verwenden und Vorschau prüfen.
+- Fehlende Plus/Minus: `appearance.temp_buttons`, Thermostat-Modus und belegte Positionen prüfen.
+- Falsche Leistungssumme: überlappende Messungen mit `power_labels` ausfiltern.
+- Fehlende Batterie: Sensor explizit unter `batteries` zuordnen.
+- Nach Updates alle zusammengehörigen Dateien ersetzen, Ressourcen-Version ändern und vollständig neu laden; `room-tile-card.js` nicht zusätzlich registrieren.
 
-### Beispiel mit Gruppen
-
-```yaml
-type: custom:shfd-room-tile-card
-thermostats: [climate.wohnzimmer]
-room: {area: wohnzimmer}
-scene_labels: [abend]          # Label-IDs; leer = alle Szenen des Raums
-slots:
-  upper_left: {type: light}
-  upper_right: {type: scene}
-  corner_tr: {type: power, unit: auto}
-  corner_bl: {type: battery}
-  corner_br: {type: media, on_is_active: false}
-  lower_left: {type: safety}
-  middle_left: {type: switch}   # ersetzt die Minus-Taste
-```
-
-## Fehlersuche
-
-- **Fehlermeldung zu Schlüsseln**: Nutze die Namen aus dieser Anleitung; die Meldung nennt den alten Schlüssel und seinen Ersatz.
-- **Karte fehlt oder der Editor öffnet nicht**: Prüfe die Ressource der Sammlung und ihren Typ JavaScript-Modul, lade dann die komplette Browserseite neu. Registriere `room-tile-card.js` nicht einzeln.
-- **Keine Lichter, Schalter, Szenen oder Sensoren im Popup**: Die Entitäten brauchen den Bereich (`room.area`), an der Entität oder an ihrem Gerät; mit Labels brauchen sie zusätzlich das Label.
-- **Keine Szene erscheint**: Szenen brauchen einen Eintrag in der Entitätenliste (UI-Szenen oder YAML-Szenen mit `id`) und einen Bereich.
-- **Summe der Leistung zu hoch**: Sensoren, die dieselbe Last messen, zählen doppelt; vergib das Label nur an einen davon und nutze `power_labels`.
-- **Mediaplayer doppelt**: Gruppen- und Einzelplayer erscheinen beide; nutze `media_labels`.
-- **Plus/Minus-Tasten fehlen**: Prüfe `appearance.temp_buttons` (`false` blendet sie überall aus) und dass `middle_left` und `middle_right` nicht mit einer anderen Funktion belegt sind.
-- **Keine Batterie angezeigt**: Weise unter `batteries` einen Sensor zu, wenn er nicht am selben Gerät wie das Thermostat hängt.
-- **Falsche Version nach einem Update**: Ersetze alle Dateien eines Releases, ändere den Versionsparameter der Ressource und lade die Seite komplett neu.
+Prüfstand des korrigierten Entwicklungsstands: Syntaxprüfung, 43 gezielte Verhaltenstests, 2128 simulierte Konfigurationen jeweils mit Karten-/Editoraufbau und 192 Popup-Aufbauten ohne erfasste Fehler. Das waren Node-/DOM-Platzhaltertests, keine echte Browser- oder HA-Prüfung. Layout, helles Theme, Mobilansicht, HA-Auswahlkomponenten und tatsächliche Geräte-Labels bleiben im realen System zu prüfen. Siehe [Release Notes 0.10.0](../releases/v0.10.0.md).
