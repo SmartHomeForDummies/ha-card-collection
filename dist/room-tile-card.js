@@ -1,5 +1,5 @@
-/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.9.0
-   Raumkachel mit Thermostat oder Garagentor im Zentrum (eigenständig, ohne button-card)
+/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.10.0
+   Raumkachel mit Thermostat, Garagentor oder Sensor-Wert im Zentrum (eigenständig, ohne button-card)
 
    Aufbau der Datei:
    1. Konstanten, Standard-Icons, Positionen der Symbole (Slots), öffentliche Konfiguration (USER_PATH)
@@ -9,22 +9,26 @@
    5. Texte des Editors (ED) und RoomTileCardEditor
 
    Konfiguration (gruppiert; intern rechnen Karte und Editor mit flachen Schlüsseln, die Umsetzung steht in USER_PATH):
-   mode: thermostat (Standard) | garage (Tor mit Warnstufen "offen seit", Öffnen nur mit Bestätigung, confirm_open)
+   mode: thermostat (Standard) | garage (Tor mit Warnstufen "offen seit", Öffnen nur mit Bestätigung, confirm_open) | sensor (ein Messwert im Ring)
+   sensor: { preset: temperature (Standard) | humidity | co2 | power | custom, entity (co2, custom), min, max (Leistung: Orange ab 80 %, Rot ab 100 % der Skala), icon (Standard an) } · Temperatur und Luftfeuchte nutzen temperature / humidity, Leistung die Leistungssensoren des Raums · Größe des Inhalts: appearance.center_scale
+   Temperatureinheit: Alle Temperaturen und Schwellen gelten in der Einheitensystem-Einstellung von Home Assistant (°C oder °F). Standardwerte sind in °C beschrieben und werden bei °F umgerechnet (Fenster-Warnung: Differenz 18 °F / 5,5 °F, Raum mindestens 61 °F; Sensor-Skala 60–90 °F; Farbvorschläge 64 / 75 / 81 °F); Sensoren mit anderer Einheit werden umgerechnet
    thermostats: [climate, ...] alle gleichwertig · door: cover (Garagen-Modus) · batteries: { <climate>: <sensor> } (sonst automatisch: gleiches Gerät, Geräteklasse battery)
    room: { area, filter_by_area, show_name, show_icon, name, icon } · temperature, humidity, vent (in jedem Modus), vent_aware (Standard an: Lüftungsempfehlung als Kontext der Fensterwarnung)
    windows, covers, motion: Listen · schedule, schedule_enabled, comfort, eco · light_labels, heat_label (Standard je Sprache, siehe DEFAULT_LABELS) · scene_labels, switch_labels, power_labels, battery_labels, media_labels, safety_labels (nur Entitäten mit diesen Labels; leer = alle des Raums)
+   Labels ausschließen: labels_exclude (global, Entitäten mit diesen Labels erscheinen nirgends) · je Gruppe <gruppe>_exclude_labels (zusätzlich zu den globalen), heat_exclude_labels · Ausschließen schlägt Einschließen · heat_label darf eine Liste sein
+   Fenster/Türen, Beschattung, Melder: window_labels, cover_labels, motion_labels (nur diese als Vorschlag und in der Auswahl) und window_exclude_labels, cover_exclude_labels, motion_exclude_labels · Labels zählen an der Entität und an ihrem Gerät
    outdoor: { temperature, cold_diff, heat_diff, min_room_temp } Fenster-Warnung nach Außentemperatur (Standard 10 K / 3 K / 16 °C)
    warn_after / alert_after: { door, window, cover } in Minuten, 0 = Stufe aus (Standard Tor und Fenster 15 / 30, Beschattung aus)
    slots: Belegung der 14 Plätze (type u. a. comfort / eco für die Sollwert-Pills, temp_down / temp_up für die Plus-/Minus-Tasten; je Slot type, entity, unit (Leistung: auto | W | kW), on_is_active (Medien: Zustand „an“ zählt als aktiv, Standard an), label, tap_action, hold_action, state_colors, ranges, color)
-   colors: { ring, risk, door, vent: { states, ranges, base }, battery: { ranges, base }, temperature: { ranges, base }, humidity: { ranges, base } }
+   colors: { ring, risk, door, vent: { states, ranges, base }, battery: { ranges, base }, temperature: { ranges, base }, humidity: { ranges, base }, sensor: { ranges, base } }
            ranges: [{ above, color }] (Batterie: [{ below, color }]), base = Grundfarbe; Farben immer als Hex. Standardfarben sind CSS-Variablen (--hrc-ok, ...), im Theme-Design die Farben des Dashboards.
-   icons: { window, window_open, light, ... } · appearance: { design, accent, icon_size, text_size, temp_buttons, radius, border_width, border_color, background, opacity, blur, shadow }
+   icons: { window, window_open, light, ... } · appearance: { design, accent, icon_size, text_size, icon_style (none | circle | rounded), font (theme | sans | rounded | serif | mono | condensed | custom), font_custom, value_weight (300–700, Standard 600), ring_width (Standard 4, 0 = ohne Ring), center_scale (Standard 100 %), sub_row (Standard an), temp_buttons, radius, border_width, border_color, background, opacity, blur, shadow }
    Der Editor zeigt Standardwerte an, gespeichert werden nur Abweichungen. Veraltete flache Schlüssel (z. B. climate, card_radius) setzt die Karte nicht um: sie meldet Schlüssel und neuen Namen;
    der Editor übernimmt sie beim nächsten Ändern in die neue Struktur.
    Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch.
    Tastatur: Tab erreicht alle Symbole; Enter/Leertaste = Tippen, Umschalt + Enter/Leertaste = langer Druck; Escape schließt Popups. */
 
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -76,6 +80,7 @@ const DEFAULT_ICONS = {
   icon_humidity: 'mdi:water-percent',
   icon_door: 'mdi:garage',
   icon_door_open: 'mdi:garage-open',
+  icon_sensor: 'mdi:gauge',
 };
 // Welche Icon-Felder zu welcher festen Funktion gehören (werden im Slot-Formular angezeigt)
 const SLOT_ICON_KEYS = {
@@ -128,12 +133,67 @@ const DEFAULT_SLOTS = {
 };
 // Ohne eigene Belegung gilt die Standardbelegung.
 // Fehlt in einer gespeicherten Belegung die linke obere Ecke, bleibt dort wie bisher der Raum (Icon + Name).
+const DEFAULT_SLOTS_SENSOR = {
+  corner_tl: { type: 'room' },
+  top: { type: 'window' },
+  upper_left: { type: 'light' },
+  upper_right: { type: 'cover' },
+  lower_left: { type: 'presence' },
+};
 const DEFAULT_SLOTS_GARAGE = {
   corner_tl: { type: 'room' },
   top: { type: 'window' },
   upper_left: { type: 'light' },
   lower_left: { type: 'presence' },
 };
+// Ohne Thermostat arbeiten der Garagen- und der Sensor-Modus; Sollwert-Funktionen und Heizplan gibt es nur im Thermostat-Modus
+const isThermo = (cfg) => !['garage', 'sensor'].includes(cfg?.mode);
+// Beim Moduswechsel bleiben die Einstellungen der anderen Modi gespeichert (Sommer-/Winter-Umschalten). Der Editor zeigt sie an
+// und bietet „Jetzt entfernen“ an; die Karte ignoriert sie. LEFTOVER_NAMES ordnet jeden Schlüssel einem Anzeigenamen im Editor zu.
+const MODE_LEFTOVERS = {
+  thermostat: ['climate', 'climates', 'batteries', 'schedule', 'schedule_enabled', 'comfort', 'eco'],
+  garage: ['door', 'confirm_open'],
+  sensor: ['sensor_preset', 'sensor_entity', 'sensor_min', 'sensor_max'],
+};
+const LEFTOVER_NAMES = {
+  climate: 'thermostat', climates: 'thermostat', batteries: 'batteries', schedule: 'schedule', schedule_enabled: 'scheduleAuto', comfort: 'comfort', eco: 'eco',
+  door: 'door', confirm_open: 'door', sensor_preset: 'sensor', sensor_entity: 'sensor', sensor_min: 'sensor', sensor_max: 'sensor',
+};
+const modeLeftoverKeys = (cfg) => {
+  const cur = cfg?.mode || 'thermostat';
+  const filled = (v) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length) && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
+  return Object.entries(MODE_LEFTOVERS).filter(([m]) => m !== cur).flatMap(([, ks]) => ks).filter((k) => filled(cfg?.[k]));
+};
+// Schriften der Karte (appearance.font): Schrift-Stapel aus dem Betriebssystem; „theme“ = Schrift des Dashboards, „custom“ = font_custom
+const FONT_STACKS = {
+  sans: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  rounded: 'ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", Nunito, Quicksand, system-ui, sans-serif',
+  serif: 'Georgia, "Times New Roman", Times, serif',
+  mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+  condensed: '"Roboto Condensed", "Arial Narrow", "Helvetica Neue Condensed", "Segoe UI Narrow", sans-serif',
+};
+const FONT_WEIGHTS = [300, 400, 500, 600, 700];
+// Temperatureinheit: Home Assistant liefert Thermostate und Temperatursensoren in der Einheit des Einheitensystems (°C oder °F). Alle Schwellen der Karte
+// gelten in dieser Einheit; Standardwerte sind in °C beschrieben und werden bei °F umgerechnet. Sensoren mit eigener Einheit werden umgerechnet.
+const sysTempUnit = (hass) => (/F/i.test(String(hass?.config?.unit_system?.temperature || '')) ? '°F' : '°C');
+const isFahrenheit = (hass) => sysTempUnit(hass) === '°F';
+const diffUnit = (hass) => (isFahrenheit(hass) ? '°F' : 'K');
+const tempUnitOf = (hass, id) => {
+  const u = id ? hass?.states?.[id]?.attributes?.unit_of_measurement : null;
+  return u === '°F' || u === '°C' ? u : sysTempUnit(hass);
+};
+// Wert eines Temperatursensors in der Systemeinheit (NaN ohne gültigen Zustand)
+const tempOf = (hass, id) => {
+  const e = id ? hass?.states?.[id] : null;
+  if (!e || e.state === '' || e.state === null || !isFinite(Number(e.state))) return NaN;
+  const v = Number(e.state);
+  const from = tempUnitOf(hass, id);
+  const to = sysTempUnit(hass);
+  return from === to ? v : from === '°F' ? ((v - 32) * 5) / 9 : (v * 9) / 5 + 32;
+};
+// °C-Standardwert für °F umrechnen (ganze Grad) bzw. eine Temperaturdifferenz (Faktor 1,8, auf halbe Grad)
+const tF = (c, F) => (F ? Math.round((c * 9) / 5 + 32) : c);
+const dF = (d, F) => (F ? Math.round(d * 1.8 * 2) / 2 : d);
 // Slot-Typen, die nur im Thermostat-Modus sinnvoll sind
 const HEATING_SLOT_TYPES = ['mode', 'schedule', 'comfort', 'eco', 'temp_down', 'temp_up'];
 // Feste Symbole ohne Icon-Einstellung: Plus-/Minus-Tasten der Solltemperatur; Batterie (das Symbol auf der Karte folgt dem niedrigsten Stand)
@@ -154,6 +214,10 @@ const GROUP_DEFS = {
   battery: { popup: 'batteries', labels: 'battery_labels', title: 'batteries', none: 'no_batteries', noneLabels: 'no_batteries_labels', domain: 'sensor.', test: (e) => e?.attributes?.device_class === 'battery' },
   power: { popup: 'power', labels: 'power_labels', title: 'power', none: 'no_power', noneLabels: 'no_power_labels', domain: 'sensor.', test: (e) => e?.attributes?.device_class === 'power' },
 };
+// Ausschluss-Labels je Gruppe: <gruppe>_exclude_labels (zusätzlich zu labels_exclude)
+Object.entries(GROUP_DEFS).forEach(([tp, d]) => {
+  d.exclude = `${tp}_exclude_labels`;
+});
 const GROUP_BY_POPUP = Object.fromEntries(Object.entries(GROUP_DEFS).map(([type, d]) => [d.popup, type]));
 // Leistung: Umrechnung in Watt und Anzeige (auto: unter 100 W in Watt, sonst kW mit höchstens 2 Nachkommastellen)
 const POWER_UNITS = { mW: 0.001, W: 1, kW: 1000, MW: 1000000, GW: 1000000000 };
@@ -172,13 +236,15 @@ const effectiveSlots = (cfg) =>
     ? {
         corner_tl: { type: 'room' },
         // Eigene Belegungen ohne die zusätzlichen Plätze behalten Komfort, Eco und die Plus-/Minus-Tasten wie bisher (Thermostat-Modus)
-        ...(cfg.mode !== 'garage' && cfg.comfort ? { bottom_left: { type: 'comfort' } } : {}),
-        ...(cfg.mode !== 'garage' && cfg.eco ? { bottom_right: { type: 'eco' } } : {}),
-        ...(cfg.mode !== 'garage' && cfg.temp_buttons !== false ? { middle_left: { type: 'temp_down' }, middle_right: { type: 'temp_up' } } : {}),
+        ...(isThermo(cfg) && cfg.comfort ? { bottom_left: { type: 'comfort' } } : {}),
+        ...(isThermo(cfg) && cfg.eco ? { bottom_right: { type: 'eco' } } : {}),
+        ...(isThermo(cfg) && cfg.temp_buttons !== false ? { middle_left: { type: 'temp_down' }, middle_right: { type: 'temp_up' } } : {}),
         ...cfg.slots,
       }
     : cfg?.mode === 'garage'
     ? DEFAULT_SLOTS_GARAGE
+    : cfg?.mode === 'sensor'
+    ? DEFAULT_SLOTS_SENSOR
     : DEFAULT_SLOTS;
 
 const SLOT_ICON_KEY = Object.fromEntries(Object.entries(SLOT_ICON_KEYS).map(([type, keys]) => [type, keys[0]]));
@@ -301,7 +367,7 @@ const limitsOf = (cfg, kind) => {
 const minsSince = (e) => (e?.last_changed ? (Date.now() - new Date(e.last_changed).getTime()) / 60000 : NaN);
 // Stufe: 0 = offen, 1 = lange offen (orange), 2 = zu lange offen (rot)
 const openLevel = (mins, warnAt, alertAt) => (!isFinite(mins) ? 0 : alertAt > 0 && mins >= alertAt ? 2 : warnAt > 0 && mins >= warnAt ? 1 : 0);
-// Fenster und Außentemperatur: Risiko, wenn offenes Fenster den Raum auskühlen (cold) oder überhitzen (heat) lässt.
+// Fenster und Außentemperatur: Risiko, wenn offenes Fenster den Raum auskühlen (cold) oder überhitzen (heat) lässt. Standard in °F: 18 °F / 5,5 °F / 61 °F.
 // Differenz = Raumtemperatur minus Außentemperatur. Standard: Kälte ab 10 K, Hitze ab 3 K, darunter 16 °C Raum = Rot-Stufe.
 const RISK_DEFAULTS = { cold_diff: 10, heat_diff: 3, min_room_temp: 16 };
 const RISK_COLORS = { cold: '#4DD0E1', heat: '#FF7043', low: HEX.alert };
@@ -310,14 +376,15 @@ const RISK_VARS = { cold: 'var(--hrc-risk-cold)', heat: 'var(--hrc-risk-heat)', 
 const RISK_ICON_KEYS = { cold: 'icon_risk_cold', heat: 'icon_risk_heat', low: 'icon_risk_low' };
 const riskIcon = (cfg, kind) => cfg?.[RISK_ICON_KEYS[kind]] || DEFAULT_ICONS[RISK_ICON_KEYS[kind]];
 const fmtK = (x, lang) => Number(x).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: 1 });
-const riskLimit = (cfg, k) => (isNum(cfg?.[k]) ? Number(cfg[k]) : RISK_DEFAULTS[k]);
+const riskDefaults = (hass) => (isFahrenheit(hass) ? { cold_diff: dF(RISK_DEFAULTS.cold_diff, true), heat_diff: dF(RISK_DEFAULTS.heat_diff, true), min_room_temp: tF(RISK_DEFAULTS.min_room_temp, true) } : RISK_DEFAULTS);
+const riskLimit = (cfg, k, hass) => (isNum(cfg?.[k]) ? Number(cfg[k]) : riskDefaults(hass)[k]);
 // mins: Dauer des am längsten offenen Fensters (unbekannt/negativ = sofort zeigen), delay: Mindestdauer für die Kälte-Warnung
-const windowRisk = (room, out, cfg, mins, delay, onlyLow = false) => {
+const windowRisk = (room, out, cfg, mins, delay, onlyLow = false, hass = null) => {
   if (!isFinite(room) || !isFinite(out)) return null;
   const diff = room - out; // positiv: draußen kälter
-  const heatAt = riskLimit(cfg, 'heat_diff');
-  const coldAt = riskLimit(cfg, 'cold_diff');
-  const minRoom = riskLimit(cfg, 'min_room_temp');
+  const heatAt = riskLimit(cfg, 'heat_diff', hass);
+  const coldAt = riskLimit(cfg, 'cold_diff', hass);
+  const minRoom = riskLimit(cfg, 'min_room_temp', hass);
   if (!onlyLow && heatAt > 0 && -diff >= heatAt) return { kind: 'heat', diff: -diff, out };
   if (coldAt > 0 && diff >= coldAt) {
     const low = minRoom > 0 && room < minRoom;
@@ -328,6 +395,14 @@ const windowRisk = (room, out, cfg, mins, delay, onlyLow = false) => {
 // Standardwerte der Editor-Felder: sie werden angezeigt, aber nicht in die Konfiguration geschrieben (nur Abweichungen)
 const FORM_DEFAULTS = {
   mode: 'thermostat',
+  sensor_preset: 'temperature',
+  sensor_icon: true,
+  icon_style: 'none',
+  font: 'theme',
+  value_weight: 600,
+  ring_width: 4,
+  center_scale: 100,
+  sub_row: true,
   area_filter: true,
   show_room_name: true,
   show_room_icon: true,
@@ -362,13 +437,17 @@ const USER_PATH = {
   battery_ranges: 'colors.battery.ranges', battery_color: 'colors.battery.base',
   temp_ranges: 'colors.temperature.ranges', temp_color: 'colors.temperature.base',
   humidity_ranges: 'colors.humidity.ranges', humidity_color: 'colors.humidity.base',
+  sensor_preset: 'sensor.preset', sensor_entity: 'sensor.entity', sensor_min: 'sensor.min', sensor_max: 'sensor.max', sensor_icon: 'sensor.icon',
+  sensor_ranges: 'colors.sensor.ranges', sensor_color: 'colors.sensor.base',
   ...Object.fromEntries(Object.keys(DEFAULT_ICONS).map((k) => [k, `icons.${k.slice(5)}`])),
   design: 'appearance.design', accent: 'appearance.accent', icon_size: 'appearance.icon_size', text_size: 'appearance.text_size', temp_buttons: 'appearance.temp_buttons',
+  icon_style: 'appearance.icon_style', font: 'appearance.font', font_custom: 'appearance.font_custom', value_weight: 'appearance.value_weight',
+  ring_width: 'appearance.ring_width', center_scale: 'appearance.center_scale', sub_row: 'appearance.sub_row',
   card_radius: 'appearance.radius', card_border_width: 'appearance.border_width', card_border_color: 'appearance.border_color',
   card_background: 'appearance.background', card_opacity: 'appearance.opacity', card_blur: 'appearance.blur', card_shadow: 'appearance.shadow',
 };
 const INTERNAL_KEY = Object.fromEntries(Object.entries(USER_PATH).map(([k, p]) => [p, k]));
-const USER_ORDER = ['type', 'mode', 'thermostats', 'door', 'confirm_open', 'room', 'temperature', 'humidity', 'vent', 'vent_aware', 'windows', 'covers', 'motion', 'schedule', 'schedule_enabled', 'comfort', 'eco', 'light_labels', 'scene_labels', 'switch_labels', 'power_labels', 'battery_labels', 'media_labels', 'safety_labels', 'heat_label', 'batteries', 'outdoor', 'warn_after', 'alert_after', 'slots', 'colors', 'icons', 'appearance'];
+const USER_ORDER = ['type', 'mode', 'thermostats', 'door', 'confirm_open', 'sensor', 'room', 'temperature', 'humidity', 'vent', 'vent_aware', 'windows', 'covers', 'motion', 'schedule', 'schedule_enabled', 'comfort', 'eco', 'light_labels', 'scene_labels', 'switch_labels', 'power_labels', 'battery_labels', 'media_labels', 'safety_labels', 'heat_label', 'labels_exclude', 'light_exclude_labels', 'scene_exclude_labels', 'switch_exclude_labels', 'power_exclude_labels', 'battery_exclude_labels', 'media_exclude_labels', 'safety_exclude_labels', 'heat_exclude_labels', 'window_labels', 'window_exclude_labels', 'cover_labels', 'cover_exclude_labels', 'motion_labels', 'motion_exclude_labels', 'batteries', 'outdoor', 'warn_after', 'alert_after', 'slots', 'colors', 'icons', 'appearance'];
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const fromUser = (cfg) => {
   if (!isObj(cfg)) return cfg;
@@ -457,22 +536,58 @@ const windowInfo = (cfg, hass, ids) => {
 const windowRiskFor = (cfg, hass, room, info) => {
   const e = cfg.outdoor_temperature ? hass.states[cfg.outdoor_temperature] : null;
   if (cfg.mode === 'garage' || !info.open.length || !e || !isNum(e.state)) return null;
-  const out = Number(e.state);
+  const out = tempOf(hass, cfg.outdoor_temperature);
   return (
-    windowRisk(room, out, cfg, info.mins, info.wW, info.ctx.role === 'go') ||
-    (info.ctx.role === 'stop' ? windowRisk(room, out, cfg, Math.min(info.mins, info.ctx.mins), VENT_GRACE_MIN) : null)
+    windowRisk(room, out, cfg, info.mins, info.wW, info.ctx.role === 'go', hass) ||
+    (info.ctx.role === 'stop' ? windowRisk(room, out, cfg, Math.min(info.mins, info.ctx.mins), VENT_GRACE_MIN, false, hass) : null)
   );
 };
 // Vorschläge für Zahlenfarben (Ranges „ab Wert“, Grundfarbe darunter)
 const NUM_COLOR_SPECS = {
+  // Temperatur: Vorschlag 18 / 24 / 27 °C bzw. 64 / 75 / 81 °F (F = Fahrenheit)
   temp: {
-    rangesKey: 'temp_ranges', colorKey: 'temp_color', start: 18, step: 2,
-    preset: { base: '#64B5F6', ranges: [{ above: 18, color: '#81C784' }, { above: 24, color: HEX.warn }, { above: 27, color: HEX.alert }] },
+    rangesKey: 'temp_ranges', colorKey: 'temp_color',
+    start: (c, F) => tF(18, F), step: (c, F) => (F ? 4 : 2),
+    preset: (c, F) => ({ base: '#64B5F6', ranges: [{ above: tF(18, F), color: '#81C784' }, { above: tF(24, F), color: HEX.warn }, { above: tF(27, F), color: HEX.alert }] }),
   },
   hum: {
     rangesKey: 'humidity_ranges', colorKey: 'humidity_color', start: 40, step: 10,
     preset: { base: '#FFB74D', ranges: [{ above: 40, color: '#81C784' }, { above: 60, color: HEX.warn }, { above: 70, color: HEX.alert }] },
   },
+  // Sensor-Modus (co2, power, custom): Vorschlag, Start und Schritt hängen von der Voreinstellung (und bei Leistung von der Skala) ab
+  sensor: {
+    rangesKey: 'sensor_ranges', colorKey: 'sensor_color',
+    start: (c) => presetVal(c, 'start'), step: (c) => presetVal(c, 'step'), preset: (c) => presetVal(c, 'defaults'),
+  },
+};
+// Voreinstellungen des Sensor-Modus: Icon, Skala des Rings, Farbvorschlag (NUM_COLOR_SPECS) und bei co2 die Geräteklasse für die Vorauswahl.
+// Temperatur und Luftfeuchte lesen die Sensoren temperature / humidity, Leistung die Leistungssensoren des Raums, co2 und custom sensor.entity.
+// Leistung: Skala bis sensor.max (Standard 3000 W); die Farbvorschläge folgen der Skala (Orange ab 80 %, Rot ab 100 %).
+// Temperatur: Skala 16–32 °C bzw. 60–90 °F (minF / maxF).
+const powerMax = (c) => (isNum(c?.sensor_max) && Number(c.sensor_max) > 0 ? Number(c.sensor_max) : 3000);
+const niceW = (x) => {
+  const st = x >= 1000 ? 100 : 10;
+  return Math.max(st, Math.round(x / st) * st);
+};
+const SENSOR_PRESETS = {
+  temperature: { icon: 'mdi:thermometer', min: 16, max: 32, minF: 60, maxF: 90, colors: 'temp', field: 'temperature' },
+  humidity: { icon: 'mdi:water-percent', min: 20, max: 80, colors: 'hum', field: 'humidity' },
+  co2: {
+    icon: 'mdi:molecule-co2', min: 400, max: 2000, colors: 'sensor', device_class: 'carbon_dioxide', start: 1000, step: 200,
+    defaults: { base: HEX.ok, ranges: [{ above: 1000, color: HEX.warn }, { above: 1400, color: HEX.alert }] },
+  },
+  power: {
+    icon: 'mdi:flash', min: 0, max: 3000, colors: 'sensor',
+    start: (c) => niceW(powerMax(c) * 0.8),
+    step: (c) => niceW(powerMax(c) * 0.1),
+    defaults: (c) => ({ base: null, ranges: [{ above: powerMax(c) * 0.8, color: HEX.warn }, { above: powerMax(c), color: HEX.alert }] }),
+  },
+  custom: { icon: 'mdi:gauge', min: 0, max: 100, colors: 'sensor', start: 50, step: 10, defaults: null },
+};
+const presetOf = (cfg) => SENSOR_PRESETS[cfg?.sensor_preset] || SENSOR_PRESETS.temperature;
+const presetVal = (cfg, key) => {
+  const x = presetOf(cfg)[key];
+  return typeof x === 'function' ? x(cfg) : x;
 };
 // Farbe zu einem Zahlenwert: höchste passende Untergrenze (ab Wert, inklusive), sonst Grundfarbe; null = Standarddarstellung
 const numColor = (val, ranges, base) => {
@@ -656,10 +771,11 @@ const I18N = {
     no_covers: 'Keine Beschattung konfiguriert.',
     no_windows: 'Keine Fenster oder Türen konfiguriert.',
     no_motion: 'Keine Bewegungsmelder konfiguriert.',
-    warmer: 'Wärmer', colder: 'Kälter', window_warn: 'Fenster/Tür offen – Heizung läuft', window_since: 'Fenster/Tür offen seit {t}', window_vent: 'Lüftungsempfehlung: {r}', risk_cold: 'Raum kühlt aus (außen {o}, {d} K kälter)', risk_heat: 'Raum überhitzt (außen {o}, {d} K wärmer)',
-    outdoor: 'Außentemperatur', out_colder: '{o}° · {d} K kälter als der Raum', out_warmer: '{o}° · {d} K wärmer als der Raum', out_same: '{o}° · ähnlich wie der Raum', window_heat: 'Heizung läuft',
+    warmer: 'Wärmer', colder: 'Kälter', window_warn: 'Fenster/Tür offen – Heizung läuft', window_since: 'Fenster/Tür offen seit {t}', window_vent: 'Lüftungsempfehlung: {r}', risk_cold: 'Raum kühlt aus (außen {o}, {d} {k} kälter)', risk_heat: 'Raum überhitzt (außen {o}, {d} {k} wärmer)',
+    outdoor: 'Außentemperatur', out_colder: '{o}° · {d} {k} kälter als der Raum', out_warmer: '{o}° · {d} {k} wärmer als der Raum', out_same: '{o}° · ähnlich wie der Raum', window_heat: 'Heizung läuft',
     battery_low: 'Batterie schwach: {n}',
     need_door: 'Bitte ein Tor (cover) angeben.',
+    sensor_temperature: 'Temperatur', sensor_humidity: 'Luftfeuchtigkeit', sensor_co2: 'Luftqualität', sensor_power: 'Leistung', sensor_pick: 'Sensor wählen',
     bad_keys: 'Veraltete oder unbekannte Schlüssel: {k}',
     close: 'Schließen',
     action_failed: 'Aktion fehlgeschlagen: {m}',
@@ -694,10 +810,11 @@ const I18N = {
     no_covers: 'No shading configured.',
     no_windows: 'No windows or doors configured.',
     no_motion: 'No motion sensors configured.',
-    warmer: 'Warmer', colder: 'Colder', window_warn: 'Window/door open – heating active', window_since: 'Window/door open for {t}', window_vent: 'Ventilation recommendation: {r}', risk_cold: 'Room is cooling down (outside {o}, {d} K colder)', risk_heat: 'Room is overheating (outside {o}, {d} K warmer)',
-    outdoor: 'Outdoor temperature', out_colder: '{o}° · {d} K colder than the room', out_warmer: '{o}° · {d} K warmer than the room', out_same: '{o}° · similar to the room', window_heat: 'heating active',
+    warmer: 'Warmer', colder: 'Colder', window_warn: 'Window/door open – heating active', window_since: 'Window/door open for {t}', window_vent: 'Ventilation recommendation: {r}', risk_cold: 'Room is cooling down (outside {o}, {d} {k} colder)', risk_heat: 'Room is overheating (outside {o}, {d} {k} warmer)',
+    outdoor: 'Outdoor temperature', out_colder: '{o}° · {d} {k} colder than the room', out_warmer: '{o}° · {d} {k} warmer than the room', out_same: '{o}° · similar to the room', window_heat: 'heating active',
     battery_low: 'Low battery: {n}',
     need_door: 'Please select a door (cover).',
+    sensor_temperature: 'Temperature', sensor_humidity: 'Humidity', sensor_co2: 'Air quality', sensor_power: 'Power', sensor_pick: 'Choose a sensor',
     bad_keys: 'Obsolete or unknown keys: {k}',
     close: 'Close',
     action_failed: 'Action failed: {m}',
@@ -868,28 +985,54 @@ const entitiesInArea = (hass, areaId) => {
   return out;
 };
 
-// Befüllt leere Felder anhand eines Bereichs (gesetzte Werte bleiben). labelId: Heizungs-Label für Zeitplan und Automation.
-const autoFillFromArea = (hass, cfg, labelId, prevArea) => {
+// Labels einer Entität: die eigenen und die ihres Geräts (Labels an Bereichen zählen nicht)
+const entLabels = (hass, id) => {
+  const e = hass?.entities?.[id];
+  const d = e?.device_id ? hass?.devices?.[e.device_id] : null;
+  return [...(e?.labels || []), ...(d?.labels || [])];
+};
+
+// Befüllt leere Felder anhand eines Bereichs (gesetzte Werte bleiben). labelId: Heizungs-Label (oder Liste) für Zeitplan und Automation.
+// Entitäten mit Ausschluss-Labels (labels_exclude, für Thermostat-Entitäten zusätzlich heat_exclude_labels) werden nicht vorgeschlagen;
+// für Fenster/Türen, Beschattung und Melder gelten zusätzlich deren eigene Einschluss- und Ausschluss-Labels.
+const autoFillFromArea = (hass, cfg, labelId, prevArea, opts = {}) => {
   if (!hass || !cfg.light_area) return cfg;
   const entities = hass.entities || {};
   const states = hass.states || {};
   const inArea = entitiesInArea(hass, cfg.light_area);
-  const pick = (domain, classes) =>
+  const excl = new Set([].concat(cfg.labels_exclude || []).filter(Boolean));
+  const heatExcl = new Set([...excl, ...[].concat(cfg.heat_exclude_labels || []).filter(Boolean)]);
+  const heatIds = [].concat(labelId || []).filter(Boolean);
+  const labeled = (id, set) => set.size > 0 && entLabels(hass, id).some((l) => set.has(l));
+  const grpOk = (id, grp) => {
+    const inc = new Set([].concat(cfg[`${grp}_labels`] || []).filter(Boolean));
+    const ex = new Set([...excl, ...[].concat(cfg[`${grp}_exclude_labels`] || []).filter(Boolean)]);
+    return !labeled(id, ex) && (!inc.size || labeled(id, inc));
+  };
+  const pick = (domain, classes, grp) =>
     Object.keys(entities)
       .filter((id) => inArea.has(id) && id.split('.')[0] === domain && states[id])
+      .filter((id) => (grp ? grpOk(id, grp) : !labeled(id, domain === 'climate' ? heatExcl : excl)))
       .filter((id) => !classes || classes.includes(states[id].attributes?.device_class))
       .sort();
   const out = { ...cfg };
 
-  // Raumwechsel: Entitäten des bisherigen Raums werden durch die des neuen ersetzt. Eigene Auswahl aus anderen Räumen
-  // (z. B. Außentemperatur, Zeitplan) bleibt; hat der neue Raum keinen Thermostat bzw. kein Tor, bleibt die bisherige Auswahl.
-  if (prevArea && prevArea !== cfg.light_area) {
-    const prev = entitiesInArea(hass, prevArea);
+  // Raumwechsel (oder „Entitäten dem Raum neu zuordnen“): Entitäten, die zu einem anderen Raum gehören, werden durch die des neuen Raums ersetzt.
+  // Entitäten ohne Raum (z. B. Außentemperatur, Zeitplan) bleiben; hat der neue Raum keinen Thermostat bzw. kein Tor, bleibt die bisherige Auswahl.
+  // Beim Neuzuordnen bleiben Entitäten des gewählten Raums und ausdrücklich gewählte Entitäten ohne Raum erhalten.
+  const replace = !!opts.replace;
+  if (replace || (prevArea && prevArea !== cfg.light_area)) {
+    const areaOf = (id) => entities[id]?.area_id || hass.devices?.[entities[id]?.device_id]?.area_id || null;
+    const fits = (id) => inArea.has(id) || !areaOf(id);
     const trimmed = new Set();
+    // Beim Neuzuordnen fallen auch bereits gewählte Entitäten weg, die Ausschluss-Labels tragen oder (bei Fenstern, Beschattung, Melder) kein verlangtes Einschluss-Label haben
+    const heatKeys = new Set(['schedule_enabled', 'schedule', 'comfort', 'eco']);
+    const grpKeys = new Set(['window', 'cover', 'motion']);
+    const blocked = (key, id) => replace && (grpKeys.has(key) ? !grpOk(id, key) : labeled(id, heatKeys.has(key) ? heatExcl : excl));
     const drop = (key) => {
       if (out[key] === undefined) return;
       const all = [].concat(out[key]).filter(Boolean);
-      const keep = all.filter((id) => !prev.has(id));
+      const keep = all.filter((id) => fits(id) && !blocked(key, id));
       if (keep.length !== all.length) trimmed.add(key);
       if (!keep.length) delete out[key];
       else out[key] = Array.isArray(out[key]) ? keep : keep[0];
@@ -897,9 +1040,11 @@ const autoFillFromArea = (hass, cfg, labelId, prevArea) => {
     const garage = out.mode === 'garage';
     if (garage) {
       if (pick('cover', ['garage', 'gate']).length) drop('door');
-    } else if (pick('climate').length) {
+    }
+    // Thermostate: im Thermostat-Modus durch die des neuen Raums ersetzen (ohne Thermostat im neuen Raum bleibt die Auswahl), in anderen Modi nur die falschen entfernen
+    if (!isThermo(out) || pick('climate').length) {
       const old = [out.climate, ...[].concat(out.climates || [])].filter(Boolean);
-      const left = old.filter((id) => !prev.has(id));
+      const left = old.filter((id) => fits(id) && !(replace && labeled(id, heatExcl)));
       delete out.climate;
       delete out.climates;
       if (left[0]) out.climate = left[0];
@@ -910,22 +1055,33 @@ const autoFillFromArea = (hass, cfg, labelId, prevArea) => {
         else delete out.batteries;
       }
     }
-    ['window', 'cover', 'motion', 'temperature', 'humidity', 'schedule_enabled', 'schedule'].forEach(drop);
+    ['window', 'cover', 'motion', 'temperature', 'humidity', 'sensor_entity'].forEach((k) => drop(k));
+    ['schedule_enabled', 'schedule', 'comfort', 'eco', 'vent'].forEach((k) => drop(k));
+    // Eigene Entitäten in Slots, die zum bisherigen Raum gehören, entfallen (der Slot bleibt leer)
+    if (out.slots && typeof out.slots === 'object') {
+      out.slots = Object.fromEntries(
+        Object.entries(out.slots).map(([k, sl]) => {
+          if (!sl || !sl.entity || fits(sl.entity)) return [k, sl];
+          const { entity, ...rest } = sl;
+          return [k, rest];
+        })
+      );
+    }
     // Listenfelder mit verbliebener eigener Auswahl: Entitäten des neuen Raums ergänzen
     const merge = (key, list) => {
       if (!trimmed.has(key) || out[key] === undefined || !list.length) return;
       out[key] = [...new Set([...[].concat(out[key]), ...list])];
     };
-    merge('window', pick('binary_sensor', OPENING_CLASSES));
-    if (!garage) merge('cover', pick('cover'));
-    merge('motion', pick('binary_sensor', MOTION_CLASSES));
+    merge('window', pick('binary_sensor', OPENING_CLASSES, 'window'));
+    if (!garage) merge('cover', pick('cover', null, 'cover'));
+    merge('motion', pick('binary_sensor', MOTION_CLASSES, 'motion'));
   }
 
   const garage = out.mode === 'garage';
   if (garage) {
     const doors = pick('cover', ['garage', 'gate']);
     if (!out.door && doors[0]) out.door = doors[0];
-  } else {
+  } else if (isThermo(out)) {
     const climatesInArea = pick('climate');
     if (!out.climate && climatesInArea[0]) out.climate = climatesInArea[0];
     if (!out.climates) {
@@ -934,15 +1090,15 @@ const autoFillFromArea = (hass, cfg, labelId, prevArea) => {
     }
   }
   if (!out.window) {
-    const l = pick('binary_sensor', OPENING_CLASSES);
+    const l = pick('binary_sensor', OPENING_CLASSES, 'window');
     if (l.length) out.window = l;
   }
   if (!out.cover && !garage) {
-    const l = pick('cover');
+    const l = pick('cover', null, 'cover');
     if (l.length) out.cover = l;
   }
   if (!out.motion) {
-    const l = pick('binary_sensor', MOTION_CLASSES);
+    const l = pick('binary_sensor', MOTION_CLASSES, 'motion');
     if (l.length) out.motion = l;
   }
   if (!out.temperature) {
@@ -953,14 +1109,21 @@ const autoFillFromArea = (hass, cfg, labelId, prevArea) => {
     const l = pick('sensor', ['humidity']);
     if (l[0]) out.humidity = l[0];
   }
+  // Sensor-Modus mit CO₂: der Sensor des Bereichs wird vorgeschlagen
+  const sensorClass = out.mode === 'sensor' ? presetOf(out).device_class : null;
+  if (sensorClass && !out.sensor_entity) {
+    const l = pick('sensor', [sensorClass]);
+    if (l[0]) out.sensor_entity = l[0];
+  }
   // Heizplan-Automation und Zeitplan über das Heizungs-Label
-  if (labelId && !garage) {
+  if (heatIds.length && isThermo(out)) {
     const withLabel = (domain, restrictArea) =>
       Object.keys(entities).filter(
         (id) =>
           id.split('.')[0] === domain &&
           states[id] &&
-          (entities[id].labels || []).includes(labelId) &&
+          entLabels(hass, id).some((l) => heatIds.includes(l)) &&
+          !labeled(id, heatExcl) &&
           (!restrictArea || inArea.has(id))
       );
     if (!out.schedule_enabled) {
@@ -1010,7 +1173,7 @@ class RoomTileCard extends HTMLElement {
     if (bad.length) throw new Error(I18N[resolveLang()].bad_keys.replace('{k}', bad.join(', ')));
     const config = fromUser(input);
     const garage = config?.mode === 'garage';
-    if (!config || (garage ? !config.door : !config.climate)) {
+    if (!config || (config.mode === 'sensor' ? false : garage ? !config.door : !config.climate)) {
       throw new Error(I18N[resolveLang()][garage ? 'need_door' : 'need_climate']);
     }
     this._config = config;
@@ -1089,6 +1252,11 @@ class RoomTileCard extends HTMLElement {
     this._labelsReady = true;
     this._sig = null;
     this._update();
+  }
+
+  // Ausschluss-Labels einer Gruppe: die globalen (labels_exclude) plus die eigenen; Ausschließen schlägt Einschließen
+  _excludeIds(type) {
+    return [...new Set([...[].concat(this._config?.labels_exclude || []), ...[].concat(this._config?.[GROUP_DEFS[type].exclude] || [])].filter(Boolean))];
   }
 
   _lightLabelSpecs() {
@@ -1280,7 +1448,7 @@ class RoomTileCard extends HTMLElement {
       ids, live, active, target, current, state, heating, batteries: this._batteryInfo(ids),
       min: mins.length ? Math.max(...mins) : NaN,
       max: maxs.length ? Math.min(...maxs) : NaN,
-      step: Number(st[v.climate]?.attributes?.target_temp_step) || 0.5,
+      step: Number(st[v.climate]?.attributes?.target_temp_step) || (isFahrenheit(this._hass) ? 1 : 0.5),
     };
   }
 
@@ -1525,14 +1693,14 @@ class RoomTileCard extends HTMLElement {
     const hass = this._hass;
     const st = hass.states;
     const ids = [
-      v.climate, v.door, ...[].concat(v.climates || []), v.temperature, v.humidity, v.outdoor_temperature, ...Object.values(v.batteries || {}), ...this._batterySensorIds(), v.vent, v.schedule, v.schedule_enabled, v.comfort, v.eco,
+      v.climate, v.door, v.sensor_entity, ...[].concat(v.climates || []), v.temperature, v.humidity, v.outdoor_temperature, ...Object.values(v.batteries || {}), ...this._batterySensorIds(), v.vent, v.schedule, v.schedule_enabled, v.comfort, v.eco,
       ...[].concat(v.window || []),
       ...[].concat(v.cover || []),
       ...[].concat(v.motion || []),
-      ...Object.keys(GROUP_DEFS).flatMap((tp) => (this._slotOf(tp) ? this._groupRefs(tp) : [])),
+      ...Object.keys(GROUP_DEFS).flatMap((tp) => (this._slotOf(tp) || (tp === 'power' && v.mode === 'sensor' && v.sensor_preset === 'power') ? this._groupRefs(tp) : [])),
       ...Object.values(effectiveSlots(v)).map((s) => s && s.entity),
     ];
-    return [hass.areas, hass.entities, this._labelsReady, this._pend ? this._pend.val : null, this._lang(),
+    return [hass.areas, hass.entities, hass.devices, sysTempUnit(hass), this._labelsReady, this._pend ? this._pend.val : null, this._lang(),
       ...ids.map((id) => (id ? st[id] : undefined))];
   }
 
@@ -1566,6 +1734,9 @@ class RoomTileCard extends HTMLElement {
     set('--hrc-bg', alpha === null || alpha >= 100 ? null : `color-mix(in srgb, var(--hrc-bg-base) ${alpha}%, transparent)`);
     set('--hrc-blur', blur ? `blur(${blur}px)` : null);
     set('--hrc-shadow', c.card_shadow === false ? 'none' : null);
+    // Schrift: Schrift-Stapel aus FONT_STACKS oder eigener Name (Zeichen, die CSS verändern könnten, werden entfernt); „theme“ = Schrift des Dashboards
+    const custom = typeof c.font_custom === 'string' ? c.font_custom.replace(/[^\p{L}\p{N}\s,'"-]/gu, '').trim() : '';
+    set('--hrc-font', FONT_STACKS[c.font] || (c.font === 'custom' && custom ? `${custom}, sans-serif` : null));
   }
 
   _update() {
@@ -1596,8 +1767,8 @@ class RoomTileCard extends HTMLElement {
     const v = this._config;
     const st = this._hass.states;
     const agg = this._climateAgg();
-    let cur = agg.current;
-    if ((agg.ids.length > 1 || v.mode === 'garage') && v.temperature && isNum(st[v.temperature]?.state)) cur = Number(st[v.temperature].state);
+    let cur = isThermo(v) ? agg.current : NaN;
+    if ((agg.ids.length > 1 || !isThermo(v)) && v.temperature && isNum(st[v.temperature]?.state)) cur = tempOf(this._hass, v.temperature);
     return cur;
   }
 
@@ -1634,9 +1805,11 @@ class RoomTileCard extends HTMLElement {
     if (!hass || !area) return [];
     const name = (id) => hass.states[id]?.attributes?.friendly_name || id;
     const sort = (list) => list.sort((a, b) => name(a).localeCompare(name(b), this._lang()));
+    const excluded = new Set(this._excludeIds(type));
     const all = Object.keys(hass.entities || {}).filter((id) => {
       if (!id.startsWith(def.domain) || (def.test && !def.test(hass.states[id]))) return false;
       const e = hass.entities[id];
+      if (excluded.size && entLabels(hass, id).some((l) => excluded.has(l))) return false;
       return (e?.area_id || hass.devices?.[e?.device_id]?.area_id) === area;
     });
     const specs = this._groupSpecs(type);
@@ -1644,7 +1817,7 @@ class RoomTileCard extends HTMLElement {
     const used = new Set();
     const groups = [];
     specs.forEach((spec) => {
-      const g = all.filter((id) => !used.has(id) && (hass.entities[id]?.labels || []).includes(spec.id));
+      const g = all.filter((id) => !used.has(id) && entLabels(hass, id).includes(spec.id));
       g.forEach((id) => used.add(id));
       if (g.length) groups.push({ name: spec.name, ids: sort(g) });
     });
@@ -1695,6 +1868,31 @@ class RoomTileCard extends HTMLElement {
     const ids = this._groupIds('power');
     const items = ids.map((id) => ({ id, w: toWatt(st[id]) })).filter((x) => isFinite(x.w));
     return { ids, items, total: items.length ? items.reduce((a, x) => a + x.w, 0) : NaN };
+  }
+
+  // Sensor-Modus: Messwert, Quelle und Anzeige des Rings (Leistung: Summe der Leistungssensoren des Raums)
+  _sensorInfo() {
+    const v = this._config;
+    const st = this._hass.states;
+    const lang = this._lang();
+    const key = SENSOR_PRESETS[v.sensor_preset] ? v.sensor_preset : 'temperature';
+    const id = { temperature: v.temperature, humidity: v.humidity, co2: v.sensor_entity, custom: v.sensor_entity }[key] || '';
+    const e = id ? st[id] : null;
+    const places = (x, d) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: d });
+    let val = NaN;
+    let num = '–';
+    let unit = '';
+    if (key === 'power') {
+      val = this._powerInfo().total;
+      [num, unit = ''] = fmtPower(val, 'auto', lang).split(' ');
+    } else if (e && isNum(e.state)) {
+      // Temperatur in der Systemeinheit (°C oder °F), damit Skala und Farben passen
+      val = key === 'temperature' ? tempOf(this._hass, id) : Number(e.state);
+      unit = key === 'temperature' ? sysTempUnit(this._hass) : e.attributes?.unit_of_measurement || '';
+      num = key === 'temperature' ? fmt(val, lang) : places(val, key === 'custom' ? 1 : 0);
+    }
+    const name = key === 'custom' ? e?.attributes?.friendly_name || '' : this._t(`sensor_${key}`);
+    return { key, P: SENSOR_PRESETS[key], id, e, val, ok: isFinite(val), num, unit, name };
   }
 
   // Batterien im Raum: Prozentwerte (nur Einheit %), niedrigster Stand und Zahl der Geräte unter der ersten Grenze der Batteriefarben
@@ -1947,7 +2145,7 @@ class RoomTileCard extends HTMLElement {
       let outRow = '';
       const cfgW = this._config;
       if (cfgW.mode !== 'garage' && cfgW.outdoor_temperature && isNum(st[cfgW.outdoor_temperature]?.state)) {
-        const out = Number(st[cfgW.outdoor_temperature].state);
+        const out = tempOf(hass, cfgW.outdoor_temperature);
         const room = this._roomTemp();
         if (isFinite(room)) {
           const d = room - out;
@@ -1955,7 +2153,7 @@ class RoomTileCard extends HTMLElement {
           const col = r ? colorOf(cfgW.risk_colors?.[r.kind]) || RISK_VARS[r.kind] : 'var(--hrc-muted)';
           const dd = fmtK(Math.abs(d), this._lang());
           const o = fmtK(out, this._lang());
-          const txt = Math.abs(d) < 0.5 ? t('out_same', { o }) : d > 0 ? t('out_colder', { o, d: dd }) : t('out_warmer', { o, d: dd });
+          const txt = Math.abs(d) < (isFahrenheit(hass) ? 0.9 : 0.5) ? t('out_same', { o }) : d > 0 ? t('out_colder', { o, d: dd, k: diffUnit(hass) }) : t('out_warmer', { o, d: dd, k: diffUnit(hass) });
           outRow = `<div class="row"><div class="n">${t('outdoor')}</div>
             <div class="s" style="color:${col};margin:0">${icoPx(r ? riskIcon(cfgW, r.kind) : 'mdi:thermometer', 16, col)}&nbsp;${txt}</div></div>`;
         }
@@ -2059,8 +2257,9 @@ class RoomTileCard extends HTMLElement {
     const t_ = (k, vars) => this._t(k, vars);
     const f = (x) => fmt(x, lang);
     const garage = v.mode === 'garage';
+    const noTherm = !isThermo(v);
     const c = st[v.climate];
-    if (!c && !garage) return `<div class="err">${t_('missing')}${esc(v.climate)}</div>`;
+    if (!c && !noTherm) return `<div class="err">${t_('missing')}${esc(v.climate)}</div>`;
 
     // Alle Thermostate des Raums zusammenfassen (bei nur einem Thermostat identisch zu dessen Werten)
     const agg = this._climateAgg();
@@ -2068,9 +2267,9 @@ class RoomTileCard extends HTMLElement {
     const cstate = agg.state;
     if (this._pend && Math.abs(agg.target - this._pend.val) < 0.001) this._pend = null;
     const t = this._pend ? this._pend.val : agg.target;
-    let cur = agg.current;
+    let cur = noTherm ? NaN : agg.current;
     // Mit mehreren Thermostaten ist ein eigener Temperatursensor die genauere Raumtemperatur
-    if ((multi || garage) && v.temperature && isNum(st[v.temperature]?.state)) cur = Number(st[v.temperature].state);
+    if ((multi || noTherm) && v.temperature && isNum(st[v.temperature]?.state)) cur = tempOf(hass, v.temperature);
     const area = hass.areas?.[v.light_area];
 
     const ACC = 'var(--acc)';
@@ -2095,6 +2294,22 @@ class RoomTileCard extends HTMLElement {
     const ic = (key) => v[key] || DEFAULT_ICONS[key];
     const stackW = U(Math.max(52, Math.round(S * 1.6)));
     const stackSpan = `font-size:${U(TS)};line-height:${U(TS + 2)}`;
+    // Ring und Mitte: Ringstärke (0 = ohne Ring), Größe der Mitte in Prozent, Zeile mit Temperatur und Luftfeuchte
+    const RW = isNum(v.ring_width) ? Math.min(12, Math.max(0, Number(v.ring_width))) : 4;
+    const CS = isNum(v.center_scale) ? Math.min(150, Math.max(50, Number(v.center_scale))) / 100 : 1;
+    const cs = (n) => Math.round(n * CS * 10) / 10;
+    const showSub = v.sub_row !== false;
+    // Große Zahlen: Gewicht (Standard 600) und gleichbreite Ziffern, damit der Wert beim Wechsel nicht springt
+    const VW = FONT_WEIGHTS.includes(Number(v.value_weight)) ? Number(v.value_weight) : 600;
+    const NUMSTYLE = `font-weight:${VW};font-variant-numeric:tabular-nums`;
+    // Symbolstil der Positionen: ohne Hintergrund, rund oder abgerundet. Das Symbol sitzt in einem Hintergrund aus einer blassen Version seiner Farbe.
+    const IS = ['circle', 'rounded'].includes(v.icon_style) ? v.icon_style : 'none';
+    const chipWrap = (inner, size, color) => {
+      const D = Math.round(size * 1.2);
+      const a = color === MUT ? 10 : 18;
+      return `<span style="display:flex;align-items:center;justify-content:center;width:${U(D)};height:${U(D)};box-sizing:border-box;border-radius:${IS === 'circle' ? '50%' : U(Math.round(D * 0.3))};background:color-mix(in srgb, ${color} ${a}%, transparent);box-shadow:inset 0 0 0 ${U(1)} color-mix(in srgb, ${color} ${a + 14}%, transparent)">${inner}</span>`;
+    };
+    const slotIco = (name, size, color, extra = '') => (IS === 'none' ? ico(name, size, color, extra) : chipWrap(ico(name, Math.round(size * 0.68), color, extra), size, color));
 
     const showName = v.show_room_name !== false;
     const showIcon = v.show_room_icon !== false;
@@ -2120,8 +2335,8 @@ class RoomTileCard extends HTMLElement {
     let mn = agg.min;
     let mx = agg.max;
     if (!isFinite(mn) || !isFinite(mx) || mx <= mn) {
-      mn = 5;
-      mx = 30;
+      mn = tF(5, isFahrenheit(hass));
+      mx = tF(30, isFahrenheit(hass));
     }
     const pct = Math.min(1, Math.max(0, ((isNaN(t) ? mn : t) - mn) / (mx - mn)));
     const heating = agg.heating;
@@ -2132,12 +2347,12 @@ class RoomTileCard extends HTMLElement {
 
     // Marker für die gemessene Temperatur auf dem Ring (Ring beginnt bei 135° und läuft 270° im Uhrzeigersinn)
     let marker = '';
-    if (!noTemp && !isNaN(cur)) {
+    if (!noTemp && !isNaN(cur) && RW > 0) {
       const pc = Math.min(1, Math.max(0, (cur - mn) / (mx - mn)));
       const ang = ((135 + 270 * pc) * Math.PI) / 180;
       const mxp = (50 + 46 * Math.cos(ang)).toFixed(2);
       const myp = (50 + 46 * Math.sin(ang)).toFixed(2);
-      marker = `<circle cx="${mxp}" cy="${myp}" r="3" style="fill:${rc('marker', 'var(--hrc-text)')};stroke:var(--hrc-bg);stroke-width:1.2"/>`;
+      marker = `<circle cx="${mxp}" cy="${myp}" r="${Math.max(2.5, RW * 0.75).toFixed(1)}" style="fill:${rc('marker', 'var(--hrc-text)')};stroke:var(--hrc-bg);stroke-width:1.2"/>`;
     }
 
     // ---------- Slot-Renderer (p = Positions-Style, s = Slot-Konfiguration, id = Slot-Name) ----------
@@ -2163,7 +2378,7 @@ class RoomTileCard extends HTMLElement {
 
     // Symbol einer Gruppe (Licht, Schalter, Szenen, Leistung): Icon, Farbe, optional Badge, Text oder Tooltip; Tippen öffnet das Popup
     const tileHtml = (p, o) => {
-      const icon = `<div${o.blink ? ' class="blink"' : ''}${o.title ? ` title="${esc(o.title)}"` : ''} style="position:relative">${ico(o.icon, S, o.col, o.glow || '')}${o.badge || ''}</div>`;
+      const icon = `<div${o.blink ? ' class="blink"' : ''}${o.title ? ` title="${esc(o.title)}"` : ''} style="position:relative">${slotIco(o.icon, S, o.col, o.glow || '')}${o.badge || ''}</div>`;
       return `<div class="abs cx" data-tap="${GROUP_DEFS[o.type].popup}" data-entity="${esc(v.climate)}" role="button" aria-label="${t_(GROUP_DEFS[o.type].title)}" style="${p}">${
         o.text ? `<div class="stack" style="width:${stackW}">${icon}<span style="${stackSpan}">${esc(o.text)}</span></div>` : icon
       }</div>`;
@@ -2239,7 +2454,7 @@ class RoomTileCard extends HTMLElement {
         const iconSize = roomName ? 22 : 34;
         const nameSize = showIcon ? 14 : 22;
         const inner = `<div style="display:flex;align-items:center;gap:${U(roomName ? 6 : 0)};color:${T2}">
-             ${showIcon ? ico(roomIcon, iconSize, ACC) : ''}
+             ${showIcon ? slotIco(roomIcon, iconSize, ACC) : ''}
              ${roomName ? `<span style="font-size:${U(nameSize)};font-weight:500;line-height:1;white-space:nowrap">${esc(roomName)}</span>` : ''}
            </div>`;
         // In der linken oberen Ecke linksbündig, an anderen Positionen zentriert
@@ -2290,7 +2505,7 @@ class RoomTileCard extends HTMLElement {
         }
         const badge = covers.length > 1 && openIds.length ? badgeHtml(openIds.length, col) : '';
         return `<div class="abs cx" data-tap="covers" data-entity="${esc(v.climate)}" role="button" aria-label="${t_('shading')}" style="${p}">
-        <div class="${coverLevel === 2 ? 'blink' : ''}" style="position:relative">${ico(icon, S, col, glow)}${badge}</div></div>`;
+        <div class="${coverLevel === 2 ? 'blink' : ''}" style="position:relative">${slotIco(icon, S, col, glow)}${badge}</div></div>`;
       },
 
       window: (p, s) => {
@@ -2303,7 +2518,9 @@ class RoomTileCard extends HTMLElement {
         const openCol = [sc(s, 'open', staged || vctx.role === 'go' ? OPEN_COLOR : ALERT_COLOR), sc(s, 'warn', WARN_COLOR), sc(s, 'alert', ALERT_COLOR)][wLevel];
         const col = !known ? sc(s, 'unknown', MUT) : open.length ? openCol : sc(s, 'closed', OK_COLOR);
         const badge = wins.length > 1 && open.length ? badgeHtml(open.length, col) : '';
-        const warn = open.length > 0 && !garage && cstate !== 'off' && vctx.role !== 'go' && (!staged || wLevel === 2);
+        const heatWarn = open.length > 0 && !noTherm && cstate !== 'off' && vctx.role !== 'go' && (!staged || wLevel === 2);
+        // Sensor-Modus: ohne Heizungsinformation blinkt das Symbol, sobald die rote Zeitstufe erreicht ist
+        const warn = heatWarn || (v.mode === 'sensor' && open.length > 0 && vctx.role !== 'go' && staged && wLevel === 2);
         // Außentemperatur: Schneeflocke (Raum kühlt aus) oder Flamme (Raum überhitzt), nur im Thermostat-Modus und nur nach Temperaturen
         const risk = windowRiskFor(v, hass, cur, wi);
         const riskCol = risk ? colorOf(v.risk_colors?.[risk.kind]) || RISK_VARS[risk.kind] : '';
@@ -2311,11 +2528,11 @@ class RoomTileCard extends HTMLElement {
           ? `<span style="position:absolute;top:${U(-6)};left:${U(-12)};width:${U(18)};height:${U(18)};border-radius:50%;background:var(--hrc-bg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 ${U(1)} ${riskCol}">${ico(riskIcon(v, risk.kind), 13, riskCol)}</span>`
           : '';
         const since = open.length && wMins >= 0 ? t_('window_since', { t: fmtDuration(wMins) }) : '';
-        const riskTxt = risk ? t_(`risk_${risk.kind === 'heat' ? 'heat' : 'cold'}`, { o: `${fmtK(risk.out, lang)}°`, d: fmtK(Math.abs(risk.diff), lang) }) : '';
+        const riskTxt = risk ? t_(`risk_${risk.kind === 'heat' ? 'heat' : 'cold'}`, { o: `${fmtK(risk.out, lang)}°`, d: fmtK(Math.abs(risk.diff), lang), k: diffUnit(hass) }) : '';
         const ventTxt = open.length && vctx.role ? t_('window_vent', { r: vctx.text }) : '';
-        const wTitle = [since || (warn ? t_('window_warn') : ''), since && warn ? t_('window_heat') : '', ventTxt, riskTxt].filter(Boolean).join(' – ');
+        const wTitle = [since || (heatWarn ? t_('window_warn') : ''), since && heatWarn ? t_('window_heat') : '', ventTxt, riskTxt].filter(Boolean).join(' – ');
         return `<div class="abs cx" data-tap="windows" data-entity="${esc(v.climate)}" role="button" aria-label="${t_('windows')}" style="${p}">
-        <div class="${warn ? 'blink' : ''}" ${wTitle ? `title="${esc(wTitle)}"` : ''} style="position:relative">${ico(icon, S, col)}${badge}${riskBadge}</div></div>`;
+        <div class="${warn ? 'blink' : ''}" ${wTitle ? `title="${esc(wTitle)}"` : ''} style="position:relative">${slotIco(icon, S, col)}${badge}${riskBadge}</div></div>`;
       },
 
       // Bewegung / Präsenz: ein oder mehrere Melder.
@@ -2328,7 +2545,7 @@ class RoomTileCard extends HTMLElement {
           const badge = motions.length > 1 && active.length ? badgeHtml(active.length, col) : '';
           const tap = motions.length > 1 ? 'motion' : 'more-info';
           return `<div class="abs cx" data-tap="${tap}" data-entity="${esc(motions[0])}" role="button" aria-label="${t_('motion')}" style="${p}">
-        <div style="position:relative">${ico(active.length ? ic('icon_presence') : ic('icon_presence_off'), S, col, glow)}${badge}</div></div>`;
+        <div style="position:relative">${slotIco(active.length ? ic('icon_presence') : ic('icon_presence_off'), S, col, glow)}${badge}</div></div>`;
         }
         return '';
       },
@@ -2346,7 +2563,7 @@ class RoomTileCard extends HTMLElement {
           mText = heating ? t_('heating') : t_('ready');
         }
         return `<div class="abs cx" data-tap="mode" data-entity="${esc(v.climate)}" role="button" style="${p}">
-      <div class="stack" style="width:${stackW}">${ico(mIcon, S, mCol, mGlow)}<span style="${stackSpan}">${esc(mText)}</span></div></div>`;
+      <div class="stack" style="width:${stackW}">${slotIco(mIcon, S, mCol, mGlow)}<span style="${stackSpan}">${esc(mText)}</span></div></div>`;
       },
 
       // Zeitplan: Tippen = Details des Zeitplans, langer Druck = Automation umschalten
@@ -2370,7 +2587,7 @@ class RoomTileCard extends HTMLElement {
         const detail = v.schedule && st[v.schedule] ? v.schedule : v.schedule_enabled;
         return `<div class="abs cx" data-tap="more-info" data-entity="${esc(detail)}"
           data-hold="toggle" data-hold-entity="${esc(v.schedule_enabled)}" style="${p}">
-        <div class="stack" style="width:${stackW}">${ico(ic('icon_schedule'), S, schCol)}
+        <div class="stack" style="width:${stackW}">${slotIco(ic('icon_schedule'), S, schCol)}
           <span style="${stackSpan};color:${schCol}">${lbl}</span></div></div>`;
       },
 
@@ -2396,8 +2613,8 @@ class RoomTileCard extends HTMLElement {
         // Ohne eigenes Icon: das Icon, das Home Assistant selbst für die Entität nutzt
         const useStateIcon = !s.icon && !(!active && s.icon_off) && hasStateIcon();
         const iconHtml = useStateIcon
-          ? stateIco(id, S, col, glow)
-          : ico(slotIcon(v, s, hass, active), S, col, glow);
+          ? IS === 'none' ? stateIco(id, S, col, glow) : chipWrap(stateIco(id, Math.round(S * 0.68), col, glow), S, col)
+          : slotIco(slotIcon(v, s, hass, active), S, col, glow);
         let label = '';
         const mode = s.label || 'state';
         if (mode === 'state') {
@@ -2424,14 +2641,14 @@ class RoomTileCard extends HTMLElement {
     SLOT_IDS.forEach((id) => {
       const s = slots[id];
       if (!s || !s.type || s.type === 'none') return;
-      if (garage && HEATING_SLOT_TYPES.includes(s.type)) return;
+      if (noTherm && HEATING_SLOT_TYPES.includes(s.type)) return;
       const r = renderers[s.type];
       if (!r) return;
       const pos = SLOT_POS[id];
       slotsHtml += r(`left:${pos.x}%;top:${pos.y}%`, s, id);
     });
 
-    // Lüftungsempfehlung (optional, in jedem Modus): im Thermostat-Modus über dem Sollwert, im Garagen-Modus unter dem Status
+    // Lüftungsempfehlung (optional, in jedem Modus): im Thermostat- und im Sensor-Modus unter dem Fenster-Symbol, im Garagen-Modus unter dem Status
     let vent = '';
     let ventInline = '';
     const ve = v.vent ? st[v.vent] : null;
@@ -2452,17 +2669,17 @@ class RoomTileCard extends HTMLElement {
     // Große Anzeige in der Mitte: Solltemperatur oder Zustandstext (bei mehreren Thermostaten öffnet ein Tipp die Übersicht)
     const bigTap = multi ? 'climates' : 'more-info';
     const bigValue = noTemp
-      ? `<span class="hit" data-tap="${bigTap}" data-entity="${esc(v.climate)}" style="font-size:${U(isOff ? 40 : 28)};height:${U(46)};display:flex;align-items:center;gap:${U(6)};font-weight:600;color:${isDown ? offlineCol : MUT};line-height:1">${isDown ? ico('mdi:link-off', 26, offlineCol) : ''}${esc(stateText)}</span>`
-      : `<span class="hit" data-tap="${bigTap}" data-entity="${esc(v.climate)}" style="font-size:${U(46)};font-weight:600;color:${this._pend ? ACC : TXT};line-height:1">${isNaN(t) ? '–' : f(t)}°</span>`;
+      ? `<span class="hit" data-tap="${bigTap}" data-entity="${esc(v.climate)}" style="font-size:${U(cs(isOff ? 40 : 28))};height:${U(cs(46))};display:flex;align-items:center;gap:${U(6)};${NUMSTYLE};color:${isDown ? offlineCol : MUT};line-height:1">${isDown ? ico('mdi:link-off', cs(26), offlineCol) : ''}${esc(stateText)}</span>`
+      : `<span class="hit" data-tap="${bigTap}" data-entity="${esc(v.climate)}" style="font-size:${U(cs(46))};${NUMSTYLE};color:${this._pend ? ACC : TXT};line-height:1">${isNaN(t) ? '–' : f(t)}°</span>`;
 
     const fillCircle = noTemp
       ? ''
-      : `<circle cx="50" cy="50" r="46" fill="none" style="stroke:${ring}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(217 * pct).toFixed(1)} 290" transform="rotate(135 50 50)"/>`;
+      : `<circle cx="50" cy="50" r="46" fill="none" style="stroke:${ring}" stroke-width="${RW}" stroke-linecap="round" stroke-dasharray="${(217 * pct).toFixed(1)} 290" transform="rotate(135 50 50)"/>`;
 
     const batCount = bat.multi ? `<span style="color:${T2}">&nbsp;· ${bat.count}</span>` : '';
     const batteryRow = `<span class="hit" data-tap="${bat.multi ? 'climates' : 'more-info'}" data-entity="${esc(batEntity)}"${
       bLow ? ` title="${esc(t_('battery_low', { n: bLow }))}"` : ''
-    } style="display:flex;align-items:center;padding:${U(3)} ${U(5)};font-size:${U(13)};color:${bCol};gap:${U(2)}">${ico(bIcon, 18, bCol)}${
+    } style="display:flex;align-items:center;padding:${U(3)} ${U(5)};font-size:${U(cs(13))};color:${bCol};gap:${U(2)}">${ico(bIcon, cs(18), bCol)}${
       bOk ? b.toFixed(0) + '%' : '–'
     }${batCount}</span>`;
     // Farbbereiche für Temperatur und Luftfeuchte (ohne Einstellung: Standardfarbe)
@@ -2470,12 +2687,12 @@ class RoomTileCard extends HTMLElement {
     const hCol = numColor(hum, v.humidity_ranges, v.humidity_color) || T2;
     const tempPart = hit(
       tempEntity,
-      `${ico(ic('icon_temp'), 18, tCol)}${isNaN(cur) ? '–' : f(cur)}°`,
+      `${ico(ic('icon_temp'), cs(18), tCol)}${isNaN(cur) ? '–' : f(cur)}°`,
       `gap:${U(3)};color:${tCol}`
     );
     const humPart = hit(
       humEntity,
-      `${ico(ic('icon_humidity'), 18, hCol)}${isNaN(hum) ? '–' : hum.toFixed(0) + '%'}`,
+      `${ico(ic('icon_humidity'), cs(18), hCol)}${isNaN(hum) ? '–' : hum.toFixed(0) + '%'}`,
       `gap:${U(3)};color:${hCol}`
     );
 
@@ -2490,32 +2707,75 @@ class RoomTileCard extends HTMLElement {
       const gdial = `<div class="abs px cx" style="left:50%;top:6%;width:88%;aspect-ratio:1/1">
         <div style="position:relative;width:100%;height:100%">
           <svg viewBox="0 0 100 100" style="width:100%;height:100%;filter:drop-shadow(0 0 4px color-mix(in srgb, ${g.color} 50%, transparent))">
-            <circle cx="50" cy="50" r="46" fill="none" style="stroke:var(--hrc-track)" stroke-width="4" stroke-linecap="round" stroke-dasharray="217 290" transform="rotate(135 50 50)"/>
-            <circle ${pulse} cx="50" cy="50" r="46" fill="none" style="stroke:${g.color}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${arc} 290" transform="rotate(135 50 50)"/>
+            <circle cx="50" cy="50" r="46" fill="none" style="stroke:var(--hrc-track)" stroke-width="${RW}" stroke-linecap="round" stroke-dasharray="217 290" transform="rotate(135 50 50)"/>
+            <circle ${pulse} cx="50" cy="50" r="46" fill="none" style="stroke:${g.color}" stroke-width="${RW}" stroke-linecap="round" stroke-dasharray="${arc} 290" transform="rotate(135 50 50)"/>
           </svg>
           <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${U(2)};padding-bottom:2%">
             <span class="hit" data-tap="door" data-entity="${esc(v.door)}" role="button" aria-label="${t_('door_title')}" style="display:flex;flex-direction:column;align-items:center;gap:${U(2)};padding:${U(4)} ${U(16)}">
-              <span class="${g.level === 2 ? 'blink' : ''}" style="display:flex">${ico(g.icon, 84, g.color, g.level || g.isOpen ? `filter:drop-shadow(0 0 6px color-mix(in srgb, ${g.color} 55%, transparent));` : '')}</span>
-              <span style="font-size:${U(26)};font-weight:600;color:${g.color};line-height:1">${esc(g.label)}</span>
-              <span style="font-size:${U(14)};color:${T2};line-height:${U(16)};min-height:${U(16)}">${esc(g.sub)}</span>
+              <span class="${g.level === 2 ? 'blink' : ''}" style="display:flex">${ico(g.icon, cs(84), g.color, g.level || g.isOpen ? `filter:drop-shadow(0 0 6px color-mix(in srgb, ${g.color} 55%, transparent));` : '')}</span>
+              <span style="font-size:${U(cs(26))};${NUMSTYLE};color:${g.color};line-height:1">${esc(g.label)}</span>
+              <span style="font-size:${U(cs(14))};color:${T2};line-height:${U(16)};min-height:${U(16)}">${esc(g.sub)}</span>
             </span>
             ${ventInline}
-            ${hasT || hasH ? `<span style="font-size:${U(15)};color:${T2};display:flex;align-items:center;white-space:nowrap">${hasT ? tempPart : ''}${hasT && hasH ? `<span style="margin:0 ${U(1)}">·</span>` : ''}${hasH ? humPart : ''}</span>` : ''}
+            ${showSub && (hasT || hasH) ? `<span style="font-size:${U(cs(15))};color:${T2};display:flex;align-items:center;white-space:nowrap">${hasT ? tempPart : ''}${hasT && hasH ? `<span style="margin:0 ${U(1)}">·</span>` : ''}${hasH ? humPart : ''}</span>` : ''}
           </div></div></div>`;
       return gdial + slotsHtml;
+    }
+
+    // Sensor-Modus: ein Messwert im Ring (Farbe nach Farbbereichen, Fortschritt nach der Skala der Voreinstellung; Temperatur in °C oder °F)
+    if (v.mode === 'sensor') {
+      const si = this._sensorInfo();
+      const F = isFahrenheit(hass);
+      const sp = NUM_COLOR_SPECS[si.P.colors];
+      const own = !!(v[sp.rangesKey] || v[sp.colorKey]);
+      const pr = typeof sp.preset === 'function' ? sp.preset(v, F) : sp.preset;
+      const col = (si.ok ? numColor(si.val, own ? v[sp.rangesKey] : pr?.ranges, own ? v[sp.colorKey] : pr?.base) || ACC : null) || MUT;
+      const dMin = F && si.P.minF !== undefined ? si.P.minF : si.P.min;
+      const dMax = F && si.P.maxF !== undefined ? si.P.maxF : si.P.max;
+      let lo = isNum(v.sensor_min) ? Number(v.sensor_min) : dMin;
+      let hi = isNum(v.sensor_max) ? Number(v.sensor_max) : dMax;
+      if (!(hi > lo)) [lo, hi] = [dMin, dMax];
+      const fill = si.ok ? Math.min(1, Math.max(0, (si.val - lo) / (hi - lo))) : 0;
+      // Hinweis nur, wenn kein Wert da ist
+      const hint = !si.e && si.key !== 'power' ? t_('sensor_pick') : si.key !== 'power' && !si.ok ? (si.e.state === 'unavailable' ? t_('unavail_short') : t_('unknown_short')) : '';
+      const tap = si.key === 'power' ? 'data-tap="power"' : si.e ? `data-tap="more-info" data-entity="${esc(si.id)}"` : '';
+      const hasT = si.key !== 'temperature' && !!(v.temperature && st[v.temperature]);
+      const hasH = si.key !== 'humidity' && !!(v.humidity && st[v.humidity]);
+      // Ist die Position unten in der Mitte belegt, rückt der Inhalt nach oben; mit Lüftungsempfehlung (sitzt wie im Thermostat-Modus unter dem Fenster-Symbol) nach unten.
+      // Ist beides der Fall, werden Icon und Wert etwas kleiner, damit nichts überlappt. Die Gesamtgröße steuert appearance.center_scale.
+      const lc = slots.lower_center;
+      const lowerBusy = !!(lc && lc.type && lc.type !== 'none' && !HEATING_SLOT_TYPES.includes(lc.type));
+      const crowded = lowerBusy && !!vent;
+      const iconPx = v.sensor_icon === false ? 0 : cs(crowded ? 30 : 48);
+      const valuePx = cs(crowded ? 40 : 46);
+      const arc = (217 * fill).toFixed(1);
+      return `<div class="abs px cx" style="left:50%;top:6%;width:88%;aspect-ratio:1/1">
+        <div style="position:relative;width:100%;height:100%">
+          <svg viewBox="0 0 100 100" style="width:100%;height:100%;${si.ok ? `filter:drop-shadow(0 0 4px color-mix(in srgb, ${col} 50%, transparent))` : ''}">
+            <circle cx="50" cy="50" r="46" fill="none" style="stroke:var(--hrc-track)" stroke-width="${RW}" stroke-linecap="round" stroke-dasharray="217 290" transform="rotate(135 50 50)"/>
+            ${fill > 0 ? `<circle cx="50" cy="50" r="46" fill="none" style="stroke:${col}" stroke-width="${RW}" stroke-linecap="round" stroke-dasharray="${arc} 290" transform="rotate(135 50 50)"/>` : ''}
+          </svg>
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${U(2)};padding:${vent ? '9%' : '0'} 0 ${lowerBusy ? '14%' : '2%'}">
+            <span class="hit" ${tap}${tap ? ' role="button"' : ''} aria-label="${esc(si.name)}" style="display:flex;flex-direction:column;align-items:center;gap:${U(2)};padding:${U(4)} ${U(16)}">
+              ${iconPx > 0 ? ico(v.icon_sensor || si.P.icon, iconPx, col) : ''}
+              <span style="display:flex;align-items:baseline;gap:${U(3)};color:${TXT};line-height:1"><span style="font-size:${U(valuePx)};${NUMSTYLE}">${esc(si.num)}</span>${si.unit ? `<span style="font-size:${U(Math.max(10, Math.round(valuePx * 0.4)))};color:${T2}">${esc(si.unit)}</span>` : ''}</span>
+              ${hint ? `<span style="font-size:${U(14)};color:${T2};line-height:${U(16)}">${esc(hint)}</span>` : ''}
+            </span>
+            ${showSub && (hasT || hasH) ? `<span style="font-size:${U(cs(15))};color:${T2};display:flex;align-items:center;white-space:nowrap">${hasT ? tempPart : ''}${hasT && hasH ? `<span style="margin:0 ${U(1)}">·</span>` : ''}${hasH ? humPart : ''}</span>` : ''}
+          </div></div></div>${slotsHtml}${vent}`;
     }
 
     const dial = `<div class="abs px cx" style="left:50%;top:6%;width:88%;aspect-ratio:1/1">
       <div style="position:relative;width:100%;height:100%">
         <svg viewBox="0 0 100 100" style="width:100%;height:100%;${noTemp ? '' : `filter:drop-shadow(0 0 4px color-mix(in srgb, ${ring} 50%, transparent))`}">
-          <circle cx="50" cy="50" r="46" fill="none" style="stroke:${noTemp ? (isDown ? offlineCol : rc('off', 'var(--hrc-track)')) : 'var(--hrc-track)'}" stroke-width="4" stroke-linecap="${isDown ? 'butt' : 'round'}" stroke-dasharray="${isDown ? RING_DASHED : '217 290'}" transform="rotate(135 50 50)"/>
+          <circle cx="50" cy="50" r="46" fill="none" style="stroke:${noTemp ? (isDown ? offlineCol : rc('off', 'var(--hrc-track)')) : 'var(--hrc-track)'}" stroke-width="${RW}" stroke-linecap="${isDown ? 'butt' : 'round'}" stroke-dasharray="${isDown ? RING_DASHED : '217 290'}" transform="rotate(135 50 50)"/>
           ${fillCircle}
           ${marker}
         </svg>
         <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${U(1)};padding-bottom:2%">
           ${batteryRow}
           ${bigValue}
-          <span style="font-size:${U(15)};color:${T2};display:flex;align-items:center;white-space:nowrap">${tempPart}<span style="margin:0 ${U(1)}">·</span>${humPart}</span>
+          ${showSub ? `<span style="font-size:${U(cs(15))};color:${T2};display:flex;align-items:center;white-space:nowrap">${tempPart}<span style="margin:0 ${U(1)}">·</span>${humPart}</span>` : ''}
         </div></div></div>`;
 
     return dial + slotsHtml + vent;
@@ -2557,6 +2817,9 @@ const ED = {
       mode: 'Modus', door: 'Tor', warn_after: 'Orange nach (min)', alert_after: 'Rot nach (min)', confirm_open: 'Öffnen bestätigen',
       icon_door: 'Icon (zu)', icon_door_open: 'Icon (offen)',
       design: 'Design', accent: 'Akzentfarbe', temp_buttons: 'Plus/Minus-Tasten für Solltemperatur', temp_buttons_on: 'Plus/Minus-Tasten (unter Darstellung einschalten)',
+      sensor_preset: 'Voreinstellung', sensor_entity: 'Sensor', sensor_min: 'Skala von', sensor_max: 'Skala bis', sensor_icon: 'Icon im Ring anzeigen', icon_sensor: 'Icon (Ring)',
+      icon_style: 'Symbolstil', font: 'Schrift', font_custom: 'Eigene Schrift', value_weight: 'Gewicht der großen Zahl', ring_width: 'Ringstärke', center_scale: 'Größe der Mitte', sub_row: 'Zeile mit Temperatur und Luftfeuchte',
+      labels_exclude: 'Labels ausschließen (alle Gruppen)', group_include: 'Labels einschließen', group_exclude: 'Labels ausschließen',
       icon_size: 'Größe der Symbole', text_size: 'Größe der Symbol-Texte',
       icon_temp: 'Icon (Temperatur)', icon_humidity: 'Icon (Luftfeuchtigkeit)',
       icon_comfort: 'Icon (Komfort)', icon_eco: 'Icon (Eco)',
@@ -2564,6 +2827,20 @@ const ED = {
       icon_vent: 'Icon (Lüftungsempfehlung)', icon_risk_cold: 'Icon (Kälte)', icon_risk_heat: 'Icon (Hitze)', icon_risk_low: 'Icon (Raum zu kalt)',
     },
     helpers: {
+      labels_exclude: 'Entitäten mit diesen Labels erscheinen nirgends: nicht in den Gruppen und nicht in den Vorschlägen des Editors. Schlägt jedes Einschluss-Label.',
+      group_exclude: 'Zusätzlich zu den globalen Ausschluss-Labels. Entitäten mit diesen Labels erscheinen hier nicht (Gruppe bzw. Vorschläge und Auswahl). Schlägt jedes Einschluss-Label.',
+      pick_include: 'Leer = alle passenden Entitäten des Raums. Mit Labels nur diese als Vorschlag und in der Auswahl; bereits gewählte Entitäten bleiben.',
+      sensor_preset: 'Legt Wert, Skala und Farben des Rings fest.',
+      sensor_preset_power: 'Summe aller Leistungssensoren im Raum. Welche zählen, bestimmen Bereich und Labels unter „Labels“ im Block „Raum“.',
+      sensor_min: 'Leer = Standard der Voreinstellung: Temperatur 16–32 °C (60–90 °F), Luftfeuchtigkeit 20–80 %, CO₂ 400–2000 ppm, Leistung 0–3000 W, eigener Sensor 0–100.',
+      sensor_max_power: 'Höchster üblicher Verbrauch im Raum, bei dem der Ring voll ist (Standard 3000 W). Ohne eigene Farben beginnt Orange bei 80 %, Rot bei 100 % davon. Beispiele: 3000 W Wohnzimmer, 11000 W mit Wallbox oder Wärmepumpe.',
+      icon_style: 'Hinterlegt die Symbole an den Positionen (auch das Raum-Symbol) mit einem runden oder abgerundeten Hintergrund in ihrer Farbe.',
+      font: 'Schriften des Geräts. „Dashboard“ übernimmt die Schrift des Themes.',
+      font_custom: 'Name einer Schrift, die im Dashboard geladen ist, z. B. Roboto Condensed.',
+      value_weight: 'Dicke der großen Zahl. Je nach Schrift fehlen Zwischenstufen, dann wird die nächste genommen.',
+      ring_width: 'Standard 4. 0 blendet den Ring aus.',
+      center_scale: 'Skaliert Wert, Icon und Zeile in der Mitte, in allen Modi. Standard 100 %.',
+      sub_row: 'Zeigt Temperatur und Luftfeuchte unter dem Wert.',
       card_radius: 'Leer = Standard (24 im dunklen Design, Radius des Themes im Theme-Design). 0 bis 50.',
       card_border_width: 'Leer = Standard (1). 0 blendet den Rahmen aus.',
       card_opacity: 'Unter 100 % scheint der Hintergrund durch. Das Popup bleibt deckend.',
@@ -2613,7 +2890,7 @@ const ED = {
     },
     styleColorsTitle: 'Rahmen- und Hintergrundfarbe', styleReset: 'Kartenstil zurücksetzen',
     styleInfo: 'Leere Farbe = Standard. Die Hintergrundfarbe gilt auch für das Popup. Im Theme-Design bestimmt das Theme den Hintergrund, solange hier nichts gesetzt ist.',
-    titles: { door: 'Warnstufen', doorColors: 'Farben je Zustand', modes: { thermostat: 'Thermostat', garage: 'Garagentor' }, room: 'Raumanzeige', windows: 'Fenster und Türen', sensors: 'Beschattung und Melder', heating: 'Heizplan und Sollwerte', labels: 'Labels (optional)', look: 'Darstellung', style: 'Kartenstil' },
+    titles: { door: 'Warnstufen', doorColors: 'Farben je Zustand', modes: { thermostat: 'Thermostat', garage: 'Garagentor', sensor: 'Sensor' }, sensor: 'Ring-Anzeige', room: 'Raum', climate: 'Temperatur und Luftfeuchte', windows: 'Fenster und Türen', sensors: 'Beschattung und Melder', heating: 'Heizplan und Sollwerte', labels: 'Labels (optional)', look: 'Darstellung', style: 'Kartenstil' },
     batLabel: 'Batterie', batAutoTxt: 'Leer = automatisch: {s} ({v})', batNone: 'Leer = automatisch: kein Batteriesensor gefunden, Thermostat wird übersprungen.',
     dark: 'Dunkel (Standard)',
     theme: 'Theme des Dashboards',
@@ -2621,6 +2898,22 @@ const ED = {
     mapHint: 'Tippe auf eine Position und wähle, was dort erscheint: eine feste Funktion oder eine beliebige Entität.',
     centerText: 'Thermostat',
     centerGarage: 'Garagentor',
+    centerSensor: 'Sensor',
+    labelsInfo: 'Filter für die Entitäten des Raums. Es zählen Labels an Entitäten und an deren Geräten, nicht an Bereichen. Die Gruppen auf der Karte folgen sofort; Fenster, Beschattung, Melder und bereits befüllte Felder im Editor ändern sich erst mit „Entitäten dem Raum neu zuordnen“.',
+    labelGroups: { light: 'Licht', switch: 'Schalter', scene: 'Szenen', power: 'Leistung', battery: 'Batterien', media: 'Medien', safety: 'Melder (Rauch, Wasser …)', window: 'Fenster und Türen', cover: 'Beschattung', motion: 'Melder (Bewegung, Präsenz)', heat: 'Thermostat-Entitäten (Zeitplan, Automation, Sollwerte)' },
+    leftoverInfo: 'Gespeichert, im aktuellen Modus aber ungenutzt (beim Zurückschalten sofort wieder da):',
+    leftoverNames: { thermostat: 'Thermostat', batteries: 'Batterien', schedule: 'Zeitplan', scheduleAuto: 'Heizplan-Automation', comfort: 'Komfort', eco: 'Eco', door: 'Tor', sensor: 'Sensor-Einstellungen' },
+    leftoverRemove: 'Jetzt entfernen',
+    numKindInfo: 'Farbe des angezeigten Werts nach Bereichen: „ab Wert“, darunter die Grundfarbe.',
+    ringNumTitle: 'Farben des Rings', ringNumInfo: 'Farbe des Rings nach Wert: „ab Wert“, darunter die Grundfarbe. Ohne eigene Bereiche gelten die Vorschläge der Voreinstellung.',
+    batSharedSlot: 'Gilt auch für Positionen vom Typ „Batterie“.', batSharedThermo: 'Gilt auch für die Batterie-Anzeige der Thermostate.',
+    sensorPresets: { temperature: 'Temperatur', humidity: 'Luftfeuchtigkeit', co2: 'Luftqualität (CO₂)', power: 'Leistung', custom: 'Eigener Sensor' },
+    iconStyles: { none: 'Ohne Hintergrund', circle: 'Rund', rounded: 'Abgerundet' },
+    fonts: { theme: 'Dashboard (Standard)', sans: 'Serifenlos', rounded: 'Rund', serif: 'Serif', mono: 'Monospace', condensed: 'Schmal', custom: 'Eigene …' },
+    weights: { 300: 'Dünn (300)', 400: 'Normal (400)', 500: 'Mittel (500)', 600: 'Halbfett (600, Standard)', 700: 'Fett (700)' },
+    appearanceReset: 'Darstellung auf Standard zurücksetzen', appearanceResetConfirm: 'Wirklich zurücksetzen? Noch einmal tippen',
+    appearanceResetInfo: 'Setzt Design, Akzent, Größen, Schrift, Symbolstil, Ring und Kartenstil zurück. Farben der Werte und Slots, Entitäten, Positionen und Icons bleiben.',
+    refill: 'Entitäten dem Raum neu zuordnen', refillInfo: 'Ersetzt Thermostat, Fenster, Beschattung, Melder und Sensoren durch die Entitäten des gewählten Raums. Eigene Auswahl ohne Raum (z. B. Außentemperatur) bleibt.',
     slotNames: {
       corner_tl: 'Ecke oben links',
       top: 'Oben Mitte', upper_left: 'Oben links', upper_right: 'Oben rechts',
@@ -2669,6 +2962,7 @@ const ED = {
     numColorsTitle: 'Farben für Temperatur und Luftfeuchte',
     numInfo: 'Farbe der angezeigten Raumtemperatur und Luftfeuchte. Die höchste passende Untergrenze gilt (inklusive), „Darunter“ gilt unterhalb des ersten Bereichs. Ohne Eintrag bleibt die Standardfarbe.',
     humColorsTitle: 'Luftfeuchtefarben', humReset: 'Luftfeuchtefarben zurücksetzen', humPreset: 'Vorschlag einsetzen (trocken, gut, feucht, kritisch)',
+    sensorReset: 'Farben des Rings zurücksetzen', sensorPreset: 'Vorschlag der Voreinstellung einsetzen',
     ringColorsTitle: 'Ringfarben', ringReset: 'Ringfarben zurücksetzen',
     ringInfo: 'Farbe des Rings je Zustand des Thermostats. „Aus“ färbt den leeren Ring. „Offline / unbekannt“ (Thermostat nicht erreichbar oder Zustand unbekannt) zeigt den Ring gestrichelt. Der Marker zeigt die gemessene Temperatur.',
     ringLabels: { heating: 'Heizt', ready: 'Bereit', off: 'Aus', offline: 'Offline / unbekannt', marker: 'Marker (Ist-Temperatur)' },
@@ -2715,6 +3009,9 @@ const ED = {
       mode: 'Mode', door: 'Door', warn_after: 'Orange after (min)', alert_after: 'Red after (min)', confirm_open: 'Confirm opening',
       icon_door: 'Icon (closed)', icon_door_open: 'Icon (open)',
       design: 'Design', accent: 'Accent color', temp_buttons: 'Plus/minus buttons for target temperature', temp_buttons_on: 'Plus/minus buttons (switch on under Appearance)',
+      sensor_preset: 'Preset', sensor_entity: 'Sensor', sensor_min: 'Scale from', sensor_max: 'Scale to', sensor_icon: 'Show icon in the ring', icon_sensor: 'Icon (ring)',
+      icon_style: 'Icon style', font: 'Font', font_custom: 'Custom font', value_weight: 'Weight of the large number', ring_width: 'Ring width', center_scale: 'Size of the center', sub_row: 'Row with temperature and humidity',
+      labels_exclude: 'Exclude labels (all groups)', group_include: 'Include labels', group_exclude: 'Exclude labels',
       icon_size: 'Icon size', text_size: 'Icon text size',
       icon_temp: 'Icon (temperature)', icon_humidity: 'Icon (humidity)',
       icon_comfort: 'Icon (comfort)', icon_eco: 'Icon (eco)',
@@ -2722,6 +3019,20 @@ const ED = {
       icon_vent: 'Icon (ventilation recommendation)', icon_risk_cold: 'Icon (cold)', icon_risk_heat: 'Icon (heat)', icon_risk_low: 'Icon (room too cold)',
     },
     helpers: {
+      labels_exclude: 'Entities with these labels appear nowhere: neither in the groups nor in the editor suggestions. Beats every include label.',
+      group_exclude: 'In addition to the global exclude labels. Entities with these labels do not appear here (group, or suggestions and selection). Beats every include label.',
+      pick_include: 'Empty = all matching entities of the room. With labels, only these as suggestion and in the selection; entities already chosen stay.',
+      sensor_preset: 'Sets value, scale and colors of the ring.',
+      sensor_preset_power: 'Sum of all power sensors in the room. Which ones count is set by area and labels under “Labels” in the “Room” block.',
+      sensor_min: 'Empty = preset default: temperature 16–32 °C (60–90 °F), humidity 20–80 %, CO₂ 400–2000 ppm, power 0–3000 W, custom sensor 0–100.',
+      sensor_max_power: 'Highest usual consumption in the room, where the ring is full (default 3000 W). Without custom colors, orange starts at 80 % and red at 100 % of it. Examples: 3000 W living room, 11000 W with wallbox or heat pump.',
+      icon_style: 'Puts the icons at the positions (including the room icon) on a round or rounded background in their color.',
+      font: 'Fonts of the device. “Dashboard” takes the font of the theme.',
+      font_custom: 'Name of a font that is loaded in the dashboard, for example Roboto Condensed.',
+      value_weight: 'Thickness of the large number. Some fonts lack intermediate steps; the nearest one is used.',
+      ring_width: 'Default 4. 0 hides the ring.',
+      center_scale: 'Scales value, icon and row in the center, in all modes. Default 100 %.',
+      sub_row: 'Shows temperature and humidity below the value.',
       card_radius: 'Empty = default (24 in the dark design, the theme radius in the theme design). 0 to 50.',
       card_border_width: 'Empty = default (1). 0 hides the border.',
       card_opacity: 'Below 100 % the background shows through. The popup stays opaque.',
@@ -2771,7 +3082,7 @@ const ED = {
     },
     styleColorsTitle: 'Border and background color', styleReset: 'Reset card style',
     styleInfo: 'Empty color = default. The background color also applies to the popup. In the theme design the theme sets the background while nothing is set here.',
-    titles: { door: 'Warning levels', doorColors: 'Colors per state', modes: { thermostat: 'Thermostat', garage: 'Garage door' }, room: 'Room display', windows: 'Windows and doors', sensors: 'Shading and sensors', heating: 'Schedule and setpoints', labels: 'Labels (optional)', look: 'Appearance', style: 'Card style' },
+    titles: { door: 'Warning levels', doorColors: 'Colors per state', modes: { thermostat: 'Thermostat', garage: 'Garage door', sensor: 'Sensor' }, sensor: 'Ring display', room: 'Room', climate: 'Temperature and humidity', windows: 'Windows and doors', sensors: 'Shading and sensors', heating: 'Schedule and setpoints', labels: 'Labels (optional)', look: 'Appearance', style: 'Card style' },
     batLabel: 'Battery', batAutoTxt: 'Empty = automatic: {s} ({v})', batNone: 'Empty = automatic: no battery sensor found, thermostat is skipped.',
     dark: 'Dark (default)',
     theme: 'Dashboard theme',
@@ -2779,6 +3090,22 @@ const ED = {
     mapHint: 'Tap a position and choose what appears there: a built-in function or any entity.',
     centerText: 'Thermostat',
     centerGarage: 'Garage door',
+    centerSensor: 'Sensor',
+    labelsInfo: 'Filters for the entities of the room. Labels on entities and on their devices count, not labels on areas. The groups on the card follow immediately; windows, shading, detectors and fields already filled in the editor only change with “Reassign entities to the room”.',
+    labelGroups: { light: 'Lights', switch: 'Switches', scene: 'Scenes', power: 'Power', battery: 'Batteries', media: 'Media', safety: 'Detectors (smoke, water …)', window: 'Windows and doors', cover: 'Shading', motion: 'Detectors (motion, presence)', heat: 'Thermostat entities (schedule, automation, setpoints)' },
+    leftoverInfo: 'Saved, but unused in the current mode (back again as soon as you switch back):',
+    leftoverNames: { thermostat: 'Thermostat', batteries: 'Batteries', schedule: 'Schedule', scheduleAuto: 'Heating schedule automation', comfort: 'Comfort', eco: 'Eco', door: 'Door', sensor: 'Sensor settings' },
+    leftoverRemove: 'Remove now',
+    numKindInfo: 'Color of the displayed value by ranges: “from value”, with the base color below.',
+    ringNumTitle: 'Ring colors', ringNumInfo: 'Color of the ring by value: “from value”, with the base color below. Without custom ranges, the suggestions of the preset apply.',
+    batSharedSlot: 'Also applies to positions of type “Battery”.', batSharedThermo: 'Also applies to the battery display of the thermostats.',
+    sensorPresets: { temperature: 'Temperature', humidity: 'Humidity', co2: 'Air quality (CO₂)', power: 'Power', custom: 'Custom sensor' },
+    iconStyles: { none: 'No background', circle: 'Round', rounded: 'Rounded' },
+    fonts: { theme: 'Dashboard (default)', sans: 'Sans-serif', rounded: 'Rounded', serif: 'Serif', mono: 'Monospace', condensed: 'Condensed', custom: 'Custom …' },
+    weights: { 300: 'Light (300)', 400: 'Regular (400)', 500: 'Medium (500)', 600: 'Semi-bold (600, default)', 700: 'Bold (700)' },
+    appearanceReset: 'Reset appearance to defaults', appearanceResetConfirm: 'Really reset? Tap again',
+    appearanceResetInfo: 'Resets design, accent, sizes, font, icon style, ring and card style. Colors of values and slots, entities, positions and icons stay.',
+    refill: 'Reassign entities to the room', refillInfo: 'Replaces thermostat, windows, shading, detectors and sensors with the entities of the selected room. Your own choices without a room (for example outdoor temperature) stay.',
     slotNames: {
       corner_tl: 'Top left corner',
       top: 'Top center', upper_left: 'Upper left', upper_right: 'Upper right',
@@ -2827,6 +3154,7 @@ const ED = {
     numColorsTitle: 'Colors for temperature and humidity',
     numInfo: 'Color of the displayed room temperature and humidity. The highest matching lower limit applies (inclusive); "Below" applies under the first range. Without entries the default color stays.',
     humColorsTitle: 'Humidity colors', humReset: 'Reset humidity colors', humPreset: 'Use suggestion (dry, good, humid, critical)',
+    sensorReset: 'Reset ring colors', sensorPreset: 'Use the suggestion of the preset',
     ringColorsTitle: 'Ring colors', ringReset: 'Reset ring colors',
     ringInfo: 'Ring color per thermostat state. "Off" colors the empty ring. "Offline / unknown" (thermostat unreachable or state unknown) shows a dashed ring. The marker shows the measured temperature.',
     ringLabels: { heating: 'Heating', ready: 'Ready', off: 'Off', offline: 'Offline / unknown', marker: 'Marker (current temperature)' },
@@ -2857,6 +3185,14 @@ const ED = {
   },
 };
 
+// „Darstellung zurücksetzen“ betrifft nur die Optik: Design, Akzent, Größen, Schrift, Symbolstil, Ring und Kartenstil.
+// Farbzuordnungen (Farbbereiche, Slot-Farben), Entitäten, Positionen, Icons und Slot-Einstellungen bleiben.
+const APPEARANCE_RESET_KEYS = [
+  'design', 'accent', 'icon_size', 'text_size', 'icon_style', 'font', 'font_custom', 'value_weight', 'ring_width', 'center_scale', 'sub_row', 'temp_buttons',
+  'card_radius', 'card_border_width', 'card_border_color', 'card_background', 'card_opacity', 'card_blur', 'card_shadow',
+];
+// Felder mit Einschluss-Labels je Gruppe
+const LABEL_INCLUDE_KEYS = new Set([...Object.values(GROUP_DEFS).map((d) => d.labels), 'heat_label', 'window_labels', 'cover_labels', 'motion_labels']);
 const EDITOR_STYLE = `
   :host { display: block; }
   .mapsec { margin: 16px 0; }
@@ -2887,7 +3223,9 @@ const EDITOR_STYLE = `
   .cdet > summary::-webkit-details-marker { display: none; }
   .cdet > summary::before { content: '▸'; color: var(--secondary-text-color); transition: transform 0.15s; }
   .cdet[open] > summary::before { transform: rotate(90deg); }
-  .cdet .cbody { padding: 0 16px 8px; }
+  .cbody { padding: 0 16px 8px; }
+  ha-expansion-panel { display: block; margin: 8px 0 16px; }
+  ha-expansion-panel[hidden], .cdet[hidden] { display: none; }
   .colors { margin: 8px 0 16px; }
   .colors[hidden] { display: none; }
   .colors h4 { margin: 12px 0 4px; font-size: 15px; font-weight: 500; color: var(--primary-text-color); }
@@ -2923,6 +3261,38 @@ class RoomTileCardEditor extends HTMLElement {
     style.textContent = EDITOR_STYLE;
 
     this._formTop = this._mkForm();
+    this._formRoom = this._mkForm();
+    this._formSpec = this._mkForm();
+    this._formHum = this._mkForm();
+    this._formHeat = this._mkForm();
+    this._formLabels = this._mkForm();
+    // Hinweis nach einem Moduswechsel: Einstellungen anderer Modi sind noch gespeichert, mit „Jetzt entfernen“
+    this._modeNote = mk('div', 'colors');
+    this._modeNote.hidden = true;
+    // Block „Raum“ (aufklappbar): Optionen, der Knopf „Entitäten dem Raum neu zuordnen“ und darin der Unterblock „Labels“
+    this._fillBox = mk('div', 'colors');
+    this._fillBox.hidden = true;
+    this._labelsHint = mk('div', 'hint', '');
+    this._labelsPanel = this._panel('labels', '', false);
+    this._labelsPanel.body.append(this._labelsHint, this._formLabels);
+    this._labelsBox = this._labelsPanel.el;
+    this._roomPanel = this._panel('room', '', false);
+    this._roomPanel.body.append(this._formRoom, this._fillBox, this._labelsBox);
+    this._roomBox = this._roomPanel.el;
+    // Sensor-Modus: Block „Ring-Anzeige“ mit Voreinstellung, Sensor und Skala, den Farben des Rings direkt darunter und dem Icon
+    this._formSensA = this._mkForm();
+    this._formSensB = this._mkForm();
+    this._sensColors = mk('div', 'colors');
+    this._sensColors.hidden = true;
+    this._sensPanel = this._panel('sens', '', true);
+    this._sensPanel.body.append(this._formSensA, this._sensColors, this._formSensB);
+    this._sensBox = this._sensPanel.el;
+    this._sensBox.hidden = true;
+    // Block „Temperatur und Luftfeuchte“: je Sensor mit seinen Farben direkt darunter (Temperatur-Formular ist _formRest)
+    this._numTempBox = mk('div', 'colors');
+    this._numTempBox.hidden = true;
+    this._numHumBox = mk('div', 'colors');
+    this._numHumBox.hidden = true;
     this._batBox = document.createElement('div');
     this._formRest = this._mkForm();
     this._formRest2 = this._mkForm();
@@ -2933,7 +3303,6 @@ class RoomTileCardEditor extends HTMLElement {
     this._styleBox = mk('div', 'colors');
     this._styleBox.hidden = true;
     this._formVent = this._mkForm();
-    this._formBottom = this._mkForm();
 
     this._mapSec = document.createElement('div');
     this._mapSec.className = 'mapsec';
@@ -2967,8 +3336,6 @@ class RoomTileCardEditor extends HTMLElement {
     this._ringBox.hidden = true;
     this._riskBox = mk('div', 'colors');
     this._riskBox.hidden = true;
-    this._numBox = mk('div', 'colors');
-    this._numBox.hidden = true;
     this._ventBox = mk('div', 'colors');
     this._ventBox.hidden = true;
     this._accentBox = mk('div', 'colors');
@@ -2981,16 +3348,39 @@ class RoomTileCardEditor extends HTMLElement {
     this._lookPanel.addEventListener('expanded-changed', (e) => {
       if (e.target === this._lookPanel) this._open = { ...(this._open || {}), look: !!e.detail?.expanded };
     });
-    this._lookPanel.append(this._formLook, this._accentBox, this._formView, this._cardHead, this._formCard, this._styleBox);
+    this._resetBox = mk('div', 'colors');
+    this._resetBox.hidden = true;
+    this._lookPanel.append(this._formLook, this._accentBox, this._formView, this._cardHead, this._formCard, this._styleBox, this._resetBox);
 
     // Farben stehen direkt bei dem, was sie färben: Tor und Ring unter Tor bzw. Thermostaten, Batteriefarben unter den Batterien, Akzentfarbe unter „Aussehen“
-    this.shadowRoot.append(style, this._formTop, this._doorBox, this._ringBox, this._batBox, this._batColorBox, this._formRest, this._numBox, this._formVent, this._ventBox, this._formRest2, this._riskBox, this._formRest3, this._mapSec, this._formBottom, this._lookPanel);
+    this._climPanel = this._panel('clim', '', true);
+    this._climPanel.body.append(this._formRest, this._numTempBox, this._formHum, this._numHumBox);
+    this._climBox = this._climPanel.el;
+    this.shadowRoot.append(style, this._formTop, this._modeNote, this._roomBox, this._formSpec, this._sensBox, this._doorBox, this._ringBox, this._batBox, this._batColorBox, this._formHeat, this._climBox, this._formVent, this._ventBox, this._formRest2, this._riskBox, this._formRest3, this._mapSec, this._lookPanel);
   }
 
   _mkForm() {
     const form = document.createElement('ha-form');
-    form.computeLabel = (s) => this._ed().labels[s.name] || s.name;
-    form.computeHelper = (s) => this._ed().helpers[s.name];
+    form.computeLabel = (s) => {
+      const L = this._ed().labels;
+      if (LABEL_INCLUDE_KEYS.has(s.name)) return L.group_include;
+      if (s.name.endsWith('_exclude_labels')) return L.group_exclude;
+      const text = L[s.name] || s.name;
+      // Einheiten der Fenster-Warnung: in °F stehen °F-Differenzen und °F statt K und °C in den Beschriftungen
+      if (isFahrenheit(this._hass) && ['cold_diff', 'heat_diff'].includes(s.name)) return text.replace('(K)', '(°F)');
+      if (isFahrenheit(this._hass) && s.name === 'min_room_temp') return text.replace('(°C)', '(°F)');
+      return text;
+    };
+    // Bei der Voreinstellung „Leistung“ erklären die Hinweise zu Preset und Skala, woher der Wert kommt und wie die Farben entstehen
+    form.computeHelper = (s) => {
+      const power = this._config?.sensor_preset === 'power';
+      const h = this._ed().helpers;
+      if (power && s.name === 'sensor_max') return h.sensor_max_power;
+      if (power && s.name === 'sensor_preset') return h.sensor_preset_power;
+      if (['window_labels', 'cover_labels', 'motion_labels'].includes(s.name)) return h.pick_include;
+      if (s.name.endsWith('_exclude_labels')) return h.group_exclude;
+      return h[s.name];
+    };
     form.addEventListener('value-changed', (e) => {
       e.stopPropagation();
       let cfg = {};
@@ -3000,12 +3390,15 @@ class RoomTileCardEditor extends HTMLElement {
           val === '' || val === undefined || val === null || (Array.isArray(val) && !val.length);
         if (!empty && !['thermostats', 'climate', 'climates'].includes(k)) cfg[k] = val;
       });
+      // Das Auswahlfeld liefert das Gewicht als Text, gespeichert wird die Zahl; ein einzelnes Heizungs-Label bleibt ein Text
+      if (cfg.value_weight !== undefined) cfg.value_weight = Number(cfg.value_weight);
+      if (Array.isArray(cfg.heat_label) && cfg.heat_label.length === 1) cfg.heat_label = cfg.heat_label[0];
       // Nur Abweichungen speichern: Standardwerte bleiben aus der Konfiguration
-      Object.entries(FORM_DEFAULTS).forEach(([k, d]) => {
+      Object.entries(this._formDefaults()).forEach(([k, d]) => {
         if (cfg[k] === d) delete cfg[k];
       });
       // Diese Werte pflegen eigene Eingabeblöcke, nicht die Formulare
-      ['battery_ranges', 'battery_color', 'accent', 'card_border_color', 'card_background', 'ring_colors', 'risk_colors', 'door_colors', 'temp_ranges', 'temp_color', 'humidity_ranges', 'humidity_color', 'vent_colors', 'vent_ranges', 'vent_color'].forEach((k) => {
+      ['battery_ranges', 'battery_color', 'accent', 'card_border_color', 'card_background', 'ring_colors', 'risk_colors', 'door_colors', 'temp_ranges', 'temp_color', 'humidity_ranges', 'humidity_color', 'vent_colors', 'vent_ranges', 'vent_color', 'sensor_ranges', 'sensor_color'].forEach((k) => {
         if (this._config?.[k] !== undefined) cfg[k] = this._config[k];
         else delete cfg[k];
       });
@@ -3014,7 +3407,10 @@ class RoomTileCardEditor extends HTMLElement {
       if (th[0]) cfg.climate = th[0];
       if (th.length > 1) cfg.climates = th.slice(1);
       // Neuer Bereich gewählt: leere Felder automatisch befüllen
-      if (cfg.light_area && cfg.light_area !== this._config?.light_area) {
+      // Moduswechsel: die Einstellungen der anderen Modi bleiben gespeichert (Sommer-/Winter-Umschalten); der Editor bietet „Jetzt entfernen“ an.
+      // Der neue Modus befüllt seine leeren Felder aus dem Raum.
+      const switched = !!this._config && ((this._config.mode || 'thermostat') !== (cfg.mode || 'thermostat') || cfg.sensor_preset !== this._config.sensor_preset);
+      if (cfg.light_area && (cfg.light_area !== this._config?.light_area || switched)) {
         cfg = this._autoFill(cfg, this._config?.light_area);
       }
       this._config = cfg;
@@ -3044,12 +3440,12 @@ class RoomTileCardEditor extends HTMLElement {
     this._hass = hass;
     if (!prev) this._loadLabel();
     // Zustände ändern sich ständig: dann bekommen die Formulare nur das neue hass. Neu aufgebaut wird bei Registries oder Sprache.
-    if (!prev || prev.entities !== hass.entities || prev.areas !== hass.areas || prev.devices !== hass.devices || resolveLang(prev) !== resolveLang(hass)) this._apply();
+    if (!prev || prev.entities !== hass.entities || prev.areas !== hass.areas || prev.devices !== hass.devices || resolveLang(prev) !== resolveLang(hass) || sysTempUnit(prev) !== sysTempUnit(hass)) this._apply();
     else [...this._forms(), this._slotForm, ...Object.values(this._batForms || {})].forEach((f) => (f.hass = hass));
   }
 
   _forms() {
-    return [this._formTop, this._formRest, this._formVent, this._formRest2, this._formRest3, this._formBottom, this._formLook, this._formView, this._formCard];
+    return [this._formTop, this._formRoom, this._formSpec, this._formSensA, this._formSensB, this._formRest, this._formHum, this._formHeat, this._formLabels, this._formVent, this._formRest2, this._formRest3, this._formLook, this._formView, this._formCard];
   }
 
   async _loadLabel() {
@@ -3068,8 +3464,19 @@ class RoomTileCardEditor extends HTMLElement {
   }
 
   // Befüllt nur leere Felder anhand des gewählten Bereichs (bereits gesetzte Werte bleiben)
+  // Labels der Thermostat-Entitäten (Zeitplan, Automation, Sollwerte): die eigene Auswahl oder das Standard-Label der Sprache
+  _heatIds(cfg) {
+    const own = [].concat(cfg?.heat_label || []).filter(Boolean);
+    return own.length ? own : this._labelReady && this._defaultLabelId ? [this._defaultLabelId] : [];
+  }
+
+  // Standardwerte der Editor-Felder; die Fenster-Warnung hat in °F eigene Standardwerte
+  _formDefaults() {
+    return isFahrenheit(this._hass) ? { ...FORM_DEFAULTS, ...riskDefaults(this._hass) } : FORM_DEFAULTS;
+  }
+
   _autoFill(cfg, prevArea) {
-    return autoFillFromArea(this._hass, cfg, cfg.heat_label || this._defaultLabelId, prevArea);
+    return autoFillFromArea(this._hass, cfg, this._heatIds(cfg), prevArea);
   }
 
 
@@ -3260,16 +3667,42 @@ class RoomTileCardEditor extends HTMLElement {
   }
 
   // Ausklappbarer Block für Farben; der Zustand (offen/zu) bleibt beim Neuaufbau erhalten
-  _detail(box, id, title, changed = false) {
-    const det = mk('details', 'cdet');
-    det.open = !!this._open?.[id];
-    det.addEventListener('toggle', () => {
-      this._open = { ...(this._open || {}), [id]: det.open };
-    });
-    det.append(mk('summary', '', changed ? `${title} ${this._ed().changed}` : title));
+  // Aufklappbarer Bereich im Stil der Home-Assistant-Blöcke (ha-expansion-panel); ohne diese Komponente ein einfaches details-Element
+  _panel(id, title, expanded = false) {
     const body = mk('div', 'cbody');
-    det.append(body);
-    box.append(det);
+    const remember = (open) => {
+      this._open = { ...(this._open || {}), [id]: !!open };
+    };
+    let el;
+    if (customElements.get('ha-expansion-panel')) {
+      el = document.createElement('ha-expansion-panel');
+      el.outlined = true;
+      el.header = title;
+      el.expanded = expanded;
+      el.addEventListener('expanded-changed', (e) => {
+        e.stopPropagation();
+        remember(e.detail?.expanded ?? el.expanded);
+      });
+      el.append(body);
+      el.setTitle = (t) => {
+        el.header = t;
+      };
+    } else {
+      el = mk('details', 'cdet');
+      el.open = expanded;
+      const sum = mk('summary', '', title);
+      el.addEventListener('toggle', () => remember(el.open));
+      el.append(sum, body);
+      el.setTitle = (t) => {
+        sum.textContent = t;
+      };
+    }
+    return { el, body };
+  }
+
+  _detail(box, id, title, changed = false) {
+    const { el, body } = this._panel(id, changed ? `${title} ${this._ed().changed}` : title, !!this._open?.[id]);
+    box.append(el);
     return body;
   }
 
@@ -3385,6 +3818,14 @@ class RoomTileCardEditor extends HTMLElement {
   _renderColors(slot) {
     const ed = this._ed();
     const box = this._colorBox;
+    // Slot „Batterie“: die Batteriefarben stehen hier wie die Farben der anderen Gruppen (dieselbe Einstellung wie bei den Thermostat-Batterien)
+    if (slot.type === 'battery') {
+      this._colorKey = null;
+      box.hidden = false;
+      this._batColorsInto(box, '_slotBatKey', true, 'slotbat', isThermo(this._config) && this._thermostats().length > 0 ? 'batSharedThermo' : null);
+      return;
+    }
+    this._slotBatKey = null;
     const ent = this._hass.states[slot.entity];
     const custom = slot.type === 'custom' && !!ent;
     const power = slot.type === 'power';
@@ -3445,26 +3886,33 @@ class RoomTileCardEditor extends HTMLElement {
   }
 
   // Batteriefarben: Bereiche "unter Wert". Ohne eigene Einstellung gelten die Standardwerte (15 % rot, 30 % orange, sonst grün).
-  _renderBatteryColors() {
+  // Batteriefarben: eine Einstellung für die Thermostat-Batterien und für Positionen vom Typ „Batterie“. Sie erscheint im Thermostat-Bereich
+  // (Thermostat-Modus mit Batteriesensor) und beim Slot „Batterie“; der Hinweis zeigt, wo sie sonst noch gilt.
+  _batColorsInto(box, cache, show, id, note) {
     const c = this._config;
-    // Nur sinnvoll, wenn mindestens ein Thermostat einen Batteriesensor hat (automatisch gefunden oder gewählt)
-    const slotBat = Object.values(effectiveSlots(c)).some((x) => x && x.type === 'battery');
-    const show = slotBat || (c.mode !== 'garage' && this._thermostats().some((id) => c.batteries?.[id] || findBattery(this._hass, id)));
-    this._section(this._batColorBox, '_batColorKey', show, [c.battery_ranges || null, c.battery_color || null, slotBat], (ed) => {
+    this._section(box, cache, show, [c.battery_ranges || null, c.battery_color || null, note || null], (ed) => {
       const rows = Array.isArray(c.battery_ranges)
         ? c.battery_ranges.filter((r) => r && isNum(r.below)).map((r) => ({ lim: Number(r.below), color: r.color }))
         : BATTERY_DEFAULTS.map((r) => ({ lim: r.below, color: r.color }));
       const isDefault = (list) =>
         list.length === BATTERY_DEFAULTS.length &&
         [...list].sort((a, b) => a.lim - b.lim).every((r, i) => r.lim === BATTERY_DEFAULTS[i].below && sameRgb(toRgb(r.color), toRgb(BATTERY_DEFAULTS[i].color)));
-      const body = this._detail(this._batColorBox, 'bat', ed.batColorsTitle, !!(c.battery_ranges || c.battery_color));
-      body.append(mk('div', 'hint', ed.batColorsInfo));
+      const body = this._detail(box, id, ed.batColorsTitle, !!(c.battery_ranges || c.battery_color));
+      body.append(mk('div', 'hint', note ? `${ed.batColorsInfo} ${ed[note]}` : ed.batColorsInfo));
       this._rangesUI(body, {
         dir: 'below', rows, baseLabel: ed.batBase, baseValue: c.battery_color, baseDef: toRgb(HEX.ok), newColor: HEX.warn,
         onBase: this._put('battery_color'), onRows: this._rows('battery_ranges', 'below', { keepEmpty: true, isDefault }),
         canReset: !!(c.battery_ranges || c.battery_color), onReset: this._clear(['battery_ranges', 'battery_color']), resetLabel: ed.batReset,
       });
     });
+  }
+
+  _renderBatteryColors() {
+    const c = this._config;
+    // Nur sinnvoll, wenn mindestens ein Thermostat einen Batteriesensor hat (automatisch gefunden oder gewählt)
+    const show = isThermo(c) && this._thermostats().some((id) => c.batteries?.[id] || findBattery(this._hass, id));
+    const slotBat = Object.values(effectiveSlots(c)).some((x) => x && x.type === 'battery');
+    this._batColorsInto(this._batColorBox, '_batColorKey', show, 'bat', slotBat ? 'batSharedSlot' : null);
   }
 
   // Farben der Außentemperatur-Warnung am Fenster-Symbol
@@ -3476,30 +3924,43 @@ class RoomTileCardEditor extends HTMLElement {
     });
   }
 
-  // Farbbereiche für Raumtemperatur und Luftfeuchte in einem Block: „ab Wert“, Grundfarbe darunter
+  // Farbbereiche für Zahlenwerte: „ab Wert“, Grundfarbe darunter. Temperatur und Luftfeuchte haben je einen Block direkt unter ihrem Sensor,
+  // die Farben des Rings im Sensor-Modus (je nach Voreinstellung Temperatur, Luftfeuchte oder Sensor) stehen in der „Ring-Anzeige“ direkt unter der Skala.
+  // Vorschläge für Temperatur gelten in der Einheit von Home Assistant (°C oder °F).
   _renderNumColors() {
     const c = this._config;
-    const shows = { temp: !!c.temperature || (c.mode !== 'garage' && this._thermostats().length > 0), hum: !!c.humidity };
-    const kinds = Object.keys(shows).filter((k) => shows[k]);
+    const shows = { temp: !!c.temperature || (isThermo(c) && this._thermostats().length > 0), hum: !!c.humidity, sensor: c.mode === 'sensor' && presetOf(c).colors === 'sensor' };
+    const ringKind = c.mode === 'sensor' && shows[presetOf(c).colors] ? presetOf(c).colors : null;
+    this._numColorsInto(this._numTempBox, '_numTKey', shows.temp && ringKind !== 'temp' ? ['temp'] : [], 'detail');
+    this._numColorsInto(this._numHumBox, '_numHKey', shows.hum && ringKind !== 'hum' ? ['hum'] : [], 'detail');
+    this._numColorsInto(this._sensColors, '_sensKey', ringKind ? [ringKind] : [], 'ring');
+  }
+
+  _numColorsInto(box, cache, kinds, mode) {
+    const c = this._config;
+    const F = isFahrenheit(this._hass);
     const used = (k) => !!(c[NUM_COLOR_SPECS[k].rangesKey] || c[NUM_COLOR_SPECS[k].colorKey]);
-    this._section(this._numBox, '_numKey', kinds.length > 0, [kinds, kinds.map((k) => [c[NUM_COLOR_SPECS[k].rangesKey] || null, c[NUM_COLOR_SPECS[k].colorKey] || null])], (ed) => {
-      const body = this._detail(this._numBox, 'num', ed.numColorsTitle, kinds.some(used));
-      body.append(mk('div', 'hint', ed.numInfo));
+    const deps = [kinds, c.sensor_preset || null, c.sensor_max ?? null, F, kinds.map((k) => [c[NUM_COLOR_SPECS[k].rangesKey] || null, c[NUM_COLOR_SPECS[k].colorKey] || null])];
+    this._section(box, cache, kinds.length > 0, deps, (ed) => {
+      const body = mode === 'detail' ? this._detail(box, `num:${kinds[0]}`, ed[`${kinds[0]}ColorsTitle`], used(kinds[0])) : box;
+      if (mode === 'detail') body.append(mk('div', 'hint', ed.numKindInfo));
+      else body.append(mk('h4', '', ed.ringNumTitle), mk('div', 'chint', ed.ringNumInfo));
       kinds.forEach((kind) => {
         const sp = NUM_COLOR_SPECS[kind];
+        const val = (x) => (typeof x === 'function' ? x(c, F) : x);
         const changed = used(kind);
-        if (kinds.length > 1) body.append(mk('h4', '', ed[`${kind}ColorsTitle`]));
         this._rangesUI(body, {
           dir: 'above', rows: slotRanges({ ranges: c[sp.rangesKey] }).map((r) => ({ lim: r.above, color: r.color })),
-          baseLabel: ed.numBase, baseValue: c[sp.colorKey], baseDef: toRgb('#94a3b8'), newColor: HEX.warn, start: sp.start, step: sp.step,
+          baseLabel: ed.numBase, baseValue: c[sp.colorKey], baseDef: toRgb('#94a3b8'), newColor: HEX.warn, start: val(sp.start), step: val(sp.step),
           onBase: this._put(sp.colorKey), onRows: this._rows(sp.rangesKey, 'above'),
           canReset: changed, onReset: this._clear([sp.rangesKey, sp.colorKey]), resetLabel: ed[`${kind}Reset`],
         });
-        if (!changed) {
+        const pr = val(sp.preset);
+        if (!changed && pr) {
           this._button(body, ed[`${kind}Preset`], () =>
             this._mutCfg((cfg) => {
-              cfg[sp.colorKey] = sp.preset.base;
-              cfg[sp.rangesKey] = sp.preset.ranges.map((r) => ({ ...r }));
+              if (pr.base) cfg[sp.colorKey] = pr.base;
+              cfg[sp.rangesKey] = pr.ranges.map((r) => ({ ...r }));
             })
           );
         }
@@ -3511,7 +3972,7 @@ class RoomTileCardEditor extends HTMLElement {
   _renderRingColors() {
     const c = this._config;
     this._stateMap(this._ringBox, '_ringKey', {
-      id: 'ring', key: 'ring_colors', show: c.mode !== 'garage' && this._thermostats().length > 0, deps: [c.accent || null],
+      id: 'ring', key: 'ring_colors', show: isThermo(c) && this._thermostats().length > 0, deps: [c.accent || null],
       defs: { heating: HEX.heat, ready: rgbToHex(this._accentRgb()), off: '#1e293b', offline: HEX.alert, marker: '#f8fafc' },
       title: (ed) => ed.ringColorsTitle, info: (ed) => ed.ringInfo, label: (ed, k) => ed.ringLabels[k], reset: (ed) => ed.ringReset,
     });
@@ -3554,6 +4015,56 @@ class RoomTileCardEditor extends HTMLElement {
     });
   }
 
+  // „Darstellung zurücksetzen“: zweiter Tipp bestätigt (kein Dialog, damit es auch in der App funktioniert)
+  _renderAppearanceReset() {
+    const c = this._config;
+    if (this._armedFor !== c) this._armed = false;
+    const used = APPEARANCE_RESET_KEYS.some((k) => c[k] !== undefined);
+    this._section(this._resetBox, '_resetKey', used, [this._armed], (ed) => {
+      this._button(this._resetBox, this._armed ? ed.appearanceResetConfirm : ed.appearanceReset, () => {
+        if (!this._armed) {
+          this._armed = true;
+          this._armedFor = this._config;
+          this._resetKey = null;
+          this._renderAppearanceReset();
+          return;
+        }
+        this._armed = false;
+        this._mutCfg((cfg) => APPEARANCE_RESET_KEYS.forEach((k) => delete cfg[k]));
+      });
+      this._resetBox.append(mk('div', 'chint', ed.appearanceResetInfo));
+    });
+  }
+
+  // „Entitäten dem Raum neu zuordnen“ (im Block „Raum“): ersetzt Thermostat, Fenster, Beschattung, Melder und Sensoren durch die des gewählten Raums
+  _renderRefill() {
+    const c = this._config;
+    this._section(this._fillBox, '_fillKey', !!c.light_area, [c.light_area || null], (ed) => {
+      this._button(this._fillBox, ed.refill, () =>
+        this._mutCfg((cfg) => {
+          const out = autoFillFromArea(this._hass, cfg, this._heatIds(cfg), cfg.light_area, { replace: true });
+          Object.keys(cfg).forEach((k) => delete cfg[k]);
+          Object.assign(cfg, out);
+        })
+      );
+      this._fillBox.append(mk('div', 'chint', ed.refillInfo));
+    });
+  }
+
+  // Hinweis unter Bereich und Modus: Einstellungen anderer Modi bleiben gespeichert und können mit einem Tipp entfernt werden
+  _renderLeftovers() {
+    const keys = modeLeftoverKeys(this._config);
+    this._section(this._modeNote, '_noteKey', keys.length > 0, [keys.join(',')], (ed) => {
+      const names = [...new Set(keys.map((k) => ed.leftoverNames[LEFTOVER_NAMES[k]]))].join(', ');
+      this._modeNote.append(mk('div', 'hint', `${ed.leftoverInfo} ${names}`));
+      this._button(this._modeNote, ed.leftoverRemove, () =>
+        this._mutCfg((cfg) => {
+          keys.forEach((k) => delete cfg[k]);
+        })
+      );
+    });
+  }
+
   // Rahmen- und Hintergrundfarbe der Karte, dazu „Kartenstil zurücksetzen“
   _renderStyleColors() {
     const c = this._config;
@@ -3580,13 +4091,18 @@ class RoomTileCardEditor extends HTMLElement {
     const ed = this._ed();
     const areaId = cfg.light_area;
     const inArea = cfg.area_filter !== false && areaId ? this._inArea(areaId) : null;
-    const labelId = cfg.heat_label || (this._labelReady ? this._defaultLabelId : null);
+    const labelIds = this._heatIds(cfg);
+    const exclG = new Set([].concat(cfg.labels_exclude || []).filter(Boolean));
+    const exclH = new Set([...exclG, ...[].concat(cfg.heat_exclude_labels || []).filter(Boolean)]);
     const areaIcon = areaId ? hass.areas?.[areaId]?.icon : undefined;
     const garage = cfg.mode === 'garage';
+    const thermo = isThermo(cfg);
+    const F = isFahrenheit(hass);
+    const preset = SENSOR_PRESETS[cfg.sensor_preset] ? cfg.sensor_preset : 'temperature';
 
     // deviceClass: einzelne Klasse oder Liste von Klassen
     const ent = (domain, deviceClass, opt = {}) => {
-      const { area = true, device = null, label = false, multiple = false } = opt;
+      const { area = true, device = null, label = false, multiple = false, grp = null } = opt;
       const doms = Array.isArray(domain) ? domain : [domain];
       const classes = deviceClass ? [].concat(deviceClass) : null;
       const sel = { domain };
@@ -3594,15 +4110,20 @@ class RoomTileCardEditor extends HTMLElement {
       if (deviceClass) sel.device_class = deviceClass;
 
       const useArea = area && inArea && !device;
-      const useLabel = label && labelId;
-      if (useArea || device || useLabel) {
+      const useLabel = label && labelIds.length > 0;
+      // Ausschluss: global (und bei Thermostat-Entitäten zusätzlich Heizung); Fenster, Beschattung und Melder haben außerdem eigene Einschluss- und Ausschluss-Labels
+      const ex = label ? exclH : grp ? new Set([...exclG, ...[].concat(cfg[`${grp}_exclude_labels`] || []).filter(Boolean)]) : exclG;
+      const inc = grp ? new Set([].concat(cfg[`${grp}_labels`] || []).filter(Boolean)) : new Set();
+      if (useArea || device || useLabel || ex.size || inc.size) {
         const list = Object.keys(hass.entities || {}).filter((id) => {
           if (!doms.includes(id.split('.')[0])) return false;
           if (classes && !classes.includes(hass.states[id]?.attributes?.device_class)) return false;
           const e = hass.entities[id];
           if (device && e.device_id !== device) return false;
           if (useArea && !inArea.has(id)) return false;
-          if (useLabel && !(e.labels || []).includes(labelId)) return false;
+          if (useLabel && !entLabels(hass, id).some((l) => labelIds.includes(l))) return false;
+          if (ex.size && entLabels(hass, id).some((l) => ex.has(l))) return false;
+          if (inc.size && !entLabels(hass, id).some((l) => inc.has(l))) return false;
           return true;
         });
         sel.include_entities = list.length ? list : ['none.none'];
@@ -3614,28 +4135,29 @@ class RoomTileCardEditor extends HTMLElement {
     const twoCols = (schema) => ({ type: 'grid', name: '', flatten: true, column_min_width: '200px', schema });
 
     const top = [
+      { name: 'light_area', selector: { area: {} } },
       {
         name: 'mode',
         selector: {
           select: {
             mode: 'dropdown',
-            options: ['thermostat', 'garage'].map((m) => ({ value: m, label: ed.titles.modes[m] })),
+            options: ['thermostat', 'garage', 'sensor'].map((m) => ({ value: m, label: ed.titles.modes[m] })),
           },
         },
       },
-      { name: 'light_area', selector: { area: {} } },
-      {
-        type: 'expandable', name: '', flatten: true, title: ed.titles.room,
-        schema: [
-          ...(areaId ? [{ name: 'area_filter', selector: { boolean: {} } }] : []),
-          twoCols([
-            { name: 'show_room_name', selector: { boolean: {} } },
-            { name: 'show_room_icon', selector: { boolean: {} } },
-          ]),
-          ...(cfg.show_room_name !== false ? [{ name: 'room_name', selector: { text: {} } }] : []),
-          ...(cfg.show_room_icon !== false ? [{ name: 'room_icon', selector: { icon: areaIcon ? { placeholder: areaIcon } : {} } }] : []),
-        ],
-      },
+    ];
+    // Block „Raum“: Optionen, der Knopf „Entitäten dem Raum neu zuordnen“ und die Labels
+    const room = [
+      ...(areaId ? [{ name: 'area_filter', selector: { boolean: {} } }] : []),
+      twoCols([
+        { name: 'show_room_name', selector: { boolean: {} } },
+        { name: 'show_room_icon', selector: { boolean: {} } },
+      ]),
+      ...(cfg.show_room_name !== false ? [{ name: 'room_name', selector: { text: {} } }] : []),
+      ...(cfg.show_room_icon !== false ? [{ name: 'room_icon', selector: { icon: areaIcon ? { placeholder: areaIcon } : {} } }] : []),
+    ];
+    // Je Modus: Tor, Thermostate oder (Sensor-Modus) nichts; die Sensor-Anzeige hat einen eigenen Block
+    const spec = [
       ...(garage
         ? [
             { name: 'door', required: true, selector: ent('cover') },
@@ -3651,19 +4173,40 @@ class RoomTileCardEditor extends HTMLElement {
               ],
             },
           ]
+        : cfg.mode === 'sensor'
+        ? []
         : [{ name: 'thermostats', required: true, selector: ent('climate', null, { multiple: true }) }]),
     ];
-
-    const rest = [
+    // Sensor-Modus: der Block „Ring-Anzeige“ besteht aus zwei Formularen mit den Farben des Rings dazwischen (direkt unter der Skala).
+    // Der Sensor der Voreinstellung steht im Block: Temperatur und Luftfeuchte als Auswahl, CO₂ und Eigener Sensor ebenfalls, Leistung kommt aus den Gruppen.
+    const ringField = cfg.mode === 'sensor' ? presetOf(cfg).field : null;
+    const sensA = [
+      { name: 'sensor_preset', selector: { select: { mode: 'dropdown', options: Object.keys(SENSOR_PRESETS).map((k) => ({ value: k, label: ed.sensorPresets[k] })) } } },
+      ...(ringField ? [{ name: ringField, selector: ent('sensor', ringField) }] : []),
+      ...(['co2', 'custom'].includes(preset) ? [{ name: 'sensor_entity', required: true, selector: ent('sensor', SENSOR_PRESETS[preset].device_class || null) }] : []),
       twoCols([
-        { name: 'temperature', selector: ent('sensor', 'temperature') },
-        { name: 'humidity', selector: ent('sensor', 'humidity') },
+        { name: 'sensor_min', selector: { number: { mode: 'box', step: 'any' } } },
+        { name: 'sensor_max', selector: { number: { mode: 'box', step: 'any' } } },
       ]),
-      // Icons nur, wenn die jeweilige Anzeige existiert (Temperatur: auch vom Thermostat, Luftfeuchtigkeit: nur mit Sensor)
-      ...(cfg.temperature || cfg.humidity || !garage
-        ? [twoCols([...(cfg.temperature || !garage ? [iconField('icon_temp')] : []), ...(cfg.humidity ? [iconField('icon_humidity')] : [])])]
-        : []),
     ];
+    const sensB = [
+      { name: 'sensor_icon', selector: { boolean: {} } },
+      ...(cfg.sensor_icon !== false ? [{ name: 'icon_sensor', selector: { icon: { placeholder: SENSOR_PRESETS[preset].icon } } }] : []),
+    ];
+
+    // Temperatur und Luftfeuchte: je Sensor mit eigenem Farbblock darunter. Im Sensor-Modus steht der Sensor der Voreinstellung in der Ring-Anzeige.
+    const rest = ringField === 'temperature'
+      ? []
+      : [
+          { name: 'temperature', selector: ent('sensor', 'temperature') },
+          ...(cfg.temperature || thermo ? [iconField('icon_temp')] : []),
+        ];
+    const hum = ringField === 'humidity'
+      ? []
+      : [
+          { name: 'humidity', selector: ent('sensor', 'humidity') },
+          ...(cfg.humidity ? [iconField('icon_humidity')] : []),
+        ];
 
     const vent = [{ name: 'vent', selector: ent('sensor') }, ...(cfg.vent ? [iconField('icon_vent')] : [])];
 
@@ -3671,7 +4214,7 @@ class RoomTileCardEditor extends HTMLElement {
       {
         type: 'expandable', name: '', flatten: true, title: ed.titles.windows, expanded: true,
         schema: [
-          { name: 'window', selector: ent('binary_sensor', OPENING_CLASSES, { multiple: true }) },
+          { name: 'window', selector: ent('binary_sensor', OPENING_CLASSES, { multiple: true, grp: 'window' }) },
           // „Offen seit“-Warnstufen und Außentemperatur nur, wenn Fenster gewählt sind
           ...([].concat(cfg.window || []).length
             ? [twoCols([
@@ -3684,10 +4227,10 @@ class RoomTileCardEditor extends HTMLElement {
           ...([].concat(cfg.window || []).length && !garage && cfg.outdoor_temperature
             ? [
                 twoCols([
-                  { name: 'cold_diff', selector: { number: { min: 0, max: 40, step: 0.5, mode: 'box', unit_of_measurement: 'K' } } },
-                  { name: 'heat_diff', selector: { number: { min: 0, max: 40, step: 0.5, mode: 'box', unit_of_measurement: 'K' } } },
+                  { name: 'cold_diff', selector: { number: { min: 0, max: dF(40, F), step: 0.5, mode: 'box', unit_of_measurement: diffUnit(hass) } } },
+                  { name: 'heat_diff', selector: { number: { min: 0, max: dF(40, F), step: 0.5, mode: 'box', unit_of_measurement: diffUnit(hass) } } },
                 ]),
-                { name: 'min_room_temp', selector: { number: { min: 0, max: 25, step: 0.5, mode: 'box', unit_of_measurement: '°C' } } },
+                { name: 'min_room_temp', selector: { number: { min: tF(0, F), max: tF(25, F), step: 0.5, mode: 'box', unit_of_measurement: sysTempUnit(hass) } } },
                 twoCols([iconField('icon_risk_cold'), iconField('icon_risk_heat')]),
                 iconField('icon_risk_low'),
               ]
@@ -3700,18 +4243,20 @@ class RoomTileCardEditor extends HTMLElement {
       {
         type: 'expandable', name: '', flatten: true, title: ed.titles.sensors, expanded: true,
         schema: [
-          { name: 'cover', selector: ent('cover', null, { multiple: true }) },
+          { name: 'cover', selector: ent('cover', null, { multiple: true, grp: 'cover' }) },
           ...([].concat(cfg.cover || []).length
             ? [twoCols([
                 { name: 'cover_warn_after', selector: { number: { min: 0, max: 1440, step: 1, mode: 'box' } } },
                 { name: 'cover_alert_after', selector: { number: { min: 0, max: 1440, step: 1, mode: 'box' } } },
               ])]
             : []),
-          { name: 'motion', selector: ent('binary_sensor', MOTION_CLASSES, { multiple: true }) },
+          { name: 'motion', selector: ent('binary_sensor', MOTION_CLASSES, { multiple: true, grp: 'motion' }) },
         ],
       },
-      // Heizplan und Sollwerte nur mit gewähltem Thermostat
-      ...(garage || !this._thermostats().length
+    ];
+    // Heizplan und Sollwerte nur mit gewähltem Thermostat; der Block steht direkt hinter den Thermostaten und Batterien
+    const heat = [
+      ...(!thermo || !this._thermostats().length
         ? []
         : [
             {
@@ -3733,13 +4278,26 @@ class RoomTileCardEditor extends HTMLElement {
           ]),
     ];
 
-    // Labels nur, wenn sie gebraucht werden: Licht-Labels mit Bereich, Heizungs-Label mit Thermostat
-    const labelFields = [
-      ...(cfg.light_area ? [{ name: 'light_labels', selector: { label: { multiple: true } } }] : []),
-      ...['switch', 'scene', 'power', 'battery', 'media', 'safety'].filter((tp) => cfg.light_area && Object.values(effectiveSlots(cfg)).some((x) => x && x.type === tp)).map((tp) => ({ name: GROUP_DEFS[tp].labels, selector: { label: { multiple: true } } })),
-      ...(garage || !this._thermostats().length ? [] : [{ name: 'heat_label', selector: { label: {} } }]),
+    // Labels (im Block „Raum“): globaler Ausschluss, dazu je Gruppe Einschluss und Ausschluss. Einschließen: nur Entitäten mit diesen Labels (leer = alle des Raums);
+    // Ausschließen: ergänzt den globalen Ausschluss und schlägt jedes Einschluss-Label. Gruppen erscheinen nur, wenn sie gebraucht werden: Licht mit Bereich, Heizung mit Thermostat.
+    const lab = (name) => ({ name, selector: { label: { multiple: true } } });
+    const groupBlock = (key, inc, exc) => ({ type: 'expandable', name: '', flatten: true, title: ed.labelGroups[key], schema: [lab(inc), lab(exc)] });
+    const usedGroups = ['switch', 'scene', 'power', 'battery', 'media', 'safety'].filter(
+      (tp) => cfg.light_area && (Object.values(effectiveSlots(cfg)).some((x) => x && x.type === tp) || (tp === 'power' && cfg.mode === 'sensor' && cfg.sensor_preset === 'power'))
+    );
+    const labels = [
+      ...(cfg.light_area
+        ? [
+            lab('labels_exclude'),
+            groupBlock('light', GROUP_DEFS.light.labels, GROUP_DEFS.light.exclude),
+            ...usedGroups.map((tp) => groupBlock(tp, GROUP_DEFS[tp].labels, GROUP_DEFS[tp].exclude)),
+            groupBlock('window', 'window_labels', 'window_exclude_labels'),
+            groupBlock('cover', 'cover_labels', 'cover_exclude_labels'),
+            groupBlock('motion', 'motion_labels', 'motion_exclude_labels'),
+          ]
+        : []),
+      ...(!thermo || !this._thermostats().length ? [] : [groupBlock('heat', 'heat_label', 'heat_exclude_labels')]),
     ];
-    const bottom = labelFields.length ? [{ type: 'expandable', name: '', flatten: true, title: ed.titles.labels, schema: labelFields }] : [];
     const look = [
       {
         name: 'design',
@@ -3757,7 +4315,14 @@ class RoomTileCardEditor extends HTMLElement {
     const view = [
       { name: 'icon_size', selector: { number: { min: 20, max: 52, step: 1, mode: 'slider' } } },
       { name: 'text_size', selector: { number: { min: 8, max: 18, step: 1, mode: 'slider' } } },
-      ...(garage ? [] : [{ name: 'temp_buttons', selector: { boolean: {} } }]),
+      { name: 'icon_style', selector: { select: { mode: 'dropdown', options: ['none', 'circle', 'rounded'].map((k) => ({ value: k, label: ed.iconStyles[k] })) } } },
+      { name: 'font', selector: { select: { mode: 'dropdown', options: ['theme', 'sans', 'rounded', 'serif', 'mono', 'condensed', 'custom'].map((k) => ({ value: k, label: ed.fonts[k] })) } } },
+      ...(cfg.font === 'custom' ? [{ name: 'font_custom', selector: { text: {} } }] : []),
+      { name: 'value_weight', selector: { select: { mode: 'dropdown', options: FONT_WEIGHTS.map((w) => ({ value: String(w), label: ed.weights[w] })) } } },
+      { name: 'ring_width', selector: { number: { min: 0, max: 12, step: 1, mode: 'slider' } } },
+      { name: 'center_scale', selector: { number: { min: 50, max: 150, step: 5, mode: 'slider', unit_of_measurement: '%' } } },
+      { name: 'sub_row', selector: { boolean: {} } },
+      ...(thermo ? [{ name: 'temp_buttons', selector: { boolean: {} } }] : []),
     ];
     const card = [
       twoCols([
@@ -3770,7 +4335,7 @@ class RoomTileCardEditor extends HTMLElement {
         : []),
       { name: 'card_shadow', selector: { boolean: {} } },
     ];
-    return { top, rest, vent, rest2, rest3, bottom, look, view, card };
+    return { top, room, spec, sensA, sensB, rest, hum, heat, vent, rest2, rest3, labels, look, view, card };
   }
 
   _slotSchema(slot) {
@@ -3783,7 +4348,7 @@ class RoomTileCardEditor extends HTMLElement {
         selector: {
           select: {
             mode: 'dropdown',
-            options: SLOT_TYPES.filter((tp) => this._config?.mode !== 'garage' || !HEATING_SLOT_TYPES.includes(tp)).map((tp) => ({ value: tp, label: ed.types[tp] })),
+            options: SLOT_TYPES.filter((tp) => isThermo(this._config) || !HEATING_SLOT_TYPES.includes(tp)).map((tp) => ({ value: tp, label: ed.types[tp] })),
           },
         },
       },
@@ -3876,12 +4441,12 @@ class RoomTileCardEditor extends HTMLElement {
       safety: [!!c.light_area, ed.labels.light_area],
       cover: [has(c.cover), ed.labels.cover],
       presence: [has(c.motion), ed.labels.motion],
-      mode: [this._thermostats().length > 0 && c.mode !== 'garage', ed.labels.thermostats],
+      mode: [this._thermostats().length > 0 && isThermo(c), ed.labels.thermostats],
       schedule: [!!c.schedule_enabled, ed.labels.schedule_enabled],
-      comfort: [this._thermostats().length > 0 && c.mode !== 'garage' && !!c.comfort, ed.labels.comfort],
-      eco: [this._thermostats().length > 0 && c.mode !== 'garage' && !!c.eco, ed.labels.eco],
-      temp_down: [this._thermostats().length > 0 && c.mode !== 'garage' && c.temp_buttons !== false, ed.labels.temp_buttons_on],
-      temp_up: [this._thermostats().length > 0 && c.mode !== 'garage' && c.temp_buttons !== false, ed.labels.temp_buttons_on],
+      comfort: [this._thermostats().length > 0 && isThermo(c) && !!c.comfort, ed.labels.comfort],
+      eco: [this._thermostats().length > 0 && isThermo(c) && !!c.eco, ed.labels.eco],
+      temp_down: [this._thermostats().length > 0 && isThermo(c) && c.temp_buttons !== false, ed.labels.temp_buttons_on],
+      temp_up: [this._thermostats().length > 0 && isThermo(c) && c.temp_buttons !== false, ed.labels.temp_buttons_on],
     }[slot.type];
     if (need) return need[0] ? [] : [need[1]];
     if (slot.type === 'custom' && !this._hass?.states?.[slot.entity]) return [ed.slotLabels.entity];
@@ -3898,7 +4463,7 @@ class RoomTileCardEditor extends HTMLElement {
     const hass = this._hass;
     const ed = this._ed();
     const c = this._config;
-    this._batBox.hidden = c.mode === 'garage';
+    this._batBox.hidden = !isThermo(c);
     const ids = this._thermostats();
     const key = `${ids.join(',')}|${resolveLang(hass)}`;
     const name = (id) => hass.states[id]?.attributes?.friendly_name || id;
@@ -3972,7 +4537,7 @@ class RoomTileCardEditor extends HTMLElement {
     const mb = sec.querySelector('#mb');
     mb.innerHTML =
       '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--divider-color)" stroke-width="3" stroke-linecap="round" stroke-dasharray="217 290" transform="rotate(135 50 50)"/></svg>' +
-      `<div class="ct">${esc(cfg.mode === 'garage' ? ed.centerGarage : ed.centerText)}</div>` +
+      `<div class="ct">${esc(cfg.mode === 'garage' ? ed.centerGarage : cfg.mode === 'sensor' ? ed.centerSensor : ed.centerText)}</div>` +
       buttons;
     mb.querySelectorAll('ha-state-icon[data-ent]').forEach((el) => {
       el.hass = this._hass;
@@ -3998,25 +4563,44 @@ class RoomTileCardEditor extends HTMLElement {
     if (!this._hass || !this._config) return;
     const c = this._config;
     const flags = [c.show_room_name !== false, c.show_room_icon !== false, !!c.temperature, !!c.humidity, !!c.comfort, !!c.eco, this._thermostats().length > 0, [].concat(c.window || []).length > 0, [].concat(c.cover || []).length > 0, !!c.outdoor_temperature, !!c.vent, (c.card_opacity ?? 100) < 100, Object.values(effectiveSlots(c)).map((x) => x && x.type).filter((x) => GROUP_DEFS[x] && x !== 'light').join('+')].join(',');
-    const key = `${c.light_area}|${c.area_filter}|${c.climate}|${c.heat_label}|${c.mode}|${flags}|${this._labelReady}|${resolveLang(this._hass)}`;
+    const key = `${c.light_area}|${c.area_filter}|${c.climate}|${c.heat_label}|${c.mode}|${c.sensor_preset}|${c.sensor_icon !== false}|${c.font === 'custom'}|${sysTempUnit(this._hass)}|${JSON.stringify([c.labels_exclude, c.heat_exclude_labels, c.window_labels, c.window_exclude_labels, c.cover_labels, c.cover_exclude_labels, c.motion_labels, c.motion_exclude_labels])}|${flags}|${this._labelReady}|${resolveLang(this._hass)}`;
     const data = {
-      ...FORM_DEFAULTS,
+      ...this._formDefaults(),
       ...c,
       thermostats: this._thermostats(),
     };
+    data.value_weight = String(data.value_weight);
+    data.heat_label = [].concat(c.heat_label || []).filter(Boolean);
     this._forms().forEach((f) => {
       f.hass = this._hass;
       f.data = data;
     });
     this._renderBatteries();
-    if (key !== this._schemaKey) {
+    this._sensBox.hidden = c.mode !== 'sensor';
+    this._roomBox.setTitle(this._ed().titles.room);
+    this._labelsBox.setTitle(this._ed().titles.labels);
+    this._labelsHint.textContent = this._ed().labelsInfo;
+    this._sensBox.setTitle(this._ed().titles.sensor);
+    this._climBox.setTitle(this._ed().titles.climate);
+    // include_entities depends on registries as well as configuration. Rebuild when either changes.
+    const registries = [this._hass.entities, this._hass.devices, this._hass.areas];
+    const registriesChanged = !this._schemaRegistries || registries.some((r, i) => r !== this._schemaRegistries[i]);
+    if (key !== this._schemaKey || registriesChanged) {
+      this._schemaRegistries = registries;
       this._schemaKey = key;
       const s = this._schemas();
       this._formTop.schema = s.top;
+      this._formRoom.schema = s.room;
+      this._formSpec.schema = s.spec;
+      this._formSensA.schema = s.sensA;
+      this._formSensB.schema = s.sensB;
+      this._formHum.schema = s.hum;
+      this._formHeat.schema = s.heat;
+      this._formLabels.schema = s.labels;
+      this._labelsBox.hidden = !s.labels.length;
       this._formRest.schema = s.rest;
       this._formRest2.schema = s.rest2;
       this._formVent.schema = s.vent;
-      this._formBottom.schema = s.bottom;
       this._formLook.schema = s.look;
       this._lookPanel.header = this._ed().titles.look;
       this._cardHead.textContent = this._ed().titles.style;
@@ -4051,6 +4635,9 @@ class RoomTileCardEditor extends HTMLElement {
     this._renderVentColors();
     this._renderAccent();
     this._renderStyleColors();
+    this._renderAppearanceReset();
+    this._renderRefill();
+    this._renderLeftovers();
   }
 }
 
