@@ -2,42 +2,45 @@
 
 [English](room-tile-card.md) · [Deutsch](de/room-tile-card.md)
 
-Room tile with a thermostat or a garage door in the center, fourteen freely assignable positions around it (lights, switches, scenes, power, batteries, media, safety detectors, setpoints and more), warnings for open windows, doors and shading, and an integrated visual editor. The card draws everything itself; it needs no Mushroom, UIX or button-card.
+Documentation for development version 0.10.0.
+
+Room tile with a thermostat, garage door or sensor value in the center and fourteen assignable positions for lights, shading, groups, custom entities and heating functions. Includes window/door warnings and a visual editor. Mushroom, UIX and button-card are not required.
 
 ![SHFD Room Tile Card](images/room-tile-card.png)
 
 ## Getting started and requirements
 
-Load the collection entry point as a JavaScript Module: `/hacsfiles/ha-card-collection/ha-card-collection.js`, or manually `/local/ha-card-collection/ha-card-collection.js`. Register no extra card, editor or picker file and do not load a second copy of the card next to the collection; see the [installation instructions](../README.md#installation-with-hacs). Select **SHFD Room Tile Card** in the card picker or use:
+Register only the collection entry point as a JavaScript Module: `/hacsfiles/ha-card-collection/ha-card-collection.js`, or `/local/ha-card-collection/ha-card-collection.js` for manual installation. Do not load a second card copy or separately register card, editor or picker files. See [installation](../README.md#installation-with-hacs).
 
 ```yaml
 type: custom:shfd-room-tile-card
-thermostats:
-  - climate.living_room
+thermostats: [climate.living_room]
 room:
   area: living_room
 ```
 
-With an area, the editor fills empty fields (windows and doors, blinds, sensors) from that room. Existing values are kept. Home Assistant needs no helper entities; schedule, setpoints and the groups use the labels described under [Labels](#labels).
+With an area selected, the editor suggests matching entities and fills empty fields. Existing selections are generally retained. Replace entity IDs and area IDs in all examples. Heating schedules, automations and setpoint helpers are optional; the card does not create these entities.
 
-### Language
-
-The card and its editor are bilingual: **German** when Home Assistant's language starts with `de`, **English** for every other language. YAML keys are identical in both languages. This guide quotes the English editor labels; the German labels are in the [German guide](de/room-tile-card.md).
+The card and editor use German when the HA language starts with `de`, otherwise English. YAML keys are language-independent.
 
 ## Modes
 
-| `mode` | Center of the card |
+| `mode` | Center and requirement |
 | --- | --- |
-| `thermostat` (default) | Ring with measured and target temperature; several thermostats are shown as an average and controlled together |
-| `garage` | Door with state ring; tapping opens the controls (open, close, stop) |
+| `thermostat` (default) | Current/target temperature; at least one entry in `thermostats` |
+| `garage` | State ring and door controls; requires `door` |
+| `sensor` | Measured value and progress ring; no thermostat required |
 
-The ventilation recommendation (`vent`) works in both modes.
+The optional ventilation recommendation `vent` works in all three modes. Heating mode, schedule, comfort/eco and target-temperature buttons appear only in thermostat mode.
+
+Switching modes retains mode-specific assignments, allowing seasonal switching. The editor lists saved settings that are unused in the current mode. “Remove now” explicitly deletes the listed settings; ordinary mode switching does not.
 
 ### Thermostat mode
 
 ```yaml
 type: custom:shfd-room-tile-card
 thermostats: [climate.living_room, climate.living_room_floor]
+room: {area: living_room}
 temperature: sensor.living_room_temperature
 humidity: sensor.living_room_humidity
 appearance: {temp_buttons: true}
@@ -45,12 +48,15 @@ appearance: {temp_buttons: true}
 
 | Option | Meaning |
 | --- | --- |
-| `thermostats` | One or more `climate` entities, all equal. Tapping the target temperature opens the overview with average, target and batteries |
-| `temperature`, `humidity` | Optional sensors. Without `temperature` the thermostat is used; with several thermostats the sensor serves as room temperature |
-| `batteries` | `{ <climate entity>: <battery sensor> }`. Without an entry the card looks for a battery sensor (device class `battery`) on the same device. Batteries below 30 % turn orange, below 15 % red (changeable under [Colors](#colors)) |
-| `comfort`, `eco` | `input_number` entities with the heating label. They appear as pills in the slots `comfort` and `eco` (default: bottom outer left and right). Tap sets the temperature on all thermostats, long press opens the value; the pill that matches the current target is highlighted |
-| `schedule`, `schedule_enabled` | Schedule for the display (on = eco next, off = comfort next) and the automation behind it; long press on the schedule icon toggles the automation |
-| `appearance.temp_buttons` | Master switch for the plus/minus buttons of the target temperature (slot types `temp_down` and `temp_up`), default `true`. With `false` the buttons are hidden everywhere and their positions are free |
+| `thermostats` | Equal `climate` entities; shared controls and an overview with multiple thermostats |
+| `temperature` | Optional room sensor; preferred with multiple thermostats, while a single thermostat supplies its own current temperature |
+| `humidity` | Optional humidity sensor |
+| `batteries` | Mapping such as `{climate.living_room: sensor.heating_battery}`; otherwise automatic search for a battery sensor on the same device |
+| `comfort`, `eco` | Optional `input_number` setpoints; tap applies the value to the thermostats, hold opens the entity |
+| `schedule`, `schedule_enabled` | Optional schedule and its automation; hold the schedule icon to toggle the automation |
+| `appearance.temp_buttons` | Default `true`; `false` hides plus/minus even in custom positions |
+
+Thermostat battery colors also apply to the room's `battery` group. Defaults: red below 15 %, orange below 30 %, otherwise green.
 
 ### Garage mode
 
@@ -58,38 +64,115 @@ appearance: {temp_buttons: true}
 type: custom:shfd-room-tile-card
 mode: garage
 door: cover.garage
-warn_after: { door: 15 }
-alert_after: { door: 30 }
+warn_after: {door: 15}
+alert_after: {door: 30}
 confirm_open: true
 ```
 
-The ring shows closed, open, moving and offline. After `warn_after.door` minutes open it turns orange, after `alert_after.door` red and blinking; `0` switches a level off (defaults 15 and 30). With `confirm_open` (default `true`) opening needs a second tap in the controls.
+The ring distinguishes closed, open, moving and offline. Tap opens the controls for open/close/stop. `confirm_open: true` requires a second tap before opening. Default time levels are orange after 15 minutes open and red with blinking after 30 minutes. `0` disables an individual time level.
 
-## Room, windows and sensors
+### Sensor mode
 
-| Option | Meaning |
+```yaml
+type: custom:shfd-room-tile-card
+mode: sensor
+room: {area: living_room}
+sensor:
+  preset: temperature
+  icon: true
+temperature: sensor.living_room_temperature
+humidity: sensor.living_room_humidity
+```
+
+| `sensor.preset` | Source | Default scale | Ring colors without custom settings |
+| --- | --- | --- | --- |
+| `temperature` (default) | `temperature` | 16–32 °C or 60–90 °F | Blue; green/orange/red from 18/24/27 °C or 64/75/81 °F |
+| `humidity` | `humidity` | 20–80 % | Dry; green/orange/red from 40/60/70 % |
+| `co2` | `sensor.entity` | 400–2000 ppm | Green; orange from 1000 ppm, red from 1400 ppm |
+| `power` | Sum of the room's power sensors | 0–3000 W | Accent; orange from 80 % of the maximum, red from 100 % |
+| `custom` | `sensor.entity` | 0–100 | Accent unless custom colors are set |
+
+`sensor.min` and `sensor.max` override the scale. They control progress, not automatically the color boundaries; the exception is the automatic power suggestion, which uses `sensor.max`. Invalid ordering falls back to the preset scale. Progress is clamped to 0–100 %. Custom color ranges take priority. A CO₂ sensor must supply a suitable ppm value; the preset does not convert CO₂ units.
+
+`sensor.icon: false` hides the center icon; `icons.sensor` replaces it. Temperature and humidity share `colors.temperature` and `colors.humidity` with their ordinary displays; CO₂, power and custom sensors use `colors.sensor`. Tapping an available individual sensor opens its details; tapping the power total opens the power overview.
+
+CO₂ example:
+
+```yaml
+mode: sensor
+sensor: {preset: co2, entity: sensor.living_room_co2, min: 400, max: 2000}
+colors:
+  sensor:
+    base: "#22c55e"
+    ranges:
+      - {above: 1000, color: "#f59e0b"}
+      - {above: 1400, color: "#ef4444"}
+```
+
+Power example (in addition to `type`):
+
+```yaml
+mode: sensor
+room: {area: living_room}
+sensor: {preset: power, max: 3333}
+power_labels: [room_consumption]
+```
+
+Without custom ring colors, orange starts at exactly 2666.4 W and red at 3333 W here. The total follows the same area and label filters as the `power` group; an additional power slot is not required. Avoid including overlapping whole-load and individual measurements.
+
+## Room, assignment and editor
+
+`room` supports `area`, `filter_by_area` (default `true`), `show_name`, `show_icon` (both `true`), `name` and `icon`. Without overrides, the area's name and icon are used. `filter_by_area` affects editor selection; room groups remain bound to `room.area`.
+
+Order: area/mode, room with options/reassignment/labels, mode details, batteries and heating, temperature/humidity/ventilation, windows/doors, shading/detectors, icon layout, appearance. Irrelevant fields stay hidden. In sensor mode, the preset, corresponding sensor, scale and ring colors are together under “Ring display”.
+
+“Reassign entities to the room” cleans up and supplements area-related assignments using the selected area and filters. Matching custom slot entities and explicitly selected entities without an area are retained. Slots pointing to entities in another area lose the entity assignment, not their slot type. Group include labels are strictly applied to existing window, cover and motion selections during reassignment. Check the preview before saving.
+
+Preview changes become permanent only after “Save” in the HA dialog. The editor mainly saves deviations from defaults. Editing a position writes the full slot layout.
+
+## Labels
+
+Label IDs on entities and their devices count; labels on areas do not. Device labels can only be used when Home Assistant provides them in `hass.devices`; if unavailable there, use entity labels. Actual availability still needs validation in real HA.
+
+| Field | Effect |
 | --- | --- |
-| `room` | `area`, `filter_by_area` (offer only entities of this area, default `true`), `show_name`, `show_icon` (both default `true`), `name` and `icon` (empty = area name and icon) |
-| `windows` | `binary_sensor` entities (device class window, door or opening); tapping the icon opens the overview |
-| `covers` | Blinds and shading; tapping opens the controls with position slider |
-| `motion` | Motion, occupancy or presence sensors |
-| `vent` | Ventilation recommendation (text) or a number such as CO₂; shows the value in the center |
-| `vent_aware` | Default `true`: with *ventilate* the time warnings rest, with *close* an open window warns after 3 minutes |
-| `light_labels`, `switch_labels`, `scene_labels`, `power_labels`, `battery_labels`, `media_labels`, `safety_labels`, `heat_label` | See [Labels](#labels) |
+| `labels_exclude` | Global exclusions for room groups and editor suggestions/selection |
+| `light_labels`, `switch_labels`, `scene_labels`, `power_labels`, `battery_labels`, `media_labels`, `safety_labels` | Includes per room group |
+| `light_exclude_labels`, `switch_exclude_labels`, `scene_exclude_labels`, `power_exclude_labels`, `battery_exclude_labels`, `media_exclude_labels`, `safety_exclude_labels` | Additional exclusions per room group |
+| `window_labels`, `cover_labels`, `motion_labels` | Includes for window/door, shading and motion/presence suggestions and selection |
+| `window_exclude_labels`, `cover_exclude_labels`, `motion_exclude_labels` | Additional exclusions for those selection groups |
+| `heat_label`, `heat_exclude_labels` | Include/exclude filters for schedule, automation and setpoint suggestions; `heat_label` also accepts multiple label IDs |
 
-### Warnings for open windows, doors and shading
+Exclusion wins over inclusion; global and group exclusions are combined. An empty include list generally means all matching entities of the room. Lights without a custom selection use existing default labels: “Main lighting” and “Ambient lighting” in English, “Hauptbeleuchtung” and “Ambiente Beleuchtung” in German, falling back to the other language. Without those labels, lights form one list. Heating defaults to “Heating” or “Heizung”.
 
-`warn_after` and `alert_after` take minutes for `door`, `window` and `cover`; `0` switches a level off.
+Room groups require an area assignment on the entity or its device. With multiple includes, each entity appears under its first matching label, without double counting within a group. Labels are in the room block; additional group fields appear as needed, including power when its sensor preset is active.
 
-| | Orange after | Red after |
-| --- | --- | --- |
-| `door` (garage mode) | 15 | 30 |
-| `window` | 15 | 30 |
-| `cover` | 0 (off) | 0 (off) |
+Groups update directly. Previously saved explicit window/cover/motion assignments are not deleted just because labels change: use reassignment. Exclusions are not a universal visibility or access-control filter for arbitrary manually configured custom slots.
 
-With both window values `0`, open windows are red immediately. Red blinks while heating; users who prefer reduced motion see no blinking.
+```yaml
+labels_exclude: [do_not_show]
+light_labels: [main_lights, ambient]
+light_exclude_labels: [decoration]
+window_labels: [ventilation]
+window_exclude_labels: [ignore]
+heat_label: [heating]
+```
 
-### Outdoor temperature
+The former global `labels_include` is removed: delete it from existing YAML and use group include fields where needed.
+
+## Windows, shading and ventilation
+
+| Option | Content |
+| --- | --- |
+| `windows` | List of `binary_sensor` entities with window/door/opening device classes |
+| `covers` | Shading entities; popup controls and position slider |
+| `motion` | Motion, occupancy or presence entities |
+| `vent` | Entity with a ventilation recommendation or numeric value |
+| `vent_aware` | Default `true`; a “ventilate” recommendation suspends time warnings, while “close” uses a short 3-minute warning period |
+
+`warn_after` and `alert_after` contain minutes for `door`, `window` and `cover`. Defaults: door/window 15/30 minutes, covers 0/0 (time levels off). An individual `0` disables that level. With both window levels at `0`, open is immediately red. In thermostat mode, warning blinking depends on the heating situation; in sensor mode, the red time level can blink without heating information. Reduced-motion preferences suppress animations.
+
+### Outdoor temperature and units
 
 ```yaml
 outdoor:
@@ -99,232 +182,124 @@ outdoor:
   min_room_temp: 16
 ```
 
-With an open window and an outdoor sensor, a snowflake appears when it is at least `cold_diff` K colder outside (after the orange time), a flame immediately when it is at least `heat_diff` K warmer. Below `min_room_temp` the symbol turns red immediately; `0` switches each value off. Defaults 10 K, 3 K and 16 °C.
+This example is for a Celsius system. The card follows `hass.config.unit_system.temperature`. Sensor values explicitly marked `°C` or `°F` are converted when their unit differs.
 
-## Labels
-
-| Option | Default |
-| --- | --- |
-| `light_labels` | German: `Hauptbeleuchtung`, `Ambiente Beleuchtung`; English: `Main lighting`, `Ambient lighting`. If neither exists in your language, the other language's labels are used |
-| `switch_labels`, `scene_labels`, `power_labels`, `battery_labels`, `media_labels`, `safety_labels` | No default: empty means all entities of the room |
-| `heat_label` | German: `Heizung`; English: `Heating` |
-
-The [groups](#groups) only consider entities that belong to the room: the entity or its device must be assigned to the area `room.area`. Without labels, all matching entities of the room appear. With labels, only entities that carry one of these labels appear, grouped in the popup by label in the order of your list; an entity appears under its first matching label. The entries are label IDs, the editor offers them for selection. The label fields in the editor appear only when a slot uses the group.
-
-For lights without `light_labels`, the default labels apply if they exist; otherwise the popup shows one list. The heating label narrows the suggestions for schedule, automation and setpoints in the editor. Your own labels work the same way.
-
-## Groups
-
-Seven slot types summarize a group of entities of the room. Tapping the icon opens a popup with all entities of the group. Popups stay open after an action; Escape closes them.
-
-| `type` | Entities | Symbol | Popup |
-| --- | --- | --- | --- |
-| `light` | `light` | Lit when a light is on, badge with the number | Switch per light, *All on* and *All off*, "On for 12 min · 60 %" |
-| `switch` | `switch` | Lit when a switch is on, badge with the number | Switch per entity, *All on* and *All off*, "On for 12 min" |
-| `scene` | `scene` | Colored when a scene is active, name as tooltip | Tap a row to activate the scene, "Last used 5 min ago", the active scene is marked |
-| `power` | `sensor` with device class `power` | Total as text below the icon | Total and all sensors, highest value first |
-| `battery` | `sensor` with device class `battery` (unit %) | Lowest level as icon and text, badge with the number of weak devices | All sensors, lowest first |
-| `media` | `media_player` | Colored when something plays, badge from two players, title as tooltip, no text | Per player previous, play/pause, next and volume; *Pause all* |
-| `safety` | `binary_sensor` with device class `smoke`, `moisture`, `gas`, `carbon_monoxide` or `safety` | Gray when all is clear, red and blinking on alarm, badge with the number of triggered detectors | All detectors, alarms first with the duration |
-
-### Scenes
-
-A scene's state is the time of its last activation. The card treats the most recently activated scene as active as long as none of its entities has changed since (ten seconds after the activation are tolerated). If you adjust a light afterwards, the scene is no longer active. After a Home Assistant restart no scene is active. Scenes without an entry in the entity registry, such as YAML scenes without an `id`, cannot be assigned to an area and do not appear.
-
-### Power
-
-The card adds up all sensors in watts (mW, W, kW, MW and GW are converted); sensors that are unavailable or have no number are skipped. The slot option `unit` selects the display: `auto` (default) shows whole watts below 100 W and kilowatts with at most two decimals from 100 W ("85 W", "0.15 kW", "1.23 kW"); `W` and `kW` fix the unit. The symbol is gray below 1 W. Colors by value (in watts) work like for a custom entity with `ranges` and `color`. Sensors that measure the same load should carry the label only once, otherwise the total counts them twice.
-
-### Batteries
-
-Only sensors with the unit `%` count. The symbol shows the lowest level in the color of `colors.battery`; the badge counts the devices below the first limit of these colors. Thermostat batteries in the room are included.
-
-### Media
-
-A player counts as active when it is `playing` or `buffering`, and by default also when it only reports `on`. Set the slot option `on_is_active` to `false` to count only playing players. Paused players show their own color without glow. The popup shows previous, play/pause and next only when the player supports them, and the volume slider only when it can set the volume. Group and single players (for example Sonos) both appear; labels avoid duplicates.
-
-### Safety
-
-The state `on` of the detectors means alarm. The state texts in the popup come from Home Assistant (for example "Smoke detected" or "Dry"). The blinking stops for users who prefer reduced motion.
-
-### Colors of the groups
-
-Set the colors in the slot under `state_colors` (editor: *Colors per state*).
-
-| `type` | State keys | Default colors |
+| Default | Celsius system | Fahrenheit system |
 | --- | --- | --- |
-| `light` | `on`, `off` | Yellow, gray |
-| `switch` | `on`, `off` | Accent color, gray |
-| `scene` | `active`, `idle` | Accent color, gray |
-| `media` | `playing`, `paused`, `idle` | Accent color, light blue, gray |
-| `safety` | `alarm`, `ok`, `unknown` | Red, gray, gray |
-| `power` | `ranges`, `color` | Accent color above 1 W, otherwise gray |
-| `battery` | Uses `colors.battery` | Red, orange, green |
+| Cold difference | 10 K | 18 °F difference |
+| Heat difference | 3 K | 5.5 °F difference |
+| Room lower limit | 16 °C | 61 °F |
+| Temperature sensor ring | 16–32 °C | 60–90 °F |
+| Temperature color suggestion | 18/24/27 °C | 64/75/81 °F |
+
+With a window open, the cold warning appears after the warning period if the cold difference is reached. If the room is also below its lower limit, that cold warning is immediately critical. The heat warning appears immediately when its difference is reached. Ventilation recommendations may affect the display. `0` disables the respective difference or room lower limit.
+
+Custom temperature thresholds, temperature-preset `sensor.min/max` and custom temperature color ranges use the current system unit. Saved numbers are not automatically converted when the system changes: review and adjust your YAML. Only unconfigured defaults switch automatically. Fahrenheit defaults are intentionally rounded.
+
+## Room groups
+
+Tap a group icon to open its popup. Popups remain open after actions; Escape closes them.
+
+| Slot type | Source and behavior |
+| --- | --- |
+| `light` | Lights, count of on entities; individual and all-on/off controls, duration and brightness where available |
+| `switch` | Switches, count of on entities; individual and all-on/off controls, duration |
+| `scene` | Scenes with registry entries and areas; activation, last use, active indication |
+| `power` | Sensors with device class `power`; total and sorted individual values |
+| `battery` | Battery sensors with `%`; lowest level and count below warning threshold, ascending list |
+| `media` | Media players; activity, playback and supported volume controls, pause all |
+| `safety` | Smoke/moisture/gas/CO/safety detectors; alarm count, state and duration |
+
+Scene activity is an approximation: the last activated scene whose members have not changed afterwards, allowing 10 seconds of tolerance. No scene is active after an HA restart. YAML scenes need a registry entry, typically through `id`, and an area.
+
+Power values in mW/W/kW/MW/GW are summed in watts; invalid or unavailable values are skipped. Slot `unit: auto` displays whole watts below 100 W and kW with up to two decimals above it; `W`/`kW` fix the display unit. Use labels to avoid counting the same load twice.
+
+Media counts `playing`, `buffering` and by default `on` as active; `on_is_active: false` excludes `on`. Paused players have their own color. Group and individual players may both appear; labels avoid duplicates. Safety detectors treat `on` as alarm; state texts come from HA.
 
 ## Icon layout
 
-`slots` assigns a function to each of fourteen positions: `corner_tl`, `top`, `upper_left`, `upper_right`, `middle_left`, `middle_right`, `lower_left`, `lower_center`, `lower_right`, `bottom_left`, `bottom_right`, `corner_tr`, `corner_bl`, `corner_br`. `middle_left` and `middle_right` sit beside the ring, `bottom_left` and `bottom_right` below it in the outer area.
+Positions: `corner_tl`, `top`, `upper_left`, `upper_right`, `middle_left`, `middle_right`, `lower_left`, `lower_center`, `lower_right`, `bottom_left`, `bottom_right`, `corner_tr`, `corner_bl`, `corner_br`.
 
-| `type` | Function |
-| --- | --- |
-| `none` | Empty |
-| `room` | Room icon and name |
-| `window`, `light`, `cover`, `presence` | Built-in functions with state colors and overview or controls on tap |
-| `switch`, `scene`, `power`, `battery`, `media`, `safety` | [Groups](#groups) of the room |
-| `mode`, `schedule` | Heating mode and schedule (thermostat mode only) |
-| `comfort`, `eco` | Setpoint pill with the entity `comfort` or `eco` (thermostat mode only) |
-| `temp_down`, `temp_up` | Minus and plus button for the target temperature (thermostat mode only; hidden with `appearance.temp_buttons: false`) |
-| `custom` | Any entity |
+Slot types: `none`, `room`, `window`, `light`, `cover`, `presence`, `switch`, `scene`, `power`, `battery`, `media`, `safety`, `mode`, `schedule`, `comfort`, `eco`, `temp_down`, `temp_up`, `custom`. Heating functions from `mode` through `temp_up` only apply in thermostat mode.
 
-Without `slots` the thermostat mode uses: `corner_tl` room, `top` window, `upper_left` light, `upper_right` cover, `lower_left` presence, `lower_center` mode, `lower_right` schedule, `middle_left` minus, `middle_right` plus, `bottom_left` comfort and `bottom_right` eco. Garage mode uses `corner_tl`, `top`, `upper_left` and `lower_left`; the other positions are free. In your own `slots` the top left corner stays *room* unless you assign it. Older configurations with their own `slots` keep the pills for `comfort` and `eco` and the plus/minus buttons automatically as long as you do not assign these positions; set a position to `none` to hide it.
+Without custom slots, thermostat uses room top-left, window top, light/cover upper sides, presence/mode/schedule below, minus/plus middle sides, comfort/eco bottom outer positions. Garage uses room/window/light/presence; sensor additionally uses cover. Custom layouts keep `corner_tl` as room by default. Older thermostat layouts add setpoints and buttons in unassigned default positions; explicitly use `type: none` to suppress a position.
 
 ```yaml
 slots:
   upper_right:
     type: custom
     entity: sensor.living_room_co2
-    label: state        # none, state, name or text
+    label: state
     ranges:
       - {above: 800, color: "#f59e0b"}
       - {above: 1200, color: "#ef4444"}
   corner_tr:
     type: custom
-    entity: switch.living_room_fan
-    tap_action: toggle   # more-info (default), toggle or none
+    entity: switch.fan
+    tap_action: toggle
     hold_action: more-info
+  corner_br: {type: power, unit: auto}
 ```
 
-| Slot option | Meaning |
-| --- | --- |
-| `entity` | Required for `custom` |
-| `label`, `label_text` | Text below the icon: none, state (default), name or your own text |
-| `icon`, `icon_off` | Active and inactive icon; without `icon` Home Assistant's state icon is used |
-| `tap_action`, `hold_action` | `more-info` (tap default), `toggle` or `none` (long-press default) |
-| `state_colors` | Color per state, for example `{ "on": "#f59e0b" }` |
-| `ranges`, `color` | For numeric values: `[{ above, color }]` and the color below the first limit. Also for `power` (in watts) |
-| `unit` | Only `power`: `auto` (default), `W` or `kW` |
-| `on_is_active` | Only `media`: default `true`, the state `on` counts as active |
+Slot options: `entity` for custom slots, `label: none|state|name|text`, `label_text`, `icon`, `icon_off`, `tap_action` and `hold_action` (`more-info|toggle|none`), `state_colors`, `ranges` and `color`. Defaults: state text, tap `more-info`, hold `none`. Custom slots without a custom icon use the HA state icon. `unit` is power-only; `on_is_active` is media-only.
 
-## Colors
+## Colors and icons
 
-Colors are always hex values (quote them in YAML). The editor shows default colors; only deviations are saved. In the `theme` design the default colors follow the dashboard theme.
+Always quote hex colors in YAML. Numeric `ranges` use inclusive `above` thresholds and the highest reached boundary; batteries use `below`. `base` is the fallback color. Slot-level fallback colors use `color` instead of `base`.
 
 | Key | Content |
 | --- | --- |
-| `colors.ring` | Thermostat ring: `heating`, `ready`, `off`, `offline`, `marker` |
-| `colors.risk` | Window symbols: `cold`, `heat`, `low` |
-| `colors.door` | Garage ring: `closed`, `open`, `warn`, `alert`, `moving`, `offline` |
-| `colors.vent` | `states` per recommendation, or `ranges` for numbers, with `base` as color below the first limit |
-| `colors.battery` | `ranges` `[{ below, color }]` and `base` (default: below 15 % red, below 30 % orange); also for the `battery` group |
-| `colors.temperature`, `colors.humidity` | `ranges` `[{ above, color }]` and `base`; the editor offers a preset |
+| `colors.ring` | `heating`, `ready`, `off`, `offline`, `marker` |
+| `colors.door` | `closed`, `open`, `warn`, `alert`, `moving`, `offline` |
+| `colors.risk` | `cold`, `heat`, `low` |
+| `colors.vent` | `states` or numeric `ranges` plus `base` |
+| `colors.battery` | `ranges: [{below, color}]` plus `base`, shared by thermostats and battery group |
+| `colors.temperature`, `colors.humidity`, `colors.sensor` | `ranges: [{above, color}]` plus `base` |
 
-A value gets the color of the highest limit it reaches (inclusive); batteries use the lowest matching limit.
+Slot `state_colors` keys depend on type: lights/switches `on/off`, scenes `active/idle`, media `playing/paused/idle`, safety `alarm/ok/unknown`.
 
-```yaml
-colors:
-  ring: {heating: "#f97316"}
-  temperature:
-    base: "#64B5F6"
-    ranges:
-      - {above: 18, color: "#81C784"}
-      - {above: 24, color: "#f59e0b"}
-```
-
-## Icons
-
-`icons` replaces the default icons; leave a key out for the default. The icon of the `battery` group follows the lowest level and the buttons `temp_down` and `temp_up` have fixed symbols; both cannot be changed.
-
-| Key | Default |
-| --- | --- |
-| `window`, `window_open` | `mdi:window-closed`, `mdi:window-open` |
-| `light`, `light_off` | `mdi:lightbulb-on`, `mdi:lightbulb-outline` |
-| `switch`, `switch_off` | `mdi:toggle-switch`, `mdi:toggle-switch-off-outline` |
-| `scene_active`, `scene` | `mdi:palette`, `mdi:palette-outline` |
-| `power` | `mdi:flash` |
-| `media`, `media_off` | `mdi:speaker-wireless`, `mdi:speaker-off` |
-| `safety`, `safety_alarm` | `mdi:shield-check`, `mdi:shield-alert` |
-| `cover`, `cover_open` | `mdi:blinds`, `mdi:blinds-open` |
-| `presence`, `presence_off` | `mdi:motion-sensor`, `mdi:motion-sensor-off` |
-| `mode`, `mode_off` | `mdi:fire`, `mdi:fire-off` |
-| `schedule`, `comfort`, `eco` | `mdi:calendar-clock`, `mdi:white-balance-sunny`, `mdi:leaf` |
-| `temp`, `humidity`, `vent` | `mdi:thermometer`, `mdi:water-percent`, `mdi:air-filter` |
-| `risk_cold`, `risk_heat`, `risk_low` | `mdi:snowflake`, `mdi:fire`, `mdi:snowflake-alert` |
-| `door`, `door_open` | `mdi:garage`, `mdi:garage-open` |
+`icons` overrides defaults through `window`, `window_open`, `light`, `light_off`, `switch`, `switch_off`, `scene`, `scene_active`, `power`, `media`, `media_off`, `safety`, `safety_alarm`, `cover`, `cover_open`, `presence`, `presence_off`, `mode`, `mode_off`, `schedule`, `comfort`, `eco`, `temp`, `humidity`, `vent`, `risk_cold`, `risk_heat`, `risk_low`, `door`, `door_open` and `sensor`. Omitted entries use built-in MDI icons or the center preset icon. The battery group icon follows its level; plus/minus icons are fixed.
 
 ## Appearance
 
-| `appearance` key | Meaning / default |
+All fields below are under `appearance`.
+
+| Key | Values / default |
 | --- | --- |
-| `design` | `dark` (default, own design) or `theme` (colors, radius and border of the dashboard) |
-| `accent` | Accent color; default teal, in the theme design the primary color |
-| `icon_size`, `text_size` | Icons 20–52 px (default 34), texts below 8–18 px (default 11) |
-| `radius` | 0–50 px; default 24 (dark) or the theme radius |
-| `border_width`, `border_color` | 0–8 px (default 1), `0` hides the border |
-| `background`, `opacity`, `blur` | Background color, opacity 0–100 % and blur 0–40 px behind the card (glass effect, needs opacity below 100) |
-| `shadow` | `false` removes shadow and glow |
-| `temp_buttons` | Master switch for the plus/minus buttons, see [Thermostat mode](#thermostat-mode) |
+| `design` | `dark` (default) or `theme` |
+| `accent` | Accent color; teal or theme primary color |
+| `icon_size`, `text_size` | 20–52 px (34) and 8–18 px (11) |
+| `icon_style` | `none` (default), `circle`, `rounded`; backgrounds for position icons including room |
+| `font` | `theme` (default), `sans`, `rounded`, `serif`, `mono`, `condensed`, `custom` |
+| `font_custom` | Name/stack of an already available font; does not download fonts |
+| `value_weight` | 300, 400, 500, 600 (default), 700; actual rendering depends on the font |
+| `ring_width` | 0–12, default 4; 0 hides ring lines |
+| `center_scale` | 50–150 %, default 100; value/icon/sub-row in all modes |
+| `sub_row` | Default `true`; optional temperature/humidity row below the center |
+| `temp_buttons` | Default `true`, thermostat only |
+| `radius` | 0–50 px, default 24 or theme |
+| `border_width`, `border_color` | 0–8 px (default 1), 0 hides border |
+| `background`, `opacity`, `blur` | Background, 0–100 % opacity, 0–40 px backdrop blur; glass effect requires opacity below 100 |
+| `shadow` | `false` removes card shadow/glow |
 
-The popup stays opaque; its background follows `background`.
+Fonts come from the device or already loaded dashboard resources; unavailable fonts use fallbacks. Popups remain opaque and follow the background color.
 
-## Editor
-
-Valid changes update the preview immediately; save permanently with **Save** in the Home Assistant dialog. Sections in order: mode, area and **Room display**, thermostats or door with **Warning levels**, colors per state or per ring, batteries, temperature and humidity, ventilation, **Windows and doors**, **Shading and sensors**, **Schedule and setpoints**, **Labels (optional)**, the icon layout with its fourteen positions and **Appearance** with **Card style**. Color areas appear only where they apply and show the default as placeholder. **Reset** buttons remove your deviations of one area.
-
-An old configuration with flat keys (for example `climate` or `card_radius`) shows an error naming the key and its new name in the card. The editor opens it anyway and writes the new structure as soon as you change something. As soon as you change a position, the editor writes the complete layout into the configuration.
+“Reset appearance to defaults” requires a second tap. It removes design, accent, size, font, ring and card-style overrides, not entities, positions, custom icons or value/slot colors. Separate color resets only affect their respective section.
 
 ## Keyboard
 
-Tab reaches every icon and every row or switch of an open popup. Enter or Space taps, Shift + Enter or Shift + Space is the long press. Escape closes a popup; focus returns to the icon you came from and stays on its element while values update. The popup is announced as a dialog and switches state their status.
+Tab navigates icons and popup controls. Enter/Space taps; Shift+Enter/Space performs a hold. Escape closes the popup and returns focus. Actual focus behavior for 0.10.0 still needs validation in a real browser/HA.
 
-## Full example
+## Migration, troubleshooting and validation
 
-```yaml
-type: custom:shfd-room-tile-card
-thermostats: [climate.living_room]
-room: {area: living_room, name: Living room}
-temperature: sensor.living_room_temperature
-humidity: sensor.living_room_humidity
-vent: sensor.freshairiq_living_room_action
-windows: [binary_sensor.living_room_window, binary_sensor.terrace_door]
-covers: [cover.living_room_blind]
-motion: [binary_sensor.living_room_motion]
-schedule: schedule.heating
-schedule_enabled: automation.heating_schedule
-comfort: input_number.comfort_temperature
-eco: input_number.eco_temperature
-outdoor: {temperature: sensor.outdoor_temperature}
-warn_after: {window: 10}
-alert_after: {window: 20}
-colors:
-  ring: {heating: "#f97316"}
-appearance: {design: theme, radius: 20}
-```
+- Remove former global `labels_include`; use group filters. There is no global include replacement.
+- Old flat keys such as `climate`/`card_radius` are rejected by the card with replacement hints. The editor can open older configurations and write the public structure on changes.
+- Adjust custom temperature thresholds yourself when changing the system unit.
+- Missing groups: check area assignment, include and exclude labels. Replace device labels with entity labels if needed.
+- Existing window selections are not deleted just by changing labels: reassign and inspect the preview.
+- Missing plus/minus: check `appearance.temp_buttons`, thermostat mode and assigned positions.
+- Wrong power sum: filter overlapping measurements with `power_labels`.
+- Missing battery: explicitly assign its sensor in `batteries`.
+- After updates, replace all matching files, change the resource version and reload completely; do not additionally register `room-tile-card.js`.
 
-### Example with groups
-
-```yaml
-type: custom:shfd-room-tile-card
-thermostats: [climate.living_room]
-room: {area: living_room}
-scene_labels: [evening]        # label IDs; empty = all scenes of the room
-slots:
-  upper_left: {type: light}
-  upper_right: {type: scene}
-  corner_tr: {type: power, unit: auto}
-  corner_bl: {type: battery}
-  corner_br: {type: media, on_is_active: false}
-  lower_left: {type: safety}
-  middle_left: {type: switch}   # replaces the minus button
-```
-
-## Troubleshooting
-
-- **Error message about keys**: use the names from this guide; the message names the old key and its replacement.
-- **Card is missing or the editor does not open**: check the collection resource and its JavaScript Module type, then reload the complete browser page. Do not register `room-tile-card.js` separately.
-- **No lights, switches, scenes or sensors in a popup**: the entities need the area (`room.area`), on the entity or on its device; with labels they also need the label.
-- **No scene appears**: scenes need an entry in the entity registry (UI scenes or YAML scenes with an `id`) and an area.
-- **Total of power looks too high**: sensors that measure the same load are counted twice; label only one of them and use `power_labels`.
-- **Media player shown twice**: group and single players both appear; use `media_labels`.
-- **Plus/minus buttons missing**: check `appearance.temp_buttons` (`false` hides them everywhere) and that the positions `middle_left` and `middle_right` are not assigned to another function.
-- **No battery shown**: assign a sensor under `batteries` if it is not on the same device as the thermostat.
-- **Wrong version after an update**: replace all files of one release, change the resource's version parameter and reload the page completely.
+Validation of the corrected development build: syntax check, 43 targeted behavior checks, 2128 simulated configurations with both card/editor builds and 192 popup builds without detected errors. These were Node/DOM-stub tests, not real browser or HA tests. Layout, light theme, mobile view, HA selectors and actual device-label availability still need real-system validation. See [0.10.0 release notes](releases/v0.10.0.md).
