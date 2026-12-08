@@ -43,7 +43,7 @@
       };
     }
 
-    this._openSections.add(`custom_${key}`);
+    this._openSections.add("custom_sections");
     this._render();
     this._emitConfig();
   }
@@ -119,7 +119,7 @@
       custom_sections: sections,
     };
 
-    this._openSections.add(`custom_${sections[sectionIndex].key}`);
+    this._openSections.add("custom_sections");
     this._render();
     this._emitConfig();
   }

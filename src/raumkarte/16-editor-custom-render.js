@@ -56,7 +56,7 @@
             this._updateCustomSection(sectionIndex, values);
 
             if ((values.domain || "") !== previousDomain) {
-              this._openSections.add(`custom_${section.key}`);
+              this._openSections.add("custom_sections");
               this._render();
             }
           }
