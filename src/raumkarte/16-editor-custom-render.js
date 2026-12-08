@@ -9,22 +9,7 @@
       })),
     ];
 
-    const details = document.createElement("details");
-    details.open = this._openSections.has("custom_sections");
-
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-
-      if (details.open) {
-        this._openSections.add("custom_sections");
-      } else {
-        this._openSections.delete("custom_sections");
-      }
-    });
-
-    const summary = document.createElement("summary");
-    summary.textContent = `Eigene Bereiche (${sections.length})`;
-    details.append(summary);
+    const details = this._detailsSection("custom_sections", `Eigene Bereiche (${sections.length})`);
 
     const body = document.createElement("div");
     body.className = "section-body";
