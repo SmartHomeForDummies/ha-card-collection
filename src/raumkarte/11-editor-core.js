@@ -39,6 +39,21 @@ class RaumKarteEditor extends HTMLElement {
     );
   }
 
+  _commit(patch, { open, render = false } = {}) {
+    const config = { ...this._config, ...patch };
+
+    for (const key of Object.keys(patch)) {
+      if (patch[key] === undefined) delete config[key];
+    }
+
+    this._config = config;
+
+    if (open) this._openSections.add(open);
+    if (render) this._render();
+
+    this._emitConfig();
+  }
+
   _schema(fields) {
     return fields.map(([name, label, selector]) => ({
       name,
@@ -187,12 +202,7 @@ class RaumKarteEditor extends HTMLElement {
       ...values,
     };
 
-    this._config = {
-      ...this._config,
-      [key]: items,
-    };
-
-    this._emitConfig();
+    this._commit({ [key]: items });
   }
 
   _addItem(section) {
@@ -204,27 +214,17 @@ class RaumKarteEditor extends HTMLElement {
         : { entity: "", name: "" }
     );
 
-    this._config = {
-      ...this._config,
-      [section.key]: items,
-    };
-
-    this._openSections.add(section.key);
-    this._render();
-    this._emitConfig();
+    this._commit(
+      { [section.key]: items },
+      { open: section.key, render: true }
+    );
   }
 
   _removeItem(key, index) {
     const items = [...(this._config[key] || [])];
     items.splice(index, 1);
 
-    this._config = {
-      ...this._config,
-      [key]: items,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._commit({ [key]: items }, { render: true });
   }
 
   _moveItem(key, index, direction) {
@@ -235,13 +235,7 @@ class RaumKarteEditor extends HTMLElement {
 
     [items[index], items[target]] = [items[target], items[index]];
 
-    this._config = {
-      ...this._config,
-      [key]: items,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._commit({ [key]: items }, { render: true });
   }
 
   _detailsSection(key, title) {
