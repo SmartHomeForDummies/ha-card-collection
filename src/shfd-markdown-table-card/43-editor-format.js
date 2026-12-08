@@ -76,7 +76,7 @@
  _applyFormat(){
   const state=this._formatState();if(!state.review)return false;
   try{
-   const plan=this._formatPlan();if(configSignature(plan)!==configSignature(state.review))throw Error('Konfiguration, Auswahl oder Prühinweise geändert. Bitte erneut prüfen.');
+   const plan=this._formatPlan();if(configSignature(plan)!==configSignature(state.review))throw Error('Konfiguration, Auswahl oder Prüfhinweise geändert. Bitte erneut prüfen.');
    const next=clone(this._config);for(const {r,c}of plan.changed)next.rows[r].cells[c].rules=clone(state.source.rules);
    const result=this._commitConfig(next,{label:'Regeln auf '+plan.changed.length+' Zellen übertragen',rebuild:true});
    if(result!==true)throw Error(result);
