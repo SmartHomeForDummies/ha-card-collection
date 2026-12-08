@@ -214,11 +214,15 @@
       if (!form.reportValidity()) return;
       try { roomAppearance(draft); }
       catch (e) { error.textContent = e.message; return; }
-      this._config = { ...this._config, appearance: structuredClone(draft) };
-      this._openSections.add(sectionKey); this._emitConfig(); this._render();
+      this._commit(
+        { appearance: structuredClone(draft) },
+        { open: sectionKey, render: true }
+      );
     }), this._button("Darstellung auf Standard zurücksetzen", () => {
-      const config = {...this._config}; delete config.appearance;
-      this._config = config; this._openSections.add(sectionKey); this._emitConfig(); this._render();
+      this._commit(
+        { appearance: undefined },
+        { open: sectionKey, render: true }
+      );
     }));
     form.append(actions); return details;
   }
@@ -344,35 +348,30 @@
 
     actions.append(
       this._button("Layout übernehmen", () => {
-        this._config = {
-          ...this._config,
-          layout: {
-            order: [...draft.order],
-            sections: Object.fromEntries(
-              draft.order.map((key) => [
-                key,
-                {
-                  columns: draft.sections[key].columns,
-                  visible: draft.sections[key].visible,
-                },
-              ])
-            ),
+        this._commit(
+          {
+            layout: {
+              order: [...draft.order],
+              sections: Object.fromEntries(
+                draft.order.map((key) => [
+                  key,
+                  {
+                    columns: draft.sections[key].columns,
+                    visible: draft.sections[key].visible,
+                  },
+                ])
+              ),
+            },
           },
-        };
-
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+          { open: sectionKey, render: true }
+        );
       }),
 
       this._button("Auf Standard zurücksetzen", () => {
-        const config = { ...this._config };
-        delete config.layout;
-
-        this._config = config;
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+        this._commit(
+          { layout: undefined },
+          { open: sectionKey, render: true }
+        );
       })
     );
 
