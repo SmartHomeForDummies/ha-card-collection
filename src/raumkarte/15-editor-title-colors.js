@@ -29,22 +29,7 @@
             })),
           };
 
-    const details = document.createElement("details");
-    details.open = this._openSections.has(sectionKey);
-
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-
-      if (details.open) {
-        this._openSections.add(sectionKey);
-      } else {
-        this._openSections.delete(sectionKey);
-      }
-    });
-
-    const summary = document.createElement("summary");
-    summary.textContent = "Titelfarben";
-    details.append(summary);
+    const details = this._detailsSection(sectionKey, "Titelfarben");
 
     const form = document.createElement("form");
     form.className = "section-body";
