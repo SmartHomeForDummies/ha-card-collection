@@ -1542,6 +1542,21 @@ class RaumKarteEditor extends HTMLElement {
     );
   }
 
+  _commit(patch, { open, render = false } = {}) {
+    const config = { ...this._config, ...patch };
+
+    for (const key of Object.keys(patch)) {
+      if (patch[key] === undefined) delete config[key];
+    }
+
+    this._config = config;
+
+    if (open) this._openSections.add(open);
+    if (render) this._render();
+
+    this._emitConfig();
+  }
+
   _schema(fields) {
     return fields.map(([name, label, selector]) => ({
       name,
@@ -1690,12 +1705,7 @@ class RaumKarteEditor extends HTMLElement {
       ...values,
     };
 
-    this._config = {
-      ...this._config,
-      [key]: items,
-    };
-
-    this._emitConfig();
+    this._commit({ [key]: items });
   }
 
   _addItem(section) {
@@ -1707,27 +1717,17 @@ class RaumKarteEditor extends HTMLElement {
         : { entity: "", name: "" }
     );
 
-    this._config = {
-      ...this._config,
-      [section.key]: items,
-    };
-
-    this._openSections.add(section.key);
-    this._render();
-    this._emitConfig();
+    this._commit(
+      { [section.key]: items },
+      { open: section.key, render: true }
+    );
   }
 
   _removeItem(key, index) {
     const items = [...(this._config[key] || [])];
     items.splice(index, 1);
 
-    this._config = {
-      ...this._config,
-      [key]: items,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._commit({ [key]: items }, { render: true });
   }
 
   _moveItem(key, index, direction) {
@@ -1738,13 +1738,7 @@ class RaumKarteEditor extends HTMLElement {
 
     [items[index], items[target]] = [items[target], items[index]];
 
-    this._config = {
-      ...this._config,
-      [key]: items,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._commit({ [key]: items }, { render: true });
   }
 
   _detailsSection(key, title) {
@@ -1806,12 +1800,7 @@ class RaumKarteEditor extends HTMLElement {
       ...values,
     };
 
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._emitConfig();
+    this._commit({ status_items: items });
   }
 
   _updateStatusState(itemIndex, stateKey, values) {
@@ -1828,12 +1817,7 @@ class RaumKarteEditor extends HTMLElement {
       states,
     };
 
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._emitConfig();
+    this._commit({ status_items: items });
   }
 
   _renderStatusRanges(item, index) {
@@ -2038,6 +2022,21 @@ class RaumKarteEditor extends HTMLElement {
     return container;
   }
 
+  _customItems(sectionIndex) {
+    return [...(this._config.custom_sections?.[sectionIndex]?.items || [])];
+  }
+
+  _patchCustomSection(index, patch, options) {
+    const sections = [...(this._config.custom_sections || [])];
+
+    sections[index] = {
+      ...sections[index],
+      ...patch,
+    };
+
+    this._commit({ custom_sections: sections }, options);
+  }
+
   _addCustomSection() {
     const sections = [...(this._config.custom_sections || [])];
 
@@ -2061,6 +2060,7 @@ class RaumKarteEditor extends HTMLElement {
       items: [],
     });
 
+    const patch = { custom_sections: sections };
     const layout = this._config.layout;
 
     if (
@@ -2068,35 +2068,20 @@ class RaumKarteEditor extends HTMLElement {
       Array.isArray(layout.order) &&
       !layout.order.includes(key)
     ) {
-      this._config = {
-        ...this._config,
-        custom_sections: sections,
-        layout: {
-          ...layout,
-          order: [...layout.order, key],
-        },
-      };
-    } else {
-      this._config = {
-        ...this._config,
-        custom_sections: sections,
+      patch.layout = {
+        ...layout,
+        order: [...layout.order, key],
       };
     }
 
-    this._openSections.add("custom_sections");
-    this._render();
-    this._emitConfig();
+    this._commit(patch, { open: "custom_sections", render: true });
   }
 
   _removeCustomSection(index) {
     const sections = [...(this._config.custom_sections || [])];
     const removed = sections.splice(index, 1)[0];
 
-    const config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
+    const patch = { custom_sections: sections };
     const layout = this._config.layout;
 
     if (layout && removed) {
@@ -2118,97 +2103,47 @@ class RaumKarteEditor extends HTMLElement {
         nextLayout.sections = nextSections;
       }
 
-      config.layout = nextLayout;
+      patch.layout = nextLayout;
     }
 
-    this._config = config;
-
-    this._render();
-    this._emitConfig();
+    this._commit(patch, { render: true });
   }
 
   _updateCustomSection(index, values) {
-    const sections = [...(this._config.custom_sections || [])];
-
-    sections[index] = {
-      ...sections[index],
-      ...values,
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._emitConfig();
+    this._patchCustomSection(index, values);
   }
 
   _addCustomItem(sectionIndex) {
-    const sections = [...(this._config.custom_sections || [])];
+    const items = [...this._customItems(sectionIndex), { entity: "", name: "" }];
 
-    sections[sectionIndex] = {
-      ...sections[sectionIndex],
-      items: [
-        ...(sections[sectionIndex].items || []),
-        { entity: "", name: "" },
-      ],
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._openSections.add("custom_sections");
-    this._render();
-    this._emitConfig();
+    this._patchCustomSection(
+      sectionIndex,
+      { items },
+      { open: "custom_sections", render: true }
+    );
   }
 
   _updateCustomItem(sectionIndex, itemIndex, values) {
-    const sections = [...(this._config.custom_sections || [])];
-    const items = [...(sections[sectionIndex].items || [])];
+    const items = this._customItems(sectionIndex);
 
     items[itemIndex] = {
       ...items[itemIndex],
       ...values,
     };
 
-    sections[sectionIndex] = {
-      ...sections[sectionIndex],
-      items,
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._emitConfig();
+    this._patchCustomSection(sectionIndex, { items });
   }
 
   _removeCustomItem(sectionIndex, itemIndex) {
-    const sections = [...(this._config.custom_sections || [])];
-    const items = [...(sections[sectionIndex].items || [])];
+    const items = this._customItems(sectionIndex);
 
     items.splice(itemIndex, 1);
 
-    sections[sectionIndex] = {
-      ...sections[sectionIndex],
-      items,
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._patchCustomSection(sectionIndex, { items }, { render: true });
   }
 
   _moveCustomItem(sectionIndex, itemIndex, direction) {
-    const sections = [...(this._config.custom_sections || [])];
-    const items = [...(sections[sectionIndex].items || [])];
+    const items = this._customItems(sectionIndex);
     const target = itemIndex + direction;
 
     if (target < 0 || target >= items.length) return;
@@ -2218,18 +2153,7 @@ class RaumKarteEditor extends HTMLElement {
       items[itemIndex],
     ];
 
-    sections[sectionIndex] = {
-      ...sections[sectionIndex],
-      items,
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._patchCustomSection(sectionIndex, { items }, { render: true });
   }
 
   _layoutDraft() {
@@ -2448,11 +2372,15 @@ class RaumKarteEditor extends HTMLElement {
       if (!form.reportValidity()) return;
       try { roomAppearance(draft); }
       catch (e) { error.textContent = e.message; return; }
-      this._config = { ...this._config, appearance: structuredClone(draft) };
-      this._openSections.add(sectionKey); this._emitConfig(); this._render();
+      this._commit(
+        { appearance: structuredClone(draft) },
+        { open: sectionKey, render: true }
+      );
     }), this._button("Darstellung auf Standard zurücksetzen", () => {
-      const config = {...this._config}; delete config.appearance;
-      this._config = config; this._openSections.add(sectionKey); this._emitConfig(); this._render();
+      this._commit(
+        { appearance: undefined },
+        { open: sectionKey, render: true }
+      );
     }));
     form.append(actions); return details;
   }
@@ -2578,35 +2506,30 @@ class RaumKarteEditor extends HTMLElement {
 
     actions.append(
       this._button("Layout übernehmen", () => {
-        this._config = {
-          ...this._config,
-          layout: {
-            order: [...draft.order],
-            sections: Object.fromEntries(
-              draft.order.map((key) => [
-                key,
-                {
-                  columns: draft.sections[key].columns,
-                  visible: draft.sections[key].visible,
-                },
-              ])
-            ),
+        this._commit(
+          {
+            layout: {
+              order: [...draft.order],
+              sections: Object.fromEntries(
+                draft.order.map((key) => [
+                  key,
+                  {
+                    columns: draft.sections[key].columns,
+                    visible: draft.sections[key].visible,
+                  },
+                ])
+              ),
+            },
           },
-        };
-
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+          { open: sectionKey, render: true }
+        );
       }),
 
       this._button("Auf Standard zurücksetzen", () => {
-        const config = { ...this._config };
-        delete config.layout;
-
-        this._config = config;
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+        this._commit(
+          { layout: undefined },
+          { open: sectionKey, render: true }
+        );
       })
     );
 
@@ -2811,24 +2734,17 @@ class RaumKarteEditor extends HTMLElement {
           })),
         };
 
-        this._config = {
-          ...this._config,
-          title_color: titleColor,
-        };
-
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+        this._commit(
+          { title_color: titleColor },
+          { open: sectionKey, render: true }
+        );
       }),
 
       this._button("Auf Standard zurücksetzen", () => {
-        const config = { ...this._config };
-        delete config.title_color;
-
-        this._config = config;
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+        this._commit(
+          { title_color: undefined },
+          { open: sectionKey, render: true }
+        );
       })
     );
 
@@ -3242,11 +3158,7 @@ class RaumKarteEditor extends HTMLElement {
           anwesenheit: this._config.anwesenheit || "",
         },
         (values) => {
-          this._config = {
-            ...this._config,
-            ...values,
-          };
-          this._emitConfig();
+          this._commit(values);
         }
       )
     );
