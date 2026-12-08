@@ -244,3 +244,24 @@ class RaumKarteEditor extends HTMLElement {
     this._emitConfig();
   }
 
+  _detailsSection(key, title) {
+    const details = document.createElement("details");
+    details.open = this._openSections.has(key);
+
+    details.addEventListener("toggle", () => {
+      if (!this.shadowRoot.contains(details)) return;
+
+      if (details.open) {
+        this._openSections.add(key);
+      } else {
+        this._openSections.delete(key);
+      }
+    });
+
+    const summary = document.createElement("summary");
+    summary.textContent = title;
+    details.append(summary);
+
+    return details;
+  }
+
