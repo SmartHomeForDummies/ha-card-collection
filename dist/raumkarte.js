@@ -1747,6 +1747,27 @@ class RaumKarteEditor extends HTMLElement {
     this._emitConfig();
   }
 
+  _detailsSection(key, title) {
+    const details = document.createElement("details");
+    details.open = this._openSections.has(key);
+
+    details.addEventListener("toggle", () => {
+      if (!this.shadowRoot.contains(details)) return;
+
+      if (details.open) {
+        this._openSections.add(key);
+      } else {
+        this._openSections.delete(key);
+      }
+    });
+
+    const summary = document.createElement("summary");
+    summary.textContent = title;
+    details.append(summary);
+
+    return details;
+  }
+
   _statusStateKeys(kind) {
     if (["window", "door", "motion", "smoke"].includes(kind)) {
       return ["on", "off"];
@@ -1812,95 +1833,6 @@ class RaumKarteEditor extends HTMLElement {
       status_items: items,
     };
 
-    this._emitConfig();
-  }
-
-  _updateStatusRange(itemIndex, rangeIndex, values) {
-    const items = [...(this._config.status_items || [])];
-    const ranges = [...(items[itemIndex].ranges || [])];
-
-    ranges[rangeIndex] = {
-      ...ranges[rangeIndex],
-      ...values,
-    };
-
-    items[itemIndex] = {
-      ...items[itemIndex],
-      ranges,
-    };
-
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._emitConfig();
-  }
-
-  _addStatusRange(itemIndex) {
-    const items = [...(this._config.status_items || [])];
-
-    items[itemIndex] = {
-      ...items[itemIndex],
-      ranges: [
-        ...(items[itemIndex].ranges || []),
-        { color: "" },
-      ],
-    };
-
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._openSections.add("status_items");
-    this._render();
-    this._emitConfig();
-  }
-
-  _removeStatusRange(itemIndex, rangeIndex) {
-    const items = [...(this._config.status_items || [])];
-    const ranges = [...(items[itemIndex].ranges || [])];
-
-    ranges.splice(rangeIndex, 1);
-
-    items[itemIndex] = {
-      ...items[itemIndex],
-      ranges,
-    };
-
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._render();
-    this._emitConfig();
-  }
-
-  _moveStatusRange(itemIndex, rangeIndex, direction) {
-    const items = [...(this._config.status_items || [])];
-    const ranges = [...(items[itemIndex].ranges || [])];
-    const target = rangeIndex + direction;
-
-    if (target < 0 || target >= ranges.length) return;
-
-    [ranges[rangeIndex], ranges[target]] = [
-      ranges[target],
-      ranges[rangeIndex],
-    ];
-
-    items[itemIndex] = {
-      ...items[itemIndex],
-      ranges,
-    };
-
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._render();
     this._emitConfig();
   }
 
@@ -2358,15 +2290,7 @@ class RaumKarteEditor extends HTMLElement {
   _renderAppearance() {
     const sectionKey = "appearance";
     const draft = structuredClone(this._config.appearance || {});
-    const details = document.createElement("details");
-    details.open = this._openSections.has(sectionKey);
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-      if (details.open) this._openSections.add(sectionKey);
-      else this._openSections.delete(sectionKey);
-    });
-    const summary = document.createElement("summary"); summary.textContent = "Darstellung";
-    details.append(summary);
+    const details = this._detailsSection(sectionKey, "Darstellung");
     const form = document.createElement("form"); form.className = "section-body room-appearance";
     form.addEventListener("submit", event => event.preventDefault());
     details.append(form);
@@ -2531,22 +2455,7 @@ class RaumKarteEditor extends HTMLElement {
     const sectionKey = "layout";
     const draft = this._layoutDraft();
 
-    const details = document.createElement("details");
-    details.open = this._openSections.has(sectionKey);
-
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-
-      if (details.open) {
-        this._openSections.add(sectionKey);
-      } else {
-        this._openSections.delete(sectionKey);
-      }
-    });
-
-    const summary = document.createElement("summary");
-    summary.textContent = "Layout";
-    details.append(summary);
+    const details = this._detailsSection(sectionKey, "Layout");
 
     const form = document.createElement("form");
     form.className = "section-body";
@@ -2735,22 +2644,7 @@ class RaumKarteEditor extends HTMLElement {
             })),
           };
 
-    const details = document.createElement("details");
-    details.open = this._openSections.has(sectionKey);
-
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-
-      if (details.open) {
-        this._openSections.add(sectionKey);
-      } else {
-        this._openSections.delete(sectionKey);
-      }
-    });
-
-    const summary = document.createElement("summary");
-    summary.textContent = "Titelfarben";
-    details.append(summary);
+    const details = this._detailsSection(sectionKey, "Titelfarben");
 
     const form = document.createElement("form");
     form.className = "section-body";
@@ -2952,22 +2846,7 @@ class RaumKarteEditor extends HTMLElement {
       })),
     ];
 
-    const details = document.createElement("details");
-    details.open = this._openSections.has("custom_sections");
-
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-
-      if (details.open) {
-        this._openSections.add("custom_sections");
-      } else {
-        this._openSections.delete("custom_sections");
-      }
-    });
-
-    const summary = document.createElement("summary");
-    summary.textContent = `Eigene Bereiche (${sections.length})`;
-    details.append(summary);
+    const details = this._detailsSection("custom_sections", `Eigene Bereiche (${sections.length})`);
 
     const body = document.createElement("div");
     body.className = "section-body";
@@ -3375,22 +3254,7 @@ class RaumKarteEditor extends HTMLElement {
     for (const section of RAUM_EDITOR_SECTIONS) {
       const items = this._config[section.key] || [];
 
-      const details = document.createElement("details");
-      details.open = this._openSections.has(section.key);
-
-      details.addEventListener("toggle", () => {
-        if (!this.shadowRoot.contains(details)) return;
-
-        if (details.open) {
-          this._openSections.add(section.key);
-        } else {
-          this._openSections.delete(section.key);
-        }
-      });
-
-      const summary = document.createElement("summary");
-      summary.textContent = `${section.title} (${items.length})`;
-      details.append(summary);
+      const details = this._detailsSection(section.key, `${section.title} (${items.length})`);
 
       const body = document.createElement("div");
       body.className = "section-body";
