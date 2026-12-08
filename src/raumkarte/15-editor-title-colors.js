@@ -190,24 +190,17 @@
           })),
         };
 
-        this._config = {
-          ...this._config,
-          title_color: titleColor,
-        };
-
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+        this._commit(
+          { title_color: titleColor },
+          { open: sectionKey, render: true }
+        );
       }),
 
       this._button("Auf Standard zurücksetzen", () => {
-        const config = { ...this._config };
-        delete config.title_color;
-
-        this._config = config;
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+        this._commit(
+          { title_color: undefined },
+          { open: sectionKey, render: true }
+        );
       })
     );
 
