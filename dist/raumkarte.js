@@ -2083,7 +2083,7 @@ class RaumKarteEditor extends HTMLElement {
       };
     }
 
-    this._openSections.add(`custom_${key}`);
+    this._openSections.add("custom_sections");
     this._render();
     this._emitConfig();
   }
@@ -2159,7 +2159,7 @@ class RaumKarteEditor extends HTMLElement {
       custom_sections: sections,
     };
 
-    this._openSections.add(`custom_${sections[sectionIndex].key}`);
+    this._openSections.add("custom_sections");
     this._render();
     this._emitConfig();
   }
@@ -2899,7 +2899,7 @@ class RaumKarteEditor extends HTMLElement {
             this._updateCustomSection(sectionIndex, values);
 
             if ((values.domain || "") !== previousDomain) {
-              this._openSections.add(`custom_${section.key}`);
+              this._openSections.add("custom_sections");
               this._render();
             }
           }
