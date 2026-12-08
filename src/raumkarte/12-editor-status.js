@@ -36,12 +36,7 @@
       ...values,
     };
 
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._emitConfig();
+    this._commit({ status_items: items });
   }
 
   _updateStatusState(itemIndex, stateKey, values) {
@@ -58,12 +53,7 @@
       states,
     };
 
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._emitConfig();
+    this._commit({ status_items: items });
   }
 
   _renderStatusRanges(item, index) {
