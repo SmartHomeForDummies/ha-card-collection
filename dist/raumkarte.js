@@ -2092,30 +2092,36 @@ class RaumKarteEditor extends HTMLElement {
     const sections = [...(this._config.custom_sections || [])];
     const removed = sections.splice(index, 1)[0];
 
+    const config = {
+      ...this._config,
+      custom_sections: sections,
+    };
+
     const layout = this._config.layout;
 
-    if (
-      layout &&
-      Array.isArray(layout.order) &&
-      removed &&
-      layout.order.includes(removed.key)
-    ) {
-      this._config = {
-        ...this._config,
-        custom_sections: sections,
-        layout: {
-          ...layout,
-          order: layout.order.filter(
-            (orderKey) => orderKey !== removed.key
-          ),
-        },
-      };
-    } else {
-      this._config = {
-        ...this._config,
-        custom_sections: sections,
-      };
+    if (layout && removed) {
+      const nextLayout = { ...layout };
+
+      if (Array.isArray(layout.order)) {
+        nextLayout.order = layout.order.filter(
+          (orderKey) => orderKey !== removed.key
+        );
+      }
+
+      if (
+        layout.sections &&
+        typeof layout.sections === "object" &&
+        !Array.isArray(layout.sections)
+      ) {
+        const nextSections = { ...layout.sections };
+        delete nextSections[removed.key];
+        nextLayout.sections = nextSections;
+      }
+
+      config.layout = nextLayout;
     }
+
+    this._config = config;
 
     this._render();
     this._emitConfig();
