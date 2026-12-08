@@ -1,3 +1,18 @@
+  _customItems(sectionIndex) {
+    return [...(this._config.custom_sections?.[sectionIndex]?.items || [])];
+  }
+
+  _patchCustomSection(index, patch, options) {
+    const sections = [...(this._config.custom_sections || [])];
+
+    sections[index] = {
+      ...sections[index],
+      ...patch,
+    };
+
+    this._commit({ custom_sections: sections }, options);
+  }
+
   _addCustomSection() {
     const sections = [...(this._config.custom_sections || [])];
 
@@ -21,6 +36,7 @@
       items: [],
     });
 
+    const patch = { custom_sections: sections };
     const layout = this._config.layout;
 
     if (
@@ -28,35 +44,20 @@
       Array.isArray(layout.order) &&
       !layout.order.includes(key)
     ) {
-      this._config = {
-        ...this._config,
-        custom_sections: sections,
-        layout: {
-          ...layout,
-          order: [...layout.order, key],
-        },
-      };
-    } else {
-      this._config = {
-        ...this._config,
-        custom_sections: sections,
+      patch.layout = {
+        ...layout,
+        order: [...layout.order, key],
       };
     }
 
-    this._openSections.add("custom_sections");
-    this._render();
-    this._emitConfig();
+    this._commit(patch, { open: "custom_sections", render: true });
   }
 
   _removeCustomSection(index) {
     const sections = [...(this._config.custom_sections || [])];
     const removed = sections.splice(index, 1)[0];
 
-    const config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
+    const patch = { custom_sections: sections };
     const layout = this._config.layout;
 
     if (layout && removed) {
@@ -78,97 +79,47 @@
         nextLayout.sections = nextSections;
       }
 
-      config.layout = nextLayout;
+      patch.layout = nextLayout;
     }
 
-    this._config = config;
-
-    this._render();
-    this._emitConfig();
+    this._commit(patch, { render: true });
   }
 
   _updateCustomSection(index, values) {
-    const sections = [...(this._config.custom_sections || [])];
-
-    sections[index] = {
-      ...sections[index],
-      ...values,
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._emitConfig();
+    this._patchCustomSection(index, values);
   }
 
   _addCustomItem(sectionIndex) {
-    const sections = [...(this._config.custom_sections || [])];
+    const items = [...this._customItems(sectionIndex), { entity: "", name: "" }];
 
-    sections[sectionIndex] = {
-      ...sections[sectionIndex],
-      items: [
-        ...(sections[sectionIndex].items || []),
-        { entity: "", name: "" },
-      ],
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._openSections.add("custom_sections");
-    this._render();
-    this._emitConfig();
+    this._patchCustomSection(
+      sectionIndex,
+      { items },
+      { open: "custom_sections", render: true }
+    );
   }
 
   _updateCustomItem(sectionIndex, itemIndex, values) {
-    const sections = [...(this._config.custom_sections || [])];
-    const items = [...(sections[sectionIndex].items || [])];
+    const items = this._customItems(sectionIndex);
 
     items[itemIndex] = {
       ...items[itemIndex],
       ...values,
     };
 
-    sections[sectionIndex] = {
-      ...sections[sectionIndex],
-      items,
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._emitConfig();
+    this._patchCustomSection(sectionIndex, { items });
   }
 
   _removeCustomItem(sectionIndex, itemIndex) {
-    const sections = [...(this._config.custom_sections || [])];
-    const items = [...(sections[sectionIndex].items || [])];
+    const items = this._customItems(sectionIndex);
 
     items.splice(itemIndex, 1);
 
-    sections[sectionIndex] = {
-      ...sections[sectionIndex],
-      items,
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._patchCustomSection(sectionIndex, { items }, { render: true });
   }
 
   _moveCustomItem(sectionIndex, itemIndex, direction) {
-    const sections = [...(this._config.custom_sections || [])];
-    const items = [...(sections[sectionIndex].items || [])];
+    const items = this._customItems(sectionIndex);
     const target = itemIndex + direction;
 
     if (target < 0 || target >= items.length) return;
@@ -178,17 +129,6 @@
       items[itemIndex],
     ];
 
-    sections[sectionIndex] = {
-      ...sections[sectionIndex],
-      items,
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._patchCustomSection(sectionIndex, { items }, { render: true });
   }
 
