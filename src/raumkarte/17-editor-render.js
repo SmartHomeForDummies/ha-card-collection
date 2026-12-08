@@ -265,22 +265,7 @@
     for (const section of RAUM_EDITOR_SECTIONS) {
       const items = this._config[section.key] || [];
 
-      const details = document.createElement("details");
-      details.open = this._openSections.has(section.key);
-
-      details.addEventListener("toggle", () => {
-        if (!this.shadowRoot.contains(details)) return;
-
-        if (details.open) {
-          this._openSections.add(section.key);
-        } else {
-          this._openSections.delete(section.key);
-        }
-      });
-
-      const summary = document.createElement("summary");
-      summary.textContent = `${section.title} (${items.length})`;
-      details.append(summary);
+      const details = this._detailsSection(section.key, `${section.title} (${items.length})`);
 
       const body = document.createElement("div");
       body.className = "section-body";
