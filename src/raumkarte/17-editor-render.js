@@ -247,11 +247,7 @@
           anwesenheit: this._config.anwesenheit || "",
         },
         (values) => {
-          this._config = {
-            ...this._config,
-            ...values,
-          };
-          this._emitConfig();
+          this._commit(values);
         }
       )
     );
