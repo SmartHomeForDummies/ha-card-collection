@@ -62,15 +62,7 @@
   _renderAppearance() {
     const sectionKey = "appearance";
     const draft = structuredClone(this._config.appearance || {});
-    const details = document.createElement("details");
-    details.open = this._openSections.has(sectionKey);
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-      if (details.open) this._openSections.add(sectionKey);
-      else this._openSections.delete(sectionKey);
-    });
-    const summary = document.createElement("summary"); summary.textContent = "Darstellung";
-    details.append(summary);
+    const details = this._detailsSection(sectionKey, "Darstellung");
     const form = document.createElement("form"); form.className = "section-body room-appearance";
     form.addEventListener("submit", event => event.preventDefault());
     details.append(form);
@@ -235,22 +227,7 @@
     const sectionKey = "layout";
     const draft = this._layoutDraft();
 
-    const details = document.createElement("details");
-    details.open = this._openSections.has(sectionKey);
-
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-
-      if (details.open) {
-        this._openSections.add(sectionKey);
-      } else {
-        this._openSections.delete(sectionKey);
-      }
-    });
-
-    const summary = document.createElement("summary");
-    summary.textContent = "Layout";
-    details.append(summary);
+    const details = this._detailsSection(sectionKey, "Layout");
 
     const form = document.createElement("form");
     form.className = "section-body";
