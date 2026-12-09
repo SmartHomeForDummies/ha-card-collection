@@ -62,6 +62,29 @@
         )
       );
 
+      const customDomain = section.domain || "";
+      let customSelector = customDomain ? { domain: customDomain } : {};
+
+      if (this._config?.room && this._config?.room_filter !== false) {
+        const hass = this._hass;
+        const roomEntities = this._roomEntities();
+        const entityIds = [...roomEntities]
+          .filter((entityId) => {
+            const entityDomain = entityId.split(".")[0];
+
+            return (
+              (!customDomain || entityDomain === customDomain) &&
+              !!hass?.states?.[entityId]
+            );
+          })
+          .sort();
+
+        customSelector = {
+          ...customSelector,
+          include_entities: entityIds.length ? entityIds : ["none.none"],
+        };
+      }
+
       (section.items || []).forEach((item, itemIndex) => {
         const row = document.createElement("div");
         row.className = "item";
@@ -77,11 +100,7 @@
               [
                 "entity",
                 "Entity",
-                {
-                  entity: section.domain
-                    ? { domain: section.domain }
-                    : {},
-                },
+                { entity: customSelector },
               ],
               ["name", "Anzeigename", { text: {} }],
               ["icon", "Icon (optional)", { icon: {} }],
@@ -148,4 +167,3 @@
 
     return details;
   }
-

@@ -159,7 +159,7 @@
     container.append(
       this._createForm(
         [
-          ["entity", "Entity", { entity: {} }],
+          ["entity", "Entity", this._entitySelector("status_items")],
           ["name", "Anzeigename", { text: {} }],
           [
             "kind",
@@ -256,4 +256,3 @@
 
     return container;
   }
-
