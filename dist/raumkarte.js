@@ -1828,7 +1828,6 @@ class RaumKarteEditor extends HTMLElement {
 
     return details;
   }
-}
   _statusStateKeys(kind) {
     if (["window", "door", "motion", "smoke"].includes(kind)) {
       return ["on", "off"];
