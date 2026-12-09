@@ -1437,6 +1437,17 @@ const RAUM_EDITOR_SECTIONS = [
   },
 ];
 
+const RAUM_SECTION_DOMAINS = {
+  status_items: ["binary_sensor", "sensor", "lock", "fan", "climate"],
+  szenen: ["scene", "script"],
+  lampen: ["light"],
+  schalter: ["switch"],
+  rolllaeden: ["cover"],
+  thermostate: ["climate"],
+  mediaplayer: ["media_player"],
+  wecker: ["input_datetime"],
+};
+
 const RAUM_LAYOUT_DEFAULTS = {
   status_items: 3,
   wecker: 1,
@@ -1500,7 +1511,6 @@ const RAUM_STATUS_STATE_LABELS = {
   do_not_ventilate: "Nicht lüften",
   close: "Schließen",
 };
-
 class RaumKarteEditor extends HTMLElement {
   constructor() {
     super();
@@ -1563,6 +1573,63 @@ class RaumKarteEditor extends HTMLElement {
       label,
       selector,
     }));
+  }
+
+  _roomEntities() {
+    const hass = this._hass;
+    const room = this._config?.room;
+
+    if (!hass || !room) return new Set();
+
+    const entities = hass.entities || {};
+    const devices = hass.devices || {};
+    const result = new Set();
+
+    Object.entries(entities).forEach(([entityId, entity]) => {
+      const areaId =
+        entity?.area_id ||
+        (entity?.device_id ? devices[entity.device_id]?.area_id : null);
+
+      if (areaId === room) result.add(entityId);
+    });
+
+    return result;
+  }
+
+  _sectionDomains(key) {
+    return RAUM_SECTION_DOMAINS[key] || [];
+  }
+
+  _entitySelector(key) {
+    const hass = this._hass;
+    const room = this._config?.room;
+    const roomFilter = this._config?.room_filter !== false;
+    const domains = this._sectionDomains(key);
+    const selector = domains.length === 1 ? { domain: domains[0] } : {};
+
+    if (!hass || !room || !roomFilter || !domains.length) {
+      return { entity: selector };
+    }
+
+    const roomEntities = this._roomEntities();
+    const entityIds = Object.keys(hass.entities || {})
+      .filter((entityId) => {
+        const domain = entityId.split(".")[0];
+
+        return (
+          domains.includes(domain) &&
+          roomEntities.has(entityId) &&
+          !!hass.states?.[entityId]
+        );
+      })
+      .sort();
+
+    return {
+      entity: {
+        ...selector,
+        include_entities: entityIds.length ? entityIds : ["none.none"],
+      },
+    };
   }
 
   _createForm(fields, data, onChange) {
@@ -1762,6 +1829,11 @@ class RaumKarteEditor extends HTMLElement {
     return details;
   }
 
+}
+
+if (!customElements.get("raum-karte-editor")) {
+  customElements.define("raum-karte-editor", RaumKarteEditor);
+}
   _statusStateKeys(kind) {
     if (["window", "door", "motion", "smoke"].includes(kind)) {
       return ["on", "off"];
@@ -1923,7 +1995,7 @@ class RaumKarteEditor extends HTMLElement {
     container.append(
       this._createForm(
         [
-          ["entity", "Entity", { entity: {} }],
+          ["entity", "Entity", this._entitySelector("status_items")],
           ["name", "Anzeigename", { text: {} }],
           [
             "kind",
@@ -2020,7 +2092,6 @@ class RaumKarteEditor extends HTMLElement {
 
     return container;
   }
-
   _customItems(sectionIndex) {
     return [...(this._config.custom_sections?.[sectionIndex]?.items || [])];
   }
@@ -2818,6 +2889,29 @@ class RaumKarteEditor extends HTMLElement {
         )
       );
 
+      const customDomain = section.domain || "";
+      let customSelector = customDomain ? { domain: customDomain } : {};
+
+      if (this._config?.room && this._config?.room_filter !== false) {
+        const hass = this._hass;
+        const roomEntities = this._roomEntities();
+        const entityIds = [...roomEntities]
+          .filter((entityId) => {
+            const entityDomain = entityId.split(".")[0];
+
+            return (
+              (!customDomain || entityDomain === customDomain) &&
+              !!hass?.states?.[entityId]
+            );
+          })
+          .sort();
+
+        customSelector = {
+          ...customSelector,
+          include_entities: entityIds.length ? entityIds : ["none.none"],
+        };
+      }
+
       (section.items || []).forEach((item, itemIndex) => {
         const row = document.createElement("div");
         row.className = "item";
@@ -2833,11 +2927,7 @@ class RaumKarteEditor extends HTMLElement {
               [
                 "entity",
                 "Entity",
-                {
-                  entity: section.domain
-                    ? { domain: section.domain }
-                    : {},
-                },
+                { entity: customSelector },
               ],
               ["name", "Anzeigename", { text: {} }],
               ["icon", "Icon (optional)", { icon: {} }],
@@ -2904,8 +2994,7 @@ class RaumKarteEditor extends HTMLElement {
 
     return details;
   }
-
-  _render() {
+    _render() {
     if (!this._config) return;
 
     this._forms = [];
@@ -3141,6 +3230,8 @@ class RaumKarteEditor extends HTMLElement {
       this._createForm(
         [
           ["raum", "Raumname", { text: {} }],
+          ["room", "Raum in Home Assistant", { area: {} }],
+          ["room_filter", "Nur Raum-Entities", { boolean: {} }],
           [
             "anwesenheit",
             "Anwesenheit (optional)",
@@ -3149,6 +3240,8 @@ class RaumKarteEditor extends HTMLElement {
         ],
         {
           raum: this._config.raum || "",
+          room: this._config.room || "",
+          room_filter: this._config.room_filter !== false,
           anwesenheit: this._config.anwesenheit || "",
         },
         (values) => {
@@ -3238,6 +3331,30 @@ class RaumKarteEditor extends HTMLElement {
     }
 
     this.shadowRoot.replaceChildren(style, container);
+  }
+
+  _fieldsFor(section) {
+    if (section.key === "szenen") {
+      return [
+        ["entity", "Szene", this._entitySelector("szenen")],
+        ["name", "Anzeigename", { text: {} }],
+        ["icon_color", "Icon-Farbe, z. B. orange", { text: {} }],
+      ];
+    }
+
+    if (section.fields) {
+      return section.fields;
+    }
+
+    return [
+      [
+        "entity",
+        "Entity",
+        this._entitySelector(section.key),
+      ],
+      ["name", "Anzeigename", { text: {} }],
+      ...(section.extraFields || []),
+    ];
   }
 }
 
