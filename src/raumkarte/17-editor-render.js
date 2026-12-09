@@ -336,6 +336,30 @@
 
     this.shadowRoot.replaceChildren(style, container);
   }
+
+  _fieldsFor(section) {
+    if (section.key === "szenen") {
+      return [
+        ["entity", "Szene", this._entitySelector("szenen")],
+        ["name", "Anzeigename", { text: {} }],
+        ["icon_color", "Icon-Farbe, z. B. orange", { text: {} }],
+      ];
+    }
+
+    if (section.fields) {
+      return section.fields;
+    }
+
+    return [
+      [
+        "entity",
+        "Entity",
+        this._entitySelector(section.key),
+      ],
+      ["name", "Anzeigename", { text: {} }],
+      ...(section.extraFields || []),
+    ];
+  }
 }
 
 if (!customElements.get("raum-karte-editor")) {
