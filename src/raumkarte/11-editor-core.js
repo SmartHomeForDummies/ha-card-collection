@@ -315,4 +315,3 @@ class RaumKarteEditor extends HTMLElement {
 
     return details;
   }
-}
