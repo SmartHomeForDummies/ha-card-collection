@@ -62,6 +62,63 @@ class RaumKarteEditor extends HTMLElement {
     }));
   }
 
+  _roomEntities() {
+    const hass = this._hass;
+    const room = this._config?.room;
+
+    if (!hass || !room) return new Set();
+
+    const entities = hass.entities || {};
+    const devices = hass.devices || {};
+    const result = new Set();
+
+    Object.entries(entities).forEach(([entityId, entity]) => {
+      const areaId =
+        entity?.area_id ||
+        (entity?.device_id ? devices[entity.device_id]?.area_id : null);
+
+      if (areaId === room) result.add(entityId);
+    });
+
+    return result;
+  }
+
+  _sectionDomains(key) {
+    return RAUM_SECTION_DOMAINS[key] || [];
+  }
+
+  _entitySelector(key) {
+    const hass = this._hass;
+    const room = this._config?.room;
+    const roomFilter = this._config?.room_filter !== false;
+    const domains = this._sectionDomains(key);
+    const selector = domains.length === 1 ? { domain: domains[0] } : {};
+
+    if (!hass || !room || !roomFilter || !domains.length) {
+      return { entity: selector };
+    }
+
+    const roomEntities = this._roomEntities();
+    const entityIds = Object.keys(hass.entities || {})
+      .filter((entityId) => {
+        const domain = entityId.split(".")[0];
+
+        return (
+          domains.includes(domain) &&
+          roomEntities.has(entityId) &&
+          !!hass.states?.[entityId]
+        );
+      })
+      .sort();
+
+    return {
+      entity: {
+        ...selector,
+        include_entities: entityIds.length ? entityIds : ["none.none"],
+      },
+    };
+  }
+
   _createForm(fields, data, onChange) {
     const colorFields = fields.filter(([name]) => name.includes("color"));
     if (colorFields.length) {
@@ -259,3 +316,8 @@ class RaumKarteEditor extends HTMLElement {
     return details;
   }
 
+}
+
+if (!customElements.get("raum-karte-editor")) {
+  customElements.define("raum-karte-editor", RaumKarteEditor);
+}
