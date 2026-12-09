@@ -315,9 +315,4 @@ class RaumKarteEditor extends HTMLElement {
 
     return details;
   }
-
-}
-
-if (!customElements.get("raum-karte-editor")) {
-  customElements.define("raum-karte-editor", RaumKarteEditor);
 }
