@@ -2013,8 +2013,8 @@ class RaumKarteEditor extends HTMLElement {
     const actions = document.createElement("div");
     actions.className = "actions";
     actions.append(
-      this._button("Nach oben", () => this._moveItem("status_items", index, -1), index === 0),
-      this._button("Nach unten", () => this._moveItem("status_items", index, 1), index === (this._config.status_items || []).length - 1),
+      this._button("Nach links", () => this._moveItem("status_items", index, -1), index === 0),
+      this._button("Nach rechts", () => this._moveItem("status_items", index, 1), index === (this._config.status_items || []).length - 1),
       this._button("Entfernen", () => this._removeItem("status_items", index))
     );
     container.append(actions);
@@ -2859,13 +2859,13 @@ class RaumKarteEditor extends HTMLElement {
 
         actions.append(
           this._button(
-            "Nach oben",
+            "Nach links",
             () =>
               this._moveCustomItem(sectionIndex, itemIndex, -1),
             itemIndex === 0
           ),
           this._button(
-            "Nach unten",
+            "Nach rechts",
             () =>
               this._moveCustomItem(sectionIndex, itemIndex, 1),
             itemIndex === (section.items || []).length - 1
@@ -3213,12 +3213,12 @@ class RaumKarteEditor extends HTMLElement {
 
         actions.append(
           this._button(
-            "Nach oben",
+            "Nach links",
             () => this._moveItem(section.key, index, -1),
             index === 0
           ),
           this._button(
-            "Nach unten",
+            "Nach rechts",
             () => this._moveItem(section.key, index, 1),
             index === items.length - 1
           ),
