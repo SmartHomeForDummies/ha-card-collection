@@ -302,12 +302,12 @@
 
         actions.append(
           this._button(
-            "Nach oben",
+            "Nach links",
             () => this._moveItem(section.key, index, -1),
             index === 0
           ),
           this._button(
-            "Nach unten",
+            "Nach rechts",
             () => this._moveItem(section.key, index, 1),
             index === items.length - 1
           ),
