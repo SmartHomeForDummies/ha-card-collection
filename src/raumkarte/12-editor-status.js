@@ -249,8 +249,8 @@
     const actions = document.createElement("div");
     actions.className = "actions";
     actions.append(
-      this._button("Nach oben", () => this._moveItem("status_items", index, -1), index === 0),
-      this._button("Nach unten", () => this._moveItem("status_items", index, 1), index === (this._config.status_items || []).length - 1),
+      this._button("Nach links", () => this._moveItem("status_items", index, -1), index === 0),
+      this._button("Nach rechts", () => this._moveItem("status_items", index, 1), index === (this._config.status_items || []).length - 1),
       this._button("Entfernen", () => this._removeItem("status_items", index))
     );
     container.append(actions);
