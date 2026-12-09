@@ -1828,11 +1828,6 @@ class RaumKarteEditor extends HTMLElement {
 
     return details;
   }
-
-}
-
-if (!customElements.get("raum-karte-editor")) {
-  customElements.define("raum-karte-editor", RaumKarteEditor);
 }
   _statusStateKeys(kind) {
     if (["window", "door", "motion", "smoke"].includes(kind)) {
