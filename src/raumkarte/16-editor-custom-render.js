@@ -100,13 +100,13 @@
 
         actions.append(
           this._button(
-            "Nach oben",
+            "Nach links",
             () =>
               this._moveCustomItem(sectionIndex, itemIndex, -1),
             itemIndex === 0
           ),
           this._button(
-            "Nach unten",
+            "Nach rechts",
             () =>
               this._moveCustomItem(sectionIndex, itemIndex, 1),
             itemIndex === (section.items || []).length - 1
