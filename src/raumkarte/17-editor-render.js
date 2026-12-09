@@ -1,4 +1,4 @@
-  _render() {
+    _render() {
     if (!this._config) return;
 
     this._forms = [];
@@ -234,6 +234,8 @@
       this._createForm(
         [
           ["raum", "Raumname", { text: {} }],
+          ["room", "Raum in Home Assistant", { area: {} }],
+          ["room_filter", "Nur Raum-Entities", { boolean: {} }],
           [
             "anwesenheit",
             "Anwesenheit (optional)",
@@ -242,6 +244,8 @@
         ],
         {
           raum: this._config.raum || "",
+          room: this._config.room || "",
+          room_filter: this._config.room_filter !== false,
           anwesenheit: this._config.anwesenheit || "",
         },
         (values) => {
