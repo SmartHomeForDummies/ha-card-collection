@@ -78,12 +78,12 @@
     });
     box.append(controls);
     const note = document.createElement("p"); note.className = "empty";
-    note.textContent = "Genau ein Grundbereich; jede numerische Untergrenze nur einmal. Höchste passende Untergrenze gilt inklusive. Leere Farbe = neutral.";
+    note.textContent = "Genau ein Grundbereich. Jede Untergrenze nur einmal. Höchste passende Untergrenze gilt.";
     controls.append(note);
     const rows = roomStatusRanges(item);
     if (!roomNewRanges(rows)) {
       const warning = document.createElement("p"); warning.className = "room-color-error";
-      warning.textContent = "Bestehende Von/Bis-Regeln bleiben unverändert wirksam. Für das neue Schema bitte die Standardfarben wiederherstellen. Die alten Regeln werden nicht stillschweigend umgerechnet.";
+      warning.textContent = "Bestehende Von/Bis-Regeln bleiben wirksam. Für das neue Schema Standardfarben wiederherstellen.";
       controls.append(warning);
     } else {
       const errors = document.createElement("p"); errors.className = "room-color-error";
@@ -203,8 +203,7 @@
       const stateNote = document.createElement("p");
       stateNote.className = "empty";
       stateNote.textContent =
-        "Leere Felder verwenden das automatische Standard-Icon " +
-        "bzw. die Standardfarbe. Leere Farbe = neutral. Eine feste Farbe hat Vorrang vor Zustandsfarben.";
+        "Leere Felder verwenden Standard-Icon und -farbe. Eine feste Farbe hat Vorrang.";
       stateBox.append(stateNote);
 
       stateKeys.forEach((stateKey) => {
