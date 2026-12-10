@@ -15,7 +15,7 @@ function climateAppearanceCss(value) {
     for (const k of Object.keys(v)) if (!keys.includes(k)) error(path + '.' + k, tr('unbekannte Option.'));
     return v;
   };
-  const a = shape(value, 'appearance', ['padding', 'section_spacing', 'dividers', 'background', 'border', 'shadow', 'action_background']);
+  const a = shape(value, 'appearance', ['padding', 'section_spacing', 'dividers', 'background', 'border', 'shadow', 'action_background', 'ventilation_indicator']);
   const d = shape(a.dividers, 'appearance.dividers', ['enabled', 'width', 'color']);
   const bg = shape(a.background, 'appearance.background', ['mode', 'color']);
   const b = shape(a.border, 'appearance.border', ['enabled', 'width', 'color', 'radius']);
@@ -32,8 +32,10 @@ function climateAppearanceCss(value) {
     return v.trim();
   };
   const mode = (v, options, path) => { if (v !== undefined && !options.includes(v)) error(path, tr('ungültige Auswahl.')); };
-  const ab = shape(a.action_background, 'appearance.action_background', ['enabled', 'colors']);
+  boolean(a.ventilation_indicator, 'appearance.ventilation_indicator');
+  const ab = shape(a.action_background, 'appearance.action_background', ['enabled', 'scope', 'colors']);
   boolean(ab.enabled, 'appearance.action_background.enabled');
+  mode(ab.scope, ['card', 'room'], 'appearance.action_background.scope');
   const abColors = shape(ab.colors, 'appearance.action_background.colors', Object.keys(ACTIONS).filter(k => k !== 'unknown'));
   for (const [k, v] of Object.entries(abColors)) if (typeof v !== 'string' || (v !== '' && !validColor(v))) error('appearance.action_background.colors.' + k, tr('ungültiger Farbwert.'));
   const padding = dimension(a.padding, 'appearance.padding');

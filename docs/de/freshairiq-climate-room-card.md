@@ -37,7 +37,7 @@ Der Editor hat vier aufklappbare Hauptbereiche. **Innen** und **Außen** sind gl
 | 4 | Details (aufklappbare Raumdetails) | Wetter |
 | 5 | Kacheln | Kacheln |
 
-Die beiden anderen Bereiche sind **Kartentitel** (Titel, Schriftgröße, Farbe) und **Aussehen** (Abstände, Trennlinien, Kartenfläche, Rahmen, Schatten und Kartenhintergrund nach Empfehlung). Zugeklappte Überschriften zeigen Zusammenfassungen, etwa die Raumanzahl oder „individuell eingestellt“.
+Die beiden anderen Bereiche sind **Kartentitel** (Titel, Schriftgröße, Farbe) und **Aussehen** (Abstände, Trennlinien, Kartenfläche, Rahmen, Schatten und Hintergrund nach Empfehlung). Zugeklappte Überschriften zeigen Zusammenfassungen, etwa die Raumanzahl oder „individuell eingestellt“.
 
 Gültige Änderungen aktualisieren die Vorschau sofort. Zahlen und Farben werden während der Eingabe angewendet; Textfelder, Entitäts-IDs und Bereichsgrenzen beim Verlassen des Feldes; Schalter und Listen unmittelbar. Dauerhaft gespeichert wird die Karte erst mit **Speichern** im Home-Assistant-Dialog. Ungültige oder unvollständige Eingaben zeigen einen Hinweis am Feld und ersetzen nicht den letzten gültigen Wert. Das Öffnen des Editors schreibt nie Standardwerte in deine Konfiguration.
 
@@ -62,7 +62,7 @@ Gruppenschaltflächen nennen ihren Umfang: **Farben zurücksetzen**, **Abstände
 
 Raumoptionen: `recommendation_entity`, optional `name`, `icon` und eigene Sensoren `temperature_entity`, `absolute_humidity_entity`, `mould_entity`, `humidity_entity`. Name, Icon und Werte stammen aus dem Payload, solange du sie nicht ersetzt. Ein Raum kann zusätzlich `show_room_heading`, `show_details`, `details_label_mode`, `hide_missing_details` und `detail_fields` überschreiben. Zusätzliche Messstellen unter `children` bleiben über YAML möglich; ohne eigene Überschreibungen verwenden sie die Innen-Vorgaben, nicht die Überschreibungen ihres übergeordneten Raums.
 
-Editorpfad: **Innen → Räume → Raum n**: Aktionssensor, **Name und Icon**, **Messwertsensoren ersetzen** und **Von den Vorgaben abweichen**.
+Editorpfad: **Innen → Räume → Raum n**: Aktionssensor (Auswahl nur FreshAirIQ-Aktionssensoren mit Raumname, bereits verwendete ausgeblendet), **Name und Icon**, **Messwertsensoren ersetzen** und **Von den Vorgaben abweichen**.
 
 ## Überschriften, Details und Beschriftungen
 
@@ -84,6 +84,8 @@ Schlüssel unter `indoor` gelten für alle Innenräume, solange ein Raum sie nic
 | `room_name` | Raumname |
 | `details` | `Details` |
 | `auto_hide_empty` | Wie `auto`; zusätzlich entfällt die Ersatz-Namenszeile, wenn keine Details anzeigbar sind und die Überschrift ausgeblendet ist |
+
+Details sind gruppiert (Raumklima, Lüftung & Prognose, Fenster & Lüftungsvorgang, Feuchtequellen, Datenqualität & Lernen); Überschriften erscheinen ab zwei sichtbaren Gruppen. Ein Klick auf einen Wert öffnet den Verlauf. Die Entität stammt aus dem Payload (`<feld>_entity_id`), einem eigenen Raumsensor oder aus dem Gerät des Aktionssensors; Fensterkontakte zeigen ihren Status rechts. Der Öffnungszustand ist nicht klickbar.
 
 Standard-Detailfelder: `reason`, `humidity`, `delta_g_m3`, `surface_rh`, `opening_state`, `measurement_frame_reason`. Nullwerte bleiben sichtbar; Sitzungsfelder benötigen eine aktive Lüftung, CO₂ eine verfügbare Messung.
 
@@ -223,21 +225,26 @@ Es gibt keine feste Kachelhöhe: Sie ergibt sich aus der Texthöhe plus zweimal 
 | `floating` | `0 12px 32px rgba(0, 0, 0, 0.35)` |
 | `custom` | Gültiger CSS-Wert unter `shadow.value` |
 
-### Kartenhintergrund nach Empfehlung
+### Hintergrund nach Empfehlung
 
-Färbt die ganze Karte nach der Empfehlung ein, damit ein Raum mit Handlungsbedarf beim Scrollen sofort auffällt. Standardmäßig aus.
+Färbt die Karte oder einen einzelnen Raum nach der Empfehlung ein, damit ein Raum mit Handlungsbedarf beim Scrollen sofort auffällt. Standardmäßig aus.
 
 ```yaml
 appearance:
   action_background:
     enabled: true
+    scope: card         # card (Standard) oder room
     colors:             # optional, nur Abweichungen vom Standard
       ventilate: "#FF9999"
       close: "#FFCC80"
       wait: "#FFF3C4"
 ```
 
-Standard: `ventilate` rot `#ff9999`, `close` hellorange `#ffcc80`; jede andere Empfehlung behält den normalen Hintergrund. Ein leerer Wert (`""`) schaltet einen Standard ab. Bei mehreren Räumen in einer Karte gilt die wichtigste Empfehlung (Lüften, Vollständig öffnen, Indirekt lüften, Zum Kühlen lüften, Schließen, Weiterlüften, Nicht lüften, Sensor prüfen, Nur beobachten, Warten, In Ordnung). Textfarbe, Sekundärtext und Trennlinien passen sich automatisch an. Pfad: **Aussehen → Kartenhintergrund nach Empfehlung**. Die Färbung hat Vorrang vor dem konfigurierten Kartenhintergrund, solange sie zutrifft.
+Standard: `ventilate` rot `#ff9999`, `close` hellorange `#ffcc80`; jede andere Empfehlung behält den normalen Hintergrund. Ein leerer Wert (`""`) schaltet einen Standard ab. `scope: card` färbt die ganze Karte; bei mehreren Räumen gilt die wichtigste Empfehlung (Lüften, Vollständig öffnen, Indirekt lüften, Zum Kühlen lüften, Schließen, Weiterlüften, Nicht lüften, Sensor prüfen, Nur beobachten, Warten, In Ordnung). Textfarbe, Sekundärtext und Trennlinien passen sich automatisch an. `scope: room` färbt nur den Hintergrund des jeweiligen Raums. Pfad: **Aussehen → Hintergrund nach Empfehlung** (Auswahl **Bereich der Färbung**). Die Färbung hat Vorrang vor dem konfigurierten Kartenhintergrund, solange sie zutrifft.
+
+### Laufende Lüftung
+
+Während einer Lüftung (`active`) pulsiert die Empfehlungskachel, ein Balken zeigt den Fortschritt bis zur empfohlenen Dauer, die Restzeit steht in der Raumzeile. Abschaltbar mit `appearance.ventilation_indicator: false` (Editor: **Aussehen → Laufende Lüftung anzeigen**). Bei reduzierter Bewegung in den Systemeinstellungen entfällt das Pulsieren.
 
 ## Vollständiges Beispiel
 

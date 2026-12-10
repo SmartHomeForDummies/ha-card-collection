@@ -1,6 +1,6 @@
-// SHFD FreshAirIQ Raumkarte | ha-card-collection | 0.8.0
+// SHFD FreshAirIQ Raumkarte | ha-card-collection | 0.9.0
 // Innen und Außen mit getrennten Messwert-, Farb- und Kacheleinstellungen.
-const VERSION='0.8.0';
+const VERSION='0.9.0';
 // Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch. Die deutschen Texte stehen im Code, EN (unten) enthält die englischen Entsprechungen.
 let LANG=null;
 const langOf=h=>{const l=h?.locale?.language??h?.language;return typeof l==='string'&&l?(l.toLowerCase().startsWith('de')?'de':'en'):null;};
@@ -37,11 +37,54 @@ const indoorColumn=kind=>INDOOR_COLUMNS.find(m=>m.kind===kind);
 const DEFAULT_RULES={temperature:[{above:null,color:'#90CAF9'},{above:18,color:'#A5D6A7'},{above:24,color:'#FFE082'},{above:26,color:'#FFB74D'},{above:28,color:'#EF9A9A'}],absolute_humidity:[{above:null,color:'#90CAF9'},{above:7,color:'#A5D6A7'},{above:10,color:'#FFE082'},{above:12,color:'#FFB74D'},{above:14,color:'#EF9A9A'}],relative_humidity:[{above:null,color:'#90CAF9'},{above:40,color:'#A5D6A7'},{above:70,color:'#FFE082'},{above:85,color:'#FFB74D'}],dew_point:[{above:null,color:'#90CAF9'},{above:0,color:'#80DEEA'},{above:10,color:'#A5D6A7'},{above:16,color:'#FFE082'},{above:20,color:'#FFB74D'}]};
 const OUT_DEFAULTS={...DEFAULT_RULES,temperature:[{above:null,color:'#90CAF9'},{above:0,color:'#80DEEA'},{above:10,color:'#A5D6A7'},{above:20,color:'#FFE082'},{above:28,color:'#FFB74D'}]};
 const DETAIL_DEFS=[
- ['reason','Begründung der Empfehlung','Empfehlung & Raumklima','text'],['humidity','Relative Luftfeuchtigkeit','Empfehlung & Raumklima','number','%'],['reference_humidity','Absolute Referenzfeuchtigkeit','Empfehlung & Raumklima','number','g/m³'],['delta_g_m3','Feuchteunterschied zur Referenz','Empfehlung & Raumklima','number','g/m³'],['surface_rh','Berechnete Oberflächenfeuchtigkeit','Empfehlung & Raumklima','number','%'],['humidity_trend_pct_h','Feuchtigkeitstrend','Empfehlung & Raumklima','number','Prozentpunkte/h'],
- ['theoretical_potential_ml','Theoretisches Entfeuchtungspotenzial','Lüftung & Prognose','number','ml'],['realistic_potential_ml','Realistisches Entfeuchtungspotenzial','Lüftung & Prognose','number','ml'],['potential_horizon_min','Potenzial-Zeithorizont','Lüftung & Prognose','number','min'],['forecast_5_min_moisture_effect_ml','Prognostizierter Feuchteentzug in 5 Minuten','Lüftung & Prognose','number','ml'],['forecast_5_min_temperature_change_c','Prognostizierte Temperaturänderung in 5 Minuten','Lüftung & Prognose','number','°C'],['forecast_horizon_min','Prognosezeitraum','Lüftung & Prognose','number','min'],['forecast_temperature_change_c','Prognostizierte Temperaturänderung im Prognosezeitraum','Lüftung & Prognose','number','°C'],
- ['opening_state','Öffnungszustand','Fenster & Lüftungsvorgang','opening'],['active','Lüftung aktiv','Fenster & Lüftungsvorgang','boolean'],['close_recommended','Schließen empfohlen','Fenster & Lüftungsvorgang','boolean'],['session_elapsed_min','Laufzeit des Lüftungsvorgangs','Fenster & Lüftungsvorgang','number','min',p=>p.active===true],['session_recommended_duration_min','Empfohlene Lüftungsdauer','Fenster & Lüftungsvorgang','number','min',p=>p.active===true],['temperature_change_c','Temperaturänderung im Lüftungsvorgang','Fenster & Lüftungsvorgang','number','°C',p=>p.active===true],['minutes_since_last_ventilation','Zeit seit der letzten Lüftung','Fenster & Lüftungsvorgang','duration'],['contact_entities','Zugeordnete Fensterkontakte','Fenster & Lüftungsvorgang','entities'],
- ['co2','CO₂-Konzentration','Luftqualität & Feuchtequellen','number','ppm',p=>p.co2_available===true],['moisture_source_active','Feuchtequelle aktiv','Luftqualität & Feuchtequellen','boolean'],['moisture_source_message','Hinweis zur Feuchtequelle','Luftqualität & Feuchtequellen','text'],['moisture_source_recovery','Erholungsphase nach Feuchtequelle','Luftqualität & Feuchtequellen','boolean'],
- ['last_measurement_at','Letzte Messung','Datenqualität & Lernen','date'],['measurement_frame_quality','Qualität des Messwertsatzes','Datenqualität & Lernen','quality'],['measurement_frame_reason','Hinweis zur Messwertqualität','Datenqualität & Lernen','text'],['learning_status','Lernstatus','Datenqualität & Lernen','learning'],['learning_diagnosis','Lerndiagnose','Datenqualität & Lernen','text'],['last_learning_valid','Letzte Lernmessung gültig','Datenqualität & Lernen','boolean'],['learning_samples','Lernmessungen','Datenqualität & Lernen','integer']];
+ ['reason','Begründung der Empfehlung','Empfehlung & Raumklima','text'],
+ ['house_aligned_action','Hausabgestimmte Empfehlung','Empfehlung & Raumklima','action'],
+ ['mould_level','Schimmelrisiko','Empfehlung & Raumklima','risk'],
+ ['temperature','Temperatur','Empfehlung & Raumklima','number','°C'],
+ ['humidity','Relative Luftfeuchtigkeit','Empfehlung & Raumklima','number','%'],
+ ['absolute_humidity','Absolute Feuchte','Empfehlung & Raumklima','number','g/m³'],
+ ['co2','CO₂-Konzentration','Empfehlung & Raumklima','integer','ppm',p=>p.co2_available===true],
+ ['surface_rh','Berechnete Oberflächenfeuchtigkeit','Empfehlung & Raumklima','number','%'],
+ ['reference_humidity','Absolute Referenzfeuchtigkeit','Empfehlung & Raumklima','number','g/m³'],
+ ['delta_g_m3','Feuchteunterschied zur Referenz','Empfehlung & Raumklima','number','g/m³'],
+ ['humidity_trend_pct_h','Feuchtigkeitstrend','Empfehlung & Raumklima','number','Prozentpunkte/h'],
+ ['theoretical_potential_ml','Theoretisches Entfeuchtungspotenzial','Lüftung & Prognose','number','ml'],
+ ['realistic_potential_ml','Realistisches Entfeuchtungspotenzial','Lüftung & Prognose','number','ml'],
+ ['potential_ml','Feuchtepotenzial','Lüftung & Prognose','integer','ml'],
+ ['potential_horizon_min','Potenzial-Zeithorizont','Lüftung & Prognose','number','min'],
+ ['next_5_min_ml','Nächste 5 Minuten','Lüftung & Prognose','integer','ml'],
+ ['moisture_effect_next_5_min_ml','Feuchtewirkung nächste 5 Minuten','Lüftung & Prognose','integer','ml'],
+ ['forecast_5_min_moisture_effect_ml','Prognostizierter Feuchteentzug in 5 Minuten','Lüftung & Prognose','number','ml'],
+ ['temp_next_5_min_c','Temperatur nächste 5 Minuten','Lüftung & Prognose','number','°C'],
+ ['forecast_5_min_temperature_change_c','Prognostizierte Temperaturänderung in 5 Minuten','Lüftung & Prognose','number','°C'],
+ ['next_5_min_cost','Geschätzte Kosten nächste 5 Minuten','Lüftung & Prognose','currency','€'],
+ ['forecast_horizon_min','Prognosezeitraum','Lüftung & Prognose','number','min'],
+ ['forecast_moisture_effect_ml','Prognostizierte Feuchtewirkung','Lüftung & Prognose','integer','ml'],
+ ['forecast_temperature_change_c','Prognostizierte Temperaturänderung im Prognosezeitraum','Lüftung & Prognose','number','°C'],
+ ['forecast_cost','Prognostizierte Wiederaufheizkosten','Lüftung & Prognose','currency','€'],
+ ['forecast_confidence','Prognosesicherheit','Lüftung & Prognose','integer','%'],
+ ['opening_state','Öffnungszustand','Fenster & Lüftungsvorgang','opening'],
+ ['contact_entities','Zugeordnete Fensterkontakte','Fenster & Lüftungsvorgang','entities'],
+ ['active','Lüftung aktiv','Fenster & Lüftungsvorgang','boolean'],
+ ['close_recommended','Schließen empfohlen','Fenster & Lüftungsvorgang','boolean'],
+ ['session_elapsed_min','Laufzeit des Lüftungsvorgangs','Fenster & Lüftungsvorgang','number','min',p=>p.active===true],
+ ['session_recommended_duration_min','Empfohlene Lüftungsdauer','Fenster & Lüftungsvorgang','number','min',p=>p.active===true],
+ ['temperature_change_c','Temperaturänderung im Lüftungsvorgang','Fenster & Lüftungsvorgang','number','°C',p=>p.active===true],
+ ['result_ml','Feuchtebilanz der Lüftung','Fenster & Lüftungsvorgang','integer','ml'],
+ ['minutes_since_last_ventilation','Zeit seit der letzten Lüftung','Fenster & Lüftungsvorgang','duration'],
+ ['moisture_source_active','Feuchtequelle aktiv','Luftqualität & Feuchtequellen','boolean'],
+ ['moisture_source_message','Hinweis zur Feuchtequelle','Luftqualität & Feuchtequellen','text'],
+ ['moisture_source_recovery','Erholungsphase nach Feuchtequelle','Luftqualität & Feuchtequellen','boolean'],
+ ['last_measurement_at','Letzte Messung','Datenqualität & Lernen','date'],
+ ['measurement_frame_quality','Qualität des Messwertsatzes','Datenqualität & Lernen','quality'],
+ ['measurement_frame_reason','Hinweis zur Messwertqualität','Datenqualität & Lernen','text'],
+ ['learning_status','Lernstatus','Datenqualität & Lernen','learning'],
+ ['learning_diagnosis','Lerndiagnose','Datenqualität & Lernen','text'],
+ ['last_learning_valid','Letzte Lernmessung gültig','Datenqualität & Lernen','boolean'],
+ ['learning_samples','Lernmessungen','Datenqualität & Lernen','integer']
+];
+const OWN_SENSOR_KEYS={humidity:'humidity_entity',temperature:'temperature_entity',absolute_humidity:'absolute_humidity_entity'};
+const DETAIL_ENTITY_KEYS={moisture_source_active:'moisture_source'};
 const DEFAULT_DETAILS=['reason','humidity','delta_g_m3','surface_rh','opening_state','measurement_frame_reason'];
 const clone=x=>structuredClone(x),norm=x=>String(x??'').trim().toLowerCase().replace(/[ -]+/g,'_');
 const missing=s=>!s||['unknown','unavailable',''].includes(s.state);
@@ -200,7 +243,7 @@ function climateAppearanceCss(value) {
     for (const k of Object.keys(v)) if (!keys.includes(k)) error(path + '.' + k, tr('unbekannte Option.'));
     return v;
   };
-  const a = shape(value, 'appearance', ['padding', 'section_spacing', 'dividers', 'background', 'border', 'shadow', 'action_background']);
+  const a = shape(value, 'appearance', ['padding', 'section_spacing', 'dividers', 'background', 'border', 'shadow', 'action_background', 'ventilation_indicator']);
   const d = shape(a.dividers, 'appearance.dividers', ['enabled', 'width', 'color']);
   const bg = shape(a.background, 'appearance.background', ['mode', 'color']);
   const b = shape(a.border, 'appearance.border', ['enabled', 'width', 'color', 'radius']);
@@ -217,8 +260,10 @@ function climateAppearanceCss(value) {
     return v.trim();
   };
   const mode = (v, options, path) => { if (v !== undefined && !options.includes(v)) error(path, tr('ungültige Auswahl.')); };
-  const ab = shape(a.action_background, 'appearance.action_background', ['enabled', 'colors']);
+  boolean(a.ventilation_indicator, 'appearance.ventilation_indicator');
+  const ab = shape(a.action_background, 'appearance.action_background', ['enabled', 'scope', 'colors']);
   boolean(ab.enabled, 'appearance.action_background.enabled');
+  mode(ab.scope, ['card', 'room'], 'appearance.action_background.scope');
   const abColors = shape(ab.colors, 'appearance.action_background.colors', Object.keys(ACTIONS).filter(k => k !== 'unknown'));
   for (const [k, v] of Object.entries(abColors)) if (typeof v !== 'string' || (v !== '' && !validColor(v))) error('appearance.action_background.colors.' + k, tr('ungültiger Farbwert.'));
   const padding = dimension(a.padding, 'appearance.padding');
@@ -264,7 +309,7 @@ const CARD_CSS=`
 .cell{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:9px 5px;border:0;border-radius:10px;background:var(--neutral,rgba(128,128,128,.12));color:var(--primary-text-color);font:inherit;font-size:14px;font-weight:600;line-height:1.3;text-align:center;overflow-wrap:anywhere;white-space:pre-line}button.cell{cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible,summary:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
 .grid.indoor-grid,.grid.outdoor-grid{align-items:stretch}.grid.outdoor-grid{row-gap:4px}.grid.outdoor-grid>.out-label{margin-bottom:0}
 .out-field{min-width:0}.out-label{display:flex;align-items:center;justify-content:center;min-height:30px;margin-bottom:4px;text-align:center;color:var(--secondary-text-color);font-size:11px;line-height:1.2;overflow-wrap:anywhere}.out-field .cell{width:100%}
-.details{margin-top:10px;color:var(--secondary-text-color);font-size:13px;line-height:1.5}summary{cursor:pointer}.details-content{display:grid;gap:8px;padding-top:10px}.detail-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.detail-label{font-weight:500}.detail-value{text-align:right;white-space:pre-line;overflow-wrap:anywhere;color:var(--primary-text-color)}.detail-row.long{grid-template-columns:1fr;gap:2px}.detail-row.long .detail-value{text-align:left}.warning .detail-value{color:var(--warning-color,#b7791f)}
+.details{margin-top:10px;color:var(--secondary-text-color);font-size:13px;line-height:1.5}summary{cursor:pointer}.details-content{display:grid;gap:8px;padding-top:10px}.detail-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.detail-label{font-weight:500}.detail-heading{margin-top:8px;padding-top:10px;border-top:1px solid var(--divider-color,#ffffff18);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--secondary-text-color)}.detail-heading:first-child{margin-top:0;padding-top:0;border-top:0}.cell.running{position:relative;overflow:hidden;animation:shfd-pulse 2.4s ease-in-out infinite}.cell-progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(0,0,0,.15)}.cell-progress>span{display:block;height:100%;background:currentColor;opacity:.55}.room-run{margin-left:auto;font-size:12px;font-weight:500;color:var(--secondary-text-color)}@keyframes shfd-pulse{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px currentColor}}@media(prefers-reduced-motion:reduce){.cell.running{animation:none;box-shadow:0 0 0 2px currentColor}}.status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:middle;background:var(--disabled-text-color,#9e9e9e)}.status-dot.closed{background:var(--success-color,#43a047)}.status-dot.open,.status-dot.tilted{background:var(--warning-color,#ff9800)}.detail-sub{padding-left:12px}.detail-group{color:var(--secondary-text-color);font-weight:500}.detail-link{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.detail-link:hover,.detail-link:focus-visible{text-decoration-style:solid;outline:none}.detail-value{text-align:right;white-space:pre-line;overflow-wrap:anywhere;color:var(--primary-text-color)}.detail-row.long{grid-template-columns:1fr;gap:2px}.detail-row.long .detail-value{text-align:left}.warning .detail-value{color:var(--warning-color,#b7791f)}
 .room-identity{margin-top:10px;color:var(--secondary-text-color);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .child{margin-top:14px;padding-top:14px;border-top:1px solid var(--divider-color,#ffffff18)}.child .room-heading{font-size:1em}.empty{padding:16px}.weather-host{min-width:0;--ha-card-box-shadow:none;--ha-card-border-width:0px;--ha-card-border-radius:0px}
 @media(max-width:380px){.title{padding:12px 12px 8px}.header{padding:10px 12px;font-size:11px}.section{padding:12px}.grid{gap:5px}.cell{padding:8px 3px;font-size:12px}}
@@ -308,16 +353,22 @@ class SHFDFreshAirIQRoomCard extends HTMLElement{
  _payload(room){const p=this._state(room.recommendation_entity)?.attributes?.freshairiq_room_payload;return p&&typeof p==='object'&&!Array.isArray(p)?p:{};}
  _locale(){return this._hass?.locale?.language||(isDe()?'de':'en');}
  _formatValue(raw,unit='',digits=1){const value=numeric(raw);if(value===null)return'–';let f;try{f=new Intl.NumberFormat(this._locale(),{minimumFractionDigits:digits,maximumFractionDigits:digits});}catch{f=new Intl.NumberFormat(isDe()?'de':'en',{minimumFractionDigits:digits,maximumFractionDigits:digits});}return`${f.format(value)}${unit?' '+unit:''}`;}
- _roomValue(room,key){const d=ROOM_MEASURES.find(m=>m.entity===key);if(!d)return{value:null,unit:'',entityId:null,available:false};const{attribute,unit=''}=d,isNumber=!d.states,id=room[key],unavailable=entityId=>({value:null,unit,entityId:entityId||null,available:false});if(id){const s=this._state(id);if(!missing(s)){const value=isNumber?numeric(s.state):s.state;return{value,unit:s.attributes.unit_of_measurement||unit,entityId:id,available:value!==null};}if(key==='recommendation_entity'&&s&&s.state!=='unavailable'){const value=this._payload(room).action;if(!absent(value))return{value,unit:'',entityId:id,available:true};}return unavailable(id);}const source=this._state(room.recommendation_entity);if(!source||source.state==='unavailable'||!attribute)return unavailable(room.recommendation_entity);const raw=this._payload(room)[attribute],value=isNumber?numeric(raw):raw;return{value,unit,entityId:room.recommendation_entity||null,available:isNumber?value!==null:!absent(value)};}
+ _roomValue(room,key){const d=ROOM_MEASURES.find(m=>m.entity===key);if(!d)return{value:null,unit:'',entityId:null,available:false};const{attribute,unit=''}=d,isNumber=!d.states,id=room[key],unavailable=entityId=>({value:null,unit,entityId:entityId||null,available:false});if(id){const s=this._state(id);if(!missing(s)){const value=isNumber?numeric(s.state):s.state;return{value,unit:s.attributes.unit_of_measurement||unit,entityId:id,available:value!==null};}if(key==='recommendation_entity'&&s&&s.state!=='unavailable'){const value=this._payload(room).action;if(!absent(value))return{value,unit:'',entityId:id,available:true};}return unavailable(id);}const source=this._state(room.recommendation_entity);if(!source||source.state==='unavailable'||!attribute)return unavailable(room.recommendation_entity);const raw=this._payload(room)[attribute],value=isNumber?numeric(raw):raw;const linked=key==='recommendation_entity'?null:this._detailEntity(attribute,room,this._payload(room));return{value,unit,entityId:linked||room.recommendation_entity||null,available:isNumber?value!==null:!absent(value)};}
  _color(kind,value){
   const category=colorRule(this._config,kind);
   if(category.enabled===false)return null;
   if(indoorColumn(kind)?.states){const color=stateColor(this._config,kind,value);return validColor(color)?color:null;}
   return matchRange(rangesFor(this._config,kind),value);
  }
- _actionBackground(){const cfg=this._config.appearance?.action_background;if(!isObj(cfg)||cfg.enabled!==true)return null;const colors={...ACTION_BACKGROUND_DEFAULTS,...(isObj(cfg.colors)?cfg.colors:{})};let best=null,rank=Infinity;const visit=room=>{if(!isObj(room))return;const data=this._roomValue(room,'recommendation_entity');if(data.available){let action=norm(data.value);if(action==='ok')action='okay';const color=colors[action];if(typeof color==='string'&&color&&validColor(color)){const index=ACTION_BACKGROUND_PRIORITY.indexOf(action),r=index<0?99:index;if(r<rank){rank=r;best=color;}}}if(Array.isArray(room.children))room.children.forEach(visit);};(this._config.rooms||[]).forEach(visit);return best;}
+ _actionColors(){const cfg=this._config.appearance?.action_background;if(!isObj(cfg)||cfg.enabled!==true)return null;return{...ACTION_BACKGROUND_DEFAULTS,...(isObj(cfg.colors)?cfg.colors:{})};}
+ _actionScopeRoom(){return this._config.appearance?.action_background?.scope==='room';}
+ _actionKey(room){const data=this._roomValue(room,'recommendation_entity');if(!data.available)return null;let action=norm(data.value);if(action==='ok')action='okay';return action;}
+ _roomActionColor(room){const colors=this._actionColors();if(!colors||!isObj(room))return null;const action=this._actionKey(room),color=action?colors[action]:null;return typeof color==='string'&&color&&validColor(color)?color:null;}
+ _actionBackground(){const colors=this._actionColors();if(!colors)return null;let best=null,rank=Infinity;const visit=room=>{if(!isObj(room))return;const action=this._actionKey(room),color=action?colors[action]:null;if(typeof color==='string'&&color&&validColor(color)){const index=ACTION_BACKGROUND_PRIORITY.indexOf(action),r=index<0?99:index;if(r<rank){rank=r;best=color;}}if(Array.isArray(room.children))room.children.forEach(visit);};(this._config.rooms||[]).forEach(visit);return best;}
  _paintCard(card,color){if(!this._ink.has(color))this._ink.set(color,ink(color,this));const text=this._ink.get(color),dark=text==='#000000';card.style.background=color;card.style.color=text;card.style.setProperty('--primary-text-color',text);card.style.setProperty('--secondary-text-color',dark?'rgba(0,0,0,.68)':'rgba(255,255,255,.75)');card.style.setProperty('--divider-color',dark?'rgba(0,0,0,.2)':'rgba(255,255,255,.3)');}
  _paint(cell,color){if(!color)return;cell.style.background=color;if(!this._ink.has(color))this._ink.set(color,ink(color,this));cell.style.color=this._ink.get(color);}
+ _runningInfo(p){if(this._config.appearance?.ventilation_indicator===false||p.active!==true)return null;const rec=numeric(p.session_recommended_duration_min),done=numeric(p.session_elapsed_min);if(rec!==null&&rec>0&&done!==null){const left=Math.round(rec-done);return{text:left>0?`${tr('Restzeit ')}${left} min`:tr('Dauer erreicht'),pct:Math.max(0,Math.min(100,done/rec*100))};}if(done!==null)return{text:`${tr('seit ')}${Math.round(done)} min`,pct:null};return{text:'',pct:null};}
+ _runningLabel(run){return run.text?`${tr('Lüftung läuft')} · ${run.text}`:tr('Lüftung läuft');}
  _cell(room,key){
   const m=INDOOR_COLUMNS.find(c=>c.entity===key),data=this._roomValue(room,key);let text='–',color=null;
   if(data.available){
@@ -326,7 +377,10 @@ class SHFDFreshAirIQRoomCard extends HTMLElement{
   }
   const label=climateColumnLabel(this._config,key,m.name),cell=el(data.entityId?'button':'div','cell',text);
   cell.setAttribute('aria-label',`${label}: ${text}`);
-  if(data.entityId){cell.type='button';cell.title=`${label}: ${text}\n${this._state(data.entityId)?.attributes?.friendly_name||data.entityId}`;cell.onclick=()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:data.entityId},bubbles:true,composed:true}));}
+  const isRec=key==='recommendation_entity',pl=isRec?this._payload(room):{},reason=isRec&&typeof pl.reason==='string'?pl.reason.trim():'',run=isRec?this._runningInfo(pl):null;
+  const runLabel=run?this._runningLabel(run):'';if(run){cell.classList.add('running');if(run.pct!==null){const bar=el('span','cell-progress'),fill=el('span');fill.style.width=run.pct.toFixed(0)+'%';bar.append(fill);cell.append(bar);}cell.setAttribute('aria-label',`${label}: ${text}, ${runLabel}`);}
+  if(isRec&&(reason||run)&&!data.entityId)cell.title=[`${label}: ${text}`,runLabel,reason].filter(Boolean).join('\n');
+  if(data.entityId){cell.type='button';cell.title=isRec&&(reason||run)?[`${label}: ${text}`,runLabel,reason,this._state(data.entityId)?.attributes?.friendly_name||data.entityId].filter(Boolean).join('\n'):`${label}: ${text}\n${this._state(data.entityId)?.attributes?.friendly_name||data.entityId}`;cell.onclick=()=>this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:data.entityId},bubbles:true,composed:true}));}
   this._paint(cell,color);return cell;
  }
  _outLabel(col){const t=OUTDOOR_TYPES[col.type]||OUTDOOR_TYPES.custom;return typeof col.label==='string'&&col.label.trim()?col.label.trim():t.label;}
@@ -342,7 +396,7 @@ class SHFDFreshAirIQRoomCard extends HTMLElement{
   if(text!=='–')this._paint(cell,this._outColor(col,value));
   return cell;
  }
- _detailText(def,room,p,usable){const[id,,,type,unit,predicate]=def;if(predicate&&(!usable||!predicate(p)))return{skip:true};let value=usable?p[id]:null;if(id==='humidity'){const d=this._roomValue(room,'humidity_entity');value=d.available?d.value:null;}if(absent(value))return{text:null};if(type==='number'||type==='integer')return{text:numeric(value)===null?null:this._formatValue(value,unit||'',type==='integer'?0:1)};if(type==='boolean')return{text:value===true?tr('Ja'):value===false?tr('Nein'):null};if(type==='entities')return{text:Array.isArray(value)?value.map(id=>this._state(id)?.attributes?.friendly_name||id).join('\n'):null};if(type==='date'){const d=new Date(value);if(!Number.isFinite(d.getTime()))return{text:null};try{return{text:new Intl.DateTimeFormat(this._locale(),{dateStyle:'short',timeStyle:'short'}).format(d)};}catch{return{text:d.toLocaleString(this.locale)};}}if(type==='duration'){const n=numeric(value);if(n===null||n<0)return{text:null};const m=Math.round(n),d=Math.floor(m/1440),h=Math.floor(m%1440/60),r=m%60;return{text:d?`${d} d ${h} h`:h?`${h} h ${r} min`:`${r} min`};}const maps={opening:{closed:tr('Geschlossen'),open:tr('Geöffnet'),tilted:tr('Gekippt'),cross:tr('Querlüftung')},quality:{stale:tr('Veraltet / zeitlich versetzt'),excellent:tr('Sehr gut'),held:tr('Gehaltene Messwerte'),insufficient:tr('Unzureichend'),ok:tr('In Ordnung')},learning:{base_estimate:tr('Basisschätzung')}};return{text:maps[type]?.[norm(value)]||String(value)};}
+ _detailText(def,room,p,usable){const[id,,,type,unit,predicate]=def;if(predicate&&(!usable||!predicate(p)))return{skip:true};let value=usable?p[id]:null;const own=OWN_SENSOR_KEYS[id];if(own&&room[own]){const d=this._roomValue(room,own);value=d.available?d.value:null;}if(absent(value))return{text:null};if(type==='currency')return{text:numeric(value)===null?null:this._formatValue(value,unit||'',3)};if(type==='number'||type==='integer')return{text:numeric(value)===null?null:this._formatValue(value,unit||'',type==='integer'?0:1)};if(type==='boolean')return{text:value===true?tr('Ja'):value===false?tr('Nein'):null};if(type==='entities')return{text:Array.isArray(value)?value.map(id=>this._state(id)?.attributes?.friendly_name||id).join('\n'):null};if(type==='date'){const d=new Date(value);if(!Number.isFinite(d.getTime()))return{text:null};try{return{text:new Intl.DateTimeFormat(this._locale(),{dateStyle:'short',timeStyle:'short'}).format(d)};}catch{return{text:d.toLocaleString(this.locale)};}}if(type==='duration'){const n=numeric(value);if(n===null||n<0)return{text:null};const m=Math.round(n),d=Math.floor(m/1440),h=Math.floor(m%1440/60),r=m%60;return{text:d?`${d} d ${h} h`:h?`${h} h ${r} min`:`${r} min`};}const maps={opening:{closed:tr('Geschlossen'),open:tr('Geöffnet'),tilted:tr('Gekippt'),cross:tr('Querlüftung')},quality:{stale:tr('Veraltet / zeitlich versetzt'),excellent:tr('Sehr gut'),held:tr('Gehaltene Messwerte'),insufficient:tr('Unzureichend'),ok:tr('In Ordnung')},learning:{base_estimate:tr('Basisschätzung')},risk:RISKS,action:ACTIONS};return{text:maps[type]?.[norm(value)]||String(value)};}
  _roomName(room,payload=this._payload(room)) {
   const text=v=>typeof v==='string'?v.trim():'';
   return text(room.name)||text(payload.name)||tr('Raum');
@@ -351,13 +405,18 @@ class SHFDFreshAirIQRoomCard extends HTMLElement{
   const p=climateRoomPresentation(this._config,room);
   return p.labelMode==='room_name'||(['auto','auto_hide_empty'].includes(p.labelMode)&&!p.heading)?this._roomName(room):tr('Details');
  }
- _details(room,outdoor,path){if(!detailsAllowed(this._config,room,outdoor))return null;const rows=[];const add=(label,text,long=false,warning=false)=>{const row=el('div',`detail-row${long?' long':''}${warning?' warning':''}`);row.append(el('span','detail-label',label),el('span','detail-value',text));rows.push(row);};if(outdoor){const host=el('div','weather-host');host.dataset.weatherHost='true';rows.push(host);}else{const p=this._payload(room),s=this._state(room.recommendation_entity),usable=!!s&&s.state!=='unavailable',options=climateRoomDetails(this._config,room),selected=options.fields;for(const def of DETAIL_DEFS){if(!selected.includes(def[0]))continue;const result=this._detailText(def,room,p,usable);if(result.skip||result.text===null&&options.hideMissing)continue;add(def[1],result.text??'–',['text','entities'].includes(def[3]),def[0]==='measurement_frame_reason'&&p.measurement_frame_quality==='stale');}}if(!rows.length)return null;const details=el('details','details'),body=el('div','details-content');details.dataset.path=path;details.append(el('summary','',outdoor?tr('Wetterdetails'):this._roomDetailsLabel(room)));body.append(...rows);details.append(body);if(outdoor)details.addEventListener('toggle',()=>{if(details.open)this._mountWeather();});return details;}
+ _contactKind(id){const st=this._state(id);if(!st||st.state==='unavailable')return'unavailable';const v=norm(st.state);if(v==='unknown')return'unknown';if(['on','open','opened','geoeffnet','geöffnet','cross'].includes(v))return'open';if(['tilted','gekippt'].includes(v))return'tilted';if(['off','closed','geschlossen'].includes(v))return'closed';return'unknown';}
+ _contactState(id){return{open:tr('Offen'),tilted:tr('Gekippt'),closed:tr('Geschlossen'),unknown:tr('Unbekannt'),unavailable:tr('Nicht verfügbar')}[this._contactKind(id)];}
+ _makeLink(node,id,label){node.classList.add('detail-link');node.setAttribute('role','button');node.tabIndex=0;node.title=`${label}\n${this._state(id)?.attributes?.friendly_name||id}`;const open=e=>{e.stopPropagation();this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));};node.addEventListener('click',open);node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(e);}});}
+ _deviceEntity(room,key){const reg=this._hass?.entities,rec=room.recommendation_entity,dev=reg&&rec?reg[rec]?.device_id:null;if(!dev)return null;if(this._devReg!==reg){this._devReg=reg;this._devMap=new Map();}let keys=this._devMap.get(dev);if(!keys){keys=new Map();for(const[id,e]of Object.entries(reg))if(e.device_id===dev&&e.translation_key&&!keys.has(e.translation_key))keys.set(e.translation_key,id);this._devMap.set(dev,keys);}const id=keys.get(key);return id&&id!==rec&&this._state(id)?id:null;}
+ _detailEntity(field,room,p){const ok=id=>typeof id==='string'&&id&&this._state(id)?id:null;const direct=ok(p[field+'_entity_id']);if(direct)return direct;const ownKey=OWN_SENSOR_KEYS[field];if(ownKey){const own=ok(room[ownKey]);if(own)return own;}if(field==='opening_state'){const c=(Array.isArray(p.contact_entities)?p.contact_entities:[]).filter(ok);if(c.length)return c.find(id=>this._state(id).state==='on')||c[0];}const key=DETAIL_ENTITY_KEYS[field]||field;return this._deviceEntity(room,key);}
+ _details(room,outdoor,path){if(!detailsAllowed(this._config,room,outdoor))return null;const rows=[];const add=(label,text,long=false,warning=false,target=null)=>{const row=el('div',`detail-row${long?' long':''}${warning?' warning':''}`),val=el('span','detail-value',typeof text==='string'?text:undefined);if(typeof text!=='string')val.append(...text);if(target&&typeof text==='string')this._makeLink(val,target,label);row.append(el('span','detail-label',label),val);rows.push(row);};if(outdoor){const host=el('div','weather-host');host.dataset.weatherHost='true';rows.push(host);}else{const p=this._payload(room),s=this._state(room.recommendation_entity),usable=!!s&&s.state!=='unavailable',options=climateRoomDetails(this._config,room),selected=options.fields;let lastGroup=null;const ensureGroup=def=>{if(def[2]!==lastGroup){lastGroup=def[2];const h=el('div','detail-heading',def[2]);h.dataset.group='true';rows.push(h);}};const addContacts=heading=>{const ids=(Array.isArray(p.contact_entities)?p.contact_entities:[]).filter(id=>typeof id==='string'&&id);if(!ids.length)return;if(heading)rows.push(el('div','detail-row detail-group',heading));for(const id of ids){const row=el('div','detail-row detail-sub'),kind=this._contactKind(id),dot=el('span',`status-dot ${kind}`),name=el('span','detail-label'),label=el('span','',this._state(id)?.attributes?.friendly_name||id);dot.setAttribute('aria-hidden','true');name.append(dot,label);if(this._state(id))this._makeLink(label,id,tr('Zugeordnete Fensterkontakte'));row.append(name,el('span','detail-value',this._contactState(id)));rows.push(row);}};for(const def of DETAIL_DEFS){if(!selected.includes(def[0]))continue;if(def[0]==='contact_entities'){if(!selected.includes('opening_state')&&usable&&Array.isArray(p.contact_entities)&&p.contact_entities.length){ensureGroup(def);addContacts(def[1]);}continue;}const result=this._detailText(def,room,p,usable);if(!(result.skip||result.text===null&&options.hideMissing)){const long=def[3]==='text',warn=def[0]==='measurement_frame_reason'&&p.measurement_frame_quality==='stale',target=result.text!==null&&def[0]!=='opening_state'?this._detailEntity(def[0],room,p):null;ensureGroup(def);add(def[1],result.text??'–',long,warn,target);}if(def[0]==='opening_state'&&selected.includes('contact_entities')&&usable){if(Array.isArray(p.contact_entities)&&p.contact_entities.length)ensureGroup(def);addContacts(null);}}if(rows.filter(r=>r.dataset?.group).length<2)for(let i=rows.length-1;i>=0;i--)if(rows[i].dataset?.group)rows.splice(i,1);}if(!rows.length)return null;const details=el('details','details'),body=el('div','details-content');details.dataset.path=path;details.append(el('summary','',outdoor?tr('Wetterdetails'):this._roomDetailsLabel(room)));body.append(...rows);details.append(body);if(outdoor)details.addEventListener('toggle',()=>{if(details.open)this._mountWeather();});return details;}
  _room(room,outdoor=false,child=false,path='') {
   const payload=outdoor?{}:this._payload(room),section=el('section',child?'child':'section');
   const presentation=outdoor?{heading:room.show_room_heading??true}:climateRoomPresentation(this._config,room);
   const text=v=>typeof v==='string'?v.trim():'';
   const name=outdoor?text(room.name)||tr('Draußen'):this._roomName(room,payload);
-  if(presentation.heading){const heading=el('div','room-heading'),icon=el('ha-icon');icon.setAttribute('icon',text(room.icon)||text(payload.icon)||(outdoor?'mdi:weather-partly-cloudy':'mdi:home-thermometer'));heading.append(icon,el('span','',name));section.append(heading);}
+  if(presentation.heading){const heading=el('div','room-heading'),icon=el('ha-icon');icon.setAttribute('icon',text(room.icon)||text(payload.icon)||(outdoor?'mdi:weather-partly-cloudy':'mdi:home-thermometer'));heading.append(icon,el('span','',name));if(!outdoor){const run=this._runningInfo(payload);if(run)heading.append(el('span','room-run',this._runningLabel(run)));}section.append(heading);}
   const grid=el('div',outdoor?'grid outdoor-grid':'grid indoor-grid');grid.style.setProperty('--neutral',neutralBackground(sideConfig(this._config,outdoor).tile?.tint_strength,sideConfig(this._config,outdoor).tile?.tint_color));
   if(outdoor){
    const columns=outdoorColumns(room);
@@ -366,6 +425,7 @@ class SHFDFreshAirIQRoomCard extends HTMLElement{
    for(const col of columns)grid.append(this._outCell(col));
   } else for(const m of INDOOR_COLUMNS)grid.append(this._cell(room,m.entity));
   section.append(grid);
+  if(!outdoor&&this._actionScopeRoom()){const roomColor=this._roomActionColor(room);if(roomColor)this._paintCard(section,roomColor);}
   const details=this._details(room,outdoor,path);
   if(details)section.append(details);
   else if(!outdoor&&!presentation.heading&&presentation.labelMode!=='auto_hide_empty')section.append(el('div','room-identity',name));
@@ -373,7 +433,7 @@ class SHFDFreshAirIQRoomCard extends HTMLElement{
   return section;
  }
  async _mountWeather(){const host=this.shadowRoot.querySelector('[data-weather-host]');if(!host||!host.closest('details')?.open||!this.isConnected)return;const outdoor=this._config.outdoor;if(!outdoor?.weather_entity||outdoor.show_weather===false)return;const config={type:'weather-forecast',entity:outdoor.weather_entity,show_current:true,show_forecast:outdoor.show_forecast!==false,forecast_type:['daily','hourly','twice_daily'].includes(outdoor.forecast_type)?outdoor.forecast_type:'daily'},signature=JSON.stringify(config);if(this._weatherCard&&signature===this._weatherSignature){this._weatherCard.hass=this._hass;if(this._weatherCard.parentNode!==host)host.replaceChildren(this._weatherCard);return;}const token=++this._weatherToken;host.replaceChildren(el('div','',tr('Wetterkarte wird geladen …')));try{if(typeof window.loadCardHelpers!=='function')throw Error(tr('Home-Assistant-Kartenhelfer nicht verfügbar. Bitte Seite vollständig neu laden.'));const helpers=await window.loadCardHelpers();if(token!==this._weatherToken||!this.isConnected)return;if(typeof helpers.createCardElement!=='function')throw Error(tr('Wetterkarte konnte nicht erstellt werden.'));const card=helpers.createCardElement(config);card.hass=this._hass;this._weatherCard=card;this._weatherSignature=signature;const current=this.shadowRoot.querySelector('[data-weather-host]');if(current&&current.closest('details')?.open)current.replaceChildren(card);}catch(error){if(token===this._weatherToken){const current=this.shadowRoot.querySelector('[data-weather-host]');if(current)current.replaceChildren(el('div','warning',tr('Wetterkarte')+': '+error.message));}}}
- _render(){if(!this._config)return;this._renderLang=isDe();this._weatherToken++;const opened=new Set([...this.shadowRoot.querySelectorAll('details[open]')].map(d=>d.dataset.path)),card=el('ha-card');if(this._config.title){const title=el('h2','title',this._config.title),size=Number(this._config.title_font_size);if(Number.isFinite(size)&&size>=10&&size<=72)title.style.setProperty('--title-size',`${size}px`);if(validColor(this._config.title_color))title.style.setProperty('--title-color',this._config.title_color);card.append(title);}if(this._config.outdoor)card.append(this._room(this._config.outdoor,true,false,'outdoor'));if(sideConfig(this._config).show_header!==false&&(this._config.rooms||[]).length){const header=el('div','grid header indoor-grid');for(const m of INDOOR_COLUMNS)header.append(el('div','',climateColumnLabel(this._config,m.entity,m.label)));card.append(header);}(this._config.rooms||[]).forEach((r,i)=>card.append(this._room(r,false,false,`rooms/${i}`)));if(!this._config.outdoor&&!this._config.rooms?.length)card.append(el('div','empty',tr('Bitte im Editor einen Raum hinzufügen.')));const actionBackground=this._actionBackground();if(actionBackground)this._paintCard(card,actionBackground);this.shadowRoot.replaceChildren(el('style','',CARD_CSS+(this._appearanceCss?'\n'+this._appearanceCss:'')),card);for(const d of this.shadowRoot.querySelectorAll('details'))d.open=opened.has(d.dataset.path);this._mountWeather();}
+ _render(){if(!this._config)return;this._renderLang=isDe();this._weatherToken++;const opened=new Set([...this.shadowRoot.querySelectorAll('details[open]')].map(d=>d.dataset.path)),card=el('ha-card');if(this._config.title){const title=el('h2','title',this._config.title),size=Number(this._config.title_font_size);if(Number.isFinite(size)&&size>=10&&size<=72)title.style.setProperty('--title-size',`${size}px`);if(validColor(this._config.title_color))title.style.setProperty('--title-color',this._config.title_color);card.append(title);}if(this._config.outdoor)card.append(this._room(this._config.outdoor,true,false,'outdoor'));if(sideConfig(this._config).show_header!==false&&(this._config.rooms||[]).length){const header=el('div','grid header indoor-grid');for(const m of INDOOR_COLUMNS)header.append(el('div','',climateColumnLabel(this._config,m.entity,m.label)));card.append(header);}(this._config.rooms||[]).forEach((r,i)=>card.append(this._room(r,false,false,`rooms/${i}`)));if(!this._config.outdoor&&!this._config.rooms?.length)card.append(el('div','empty',tr('Bitte im Editor einen Raum hinzufügen.')));const actionBackground=this._actionScopeRoom()?null:this._actionBackground();if(actionBackground)this._paintCard(card,actionBackground);this.shadowRoot.replaceChildren(el('style','',CARD_CSS+(this._appearanceCss?'\n'+this._appearanceCss:'')),card);for(const d of this.shadowRoot.querySelectorAll('details'))d.open=opened.has(d.dataset.path);this._mountWeather();}
 }
 const EDITOR_CSS=`.appearance-controls{min-width:0}.dependent-controls{min-width:0;border:0;padding:0;margin:0}.dependent-controls:disabled{opacity:.5}.field-row{display:flex;gap:8px;align-items:center}.field-row input{flex:1;min-width:0}.field-row button{flex:none}.color-row{grid-template-columns:44px minmax(0,1fr) auto}.field-error{font-size:12px;line-height:1.45;color:var(--error-color,#db4437);margin:6px 0}.field-error[hidden]{display:none}.value-status{margin:5px 0}.editor-validation-error{padding:10px;color:var(--error-color,#db4437)}.section-panel>summary{overflow-wrap:anywhere}legend{font-weight:500}.appearance-controls:disabled{opacity:.5}.appearance-shadow-example{display:block;white-space:normal;overflow-wrap:anywhere;font-size:12px;margin:8px 0}:host{display:block}*{box-sizing:border-box}label{display:block;margin:10px 0}input[type=text],input[type=number],select{width:100%;display:block;padding:9px;background:var(--secondary-background-color);color:var(--primary-text-color);border:1px solid var(--divider-color);border-radius:6px;font:inherit}fieldset{min-width:0;margin:14px 0;border:1px solid var(--divider-color);border-radius:8px}button{margin:5px;padding:8px;cursor:pointer}.check{display:flex;gap:8px;align-items:center}.check input{flex:none}.color-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center}input[type=color]{width:44px;height:38px;padding:0;border:0;background:none}.rule{display:grid;grid-template-columns:minmax(70px,1fr) minmax(100px,2fr) auto;gap:6px;align-items:center}.help{font-size:12px;color:var(--secondary-text-color);line-height:1.5}.error{font-size:12px;color:var(--error-color,#db4437);line-height:1.5}summary{cursor:pointer;font-weight:600;padding:10px 0}.section-panel{border-bottom:1px solid var(--divider-color);padding-bottom:8px}.color-controls{margin:0;padding:0;border:0}.color-controls:disabled{opacity:.45}.color-controls:disabled button{cursor:default}.tint-row{display:grid;grid-template-columns:minmax(0,1fr) 85px 20px;gap:10px;align-items:center}.tint-row input[type=range]{width:100%;accent-color:var(--primary-color)}`;
 class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
@@ -393,7 +453,10 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
   this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:out},bubbles:true,composed:true}));return true;
  }
  _suggestions(){const ids=Object.keys(this._hass?.states||{}).sort(),sig=ids.join('|');if(sig===this._ids)return;this._ids=sig;for(const domain of this._wanted||[])this._fillList(domain,ids);for(const fill of this._fillers||[])fill();}
- _fillList(domain,ids=Object.keys(this._hass?.states||{}).sort()){(this._wanted??=new Set()).add(domain);const list=this.shadowRoot.querySelector(`#climate-${domain}`);if(list)list.replaceChildren(...ids.filter(id=>id.startsWith(domain+'.')).map(id=>{const o=el('option');o.value=id;return o;}));}
+ _isActionSensor(id){const h=this._hass,reg=h?.entities?.[id];return typeof id==='string'&&id.startsWith('sensor.')&&(isObj(h?.states?.[id]?.attributes?.freshairiq_room_payload)||reg?.platform==='freshairiq'&&reg?.translation_key==='action');}
+ _usedActionIds(){const used=new Set(),visit=r=>{if(!isObj(r))return;if(typeof r.recommendation_entity==='string'&&r.recommendation_entity)used.add(r.recommendation_entity);(r.children||[]).forEach(visit);};(this._config?.rooms||[]).forEach(visit);return used;}
+ _fillActionList(current=''){(this._wanted??=new Set()).add('action');const list=this.shadowRoot.querySelector('#climate-action');if(!list)return;const h=this._hass,used=this._usedActionIds();used.delete(current);const items=Object.keys(h?.states||{}).filter(id=>this._isActionSensor(id)&&!used.has(id)).map(id=>{const st=h.states[id],pl=st.attributes?.freshairiq_room_payload,name=(isObj(pl)&&typeof pl.name==='string'&&pl.name.trim())||String(st.attributes?.friendly_name||id);return{id,name};}).sort((a,b)=>a.name.localeCompare(b.name,this._hass?.locale?.language||'de'));list.replaceChildren(...items.map(({id,name})=>{const o=el('option');o.value=id;o.label=name;return o;}));}
+ _fillList(domain,ids=Object.keys(this._hass?.states||{}).sort()){(this._wanted??=new Set()).add(domain);const list=this.shadowRoot.querySelector(`#climate-${domain}`);if(domain==='action')return this._fillActionList();if(list)list.replaceChildren(...ids.filter(id=>id.startsWith(domain+'.')).map(id=>{const o=el('option');o.value=id;return o;}));}
  _button(parent,text,fn){const b=el('button','',text);b.type='button';b.onclick=fn;parent.append(b);return b;}
  _check(parent,title,checked,fn){const label=el('label','check'),input=el('input');input.type='checkbox';input.checked=checked;input.onchange=()=>{fn(input.checked);this._emit();};label.append(input,document.createTextNode(title));parent.append(label);}
  _select(parent,title,value,options,fn){const label=el('label','',title),select=el('select');for(const[key,text]of options){const option=el('option','',text);option.value=key;select.append(option);}select.value=value;select.onchange=()=>{fn(select.value);this._emit();};label.append(select);parent.append(label);}
@@ -589,10 +652,14 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
    row.append(input,reset);label.append(row);shadow.append(label);this._fieldError(input);
    shadow.append(el('p','help',tr('Nur den CSS-Schattenwert eingeben, keine Regel oder Semikolons. Unvollständige Werte werden nicht auf die Vorschau angewendet.')));
   }
-  const act=this._panel(panel,'appearance-action',tr('Kartenhintergrund nach Empfehlung'));
-  act.append(el('p','help',tr('Färbt die ganze Karte nach der Empfehlung ein, damit Räume mit Handlungsbedarf beim Scrollen auffallen. Standard: Lüften rot, Schließen hellorange; alle anderen Empfehlungen behalten den normalen Hintergrund. Bei mehreren Räumen gilt die wichtigste Empfehlung. Die Textfarbe passt sich an; FreshAirIQ-Berechnungen bleiben unverändert. Ausschalten behält die Farben bei.')));
-  this._check(act,tr('Kartenhintergrund nach Empfehlung färben'),get('action_background.enabled')===true,value=>{if(write('action_background.enabled',value?true:undefined))this._render();});
+  const run=this._panel(panel,'appearance-running',tr('Laufende Lüftung'));
+  run.append(el('p','help',tr('Während der Lüftung pulsiert die Empfehlungskachel, ein Balken zeigt den Fortschritt. Die Restzeit steht in der Raumzeile.')));
+  this._check(run,tr('Laufende Lüftung anzeigen'),get('ventilation_indicator')!==false,value=>{if(write('ventilation_indicator',value?undefined:false))this._render();});
+  const act=this._panel(panel,'appearance-action',tr('Hintergrund nach Empfehlung'));
+  act.append(el('p','help',tr('Färbt die Karte oder einen Raum nach der Empfehlung ein. Standard: Lüften rot, Schließen hellorange, alles andere neutral. Die Textfarbe passt sich an. Ausschalten behält die Farben.')));
+  this._check(act,tr('Nach Empfehlung einfärben'),get('action_background.enabled')===true,value=>{if(write('action_background.enabled',value?true:undefined))this._render();});
   const ac=el('fieldset','dependent-controls');ac.disabled=get('action_background.enabled')!==true;act.append(ac);
+  this._select(ac,tr('Bereich der Färbung'),get('action_background.scope')==='room'?'room':'card',[['card',tr('Gesamte Karte (wichtigste Empfehlung)')],['room',tr('Nur der jeweilige Raum')]],value=>{if(write('action_background.scope',value==='room'?'room':undefined))this._render();});
   for(const[action,label]of Object.entries(ACTIONS)){
    if(action==='unknown')continue;
    const path='action_background.colors.'+action,fallback=ACTION_BACKGROUND_DEFAULTS[action]??'',stored=get(path);
@@ -639,13 +706,13 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
  }
  _text(parent,title,value,fn,domain) {
   const label=el('label','',title),row=el('div','field-row'),input=el('input');input.type='text';input.value=value??'';input.autocomplete='off';
-  if(domain){input.setAttribute('list','climate-'+(domain===true?'sensor':domain));if(domain===true||domain==='sensor'||domain==='weather')input.addEventListener('focus',()=>this._fillList(domain===true?'sensor':domain),{once:true});}
+  if(domain){input.setAttribute('list','climate-'+(domain===true?'sensor':domain));if(domain==='action')input.addEventListener('focus',()=>this._fillActionList(input.value.trim()));else if(domain===true||domain==='sensor'||domain==='weather')input.addEventListener('focus',()=>this._fillList(domain===true?'sensor':domain),{once:true});}
   const hint=el('p','help');hint.hidden=true;
   const validate=()=>{
    const text=input.value.trim();
    if(domain&&text&&!/^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/.test(text))return this._fieldError(input,tr('Bitte eine vollständige Entitäts-ID wie sensor.wohnzimmer_temperatur eingeben.'));
    this._fieldError(input);
-   if(domain&&text&&this._hass?.states){const state=this._hass.states[text];hint.textContent=!state?tr('Diese Entität wurde aktuell nicht gefunden. Die Zuordnung kann trotzdem gespeichert werden.'):['unknown','unavailable'].includes(state.state)?tr('Entität vorhanden, aktuell ohne verfügbaren Wert. Die Zuordnung bleibt erhalten.'):'';hint.hidden=!hint.textContent;}
+   if(domain&&text&&this._hass?.states){const state=this._hass.states[text];hint.textContent=!state?tr('Diese Entität wurde aktuell nicht gefunden. Die Zuordnung kann trotzdem gespeichert werden.'):domain==='action'&&!this._isActionSensor(text)?tr('Dieser Sensor ist kein FreshAirIQ-Aktionssensor. Die Zuordnung kann trotzdem gespeichert werden.'):['unknown','unavailable'].includes(state.state)?tr('Entität vorhanden, aktuell ohne verfügbaren Wert. Die Zuordnung bleibt erhalten.'):'';hint.hidden=!hint.textContent;}
    else hint.hidden=true;
    return true;
   };
@@ -781,7 +848,8 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
   (this._config.rooms||[]).forEach((room,index)=>{
    const box=this._panel(panel,'room-'+index,tr('Raum ')+(index+1));
    const update=(key,value)=>{if(value)room[key]=value;else delete room[key];};
-   this._text(box,tr('FreshAirIQ-Aktionssensor'),room.recommendation_entity,value=>update('recommendation_entity',value),true);
+   this._text(box,tr('FreshAirIQ-Aktionssensor'),room.recommendation_entity,value=>update('recommendation_entity',value),'action');
+   box.append(el('p','help',tr('Vorschläge: nur FreshAirIQ-Aktionssensoren. Bereits verwendete sind ausgeblendet.')));
    box.append(el('p','help',tr('Name, Icon und Messwerte werden aus freshairiq_room_payload übernommen, sofern keine eigene Zuordnung gesetzt ist.')));
    const identity=this._panel(box,'room-'+index+'-identity',tr('Name und Icon'));
    this._text(identity,tr('Raumname'),room.name,value=>update('name',value)).placeholder=tr('Leer = automatisch aus Payload');
@@ -818,7 +886,7 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
   this._tiles(panel,true);
   this._button(panel,tr('Außenbereich entfernen'),()=>{delete this._config.outdoor;this._emit();this._render();});
  }
- _render(){if(!this._config)return;this._renderLang=isDe();this._fillers=[];this._wanted=new Set();for(const d of this.shadowRoot.querySelectorAll('details[data-key]')){if(d.open)this._open.add(d.dataset.key);else this._open.delete(d.dataset.key);}const form=el('div');this._general(form);this._indoor(form);this._outdoor(form);this._appearance(form);const lists=['sensor','weather'].map(domain=>{const list=el('datalist');list.id=`climate-${domain}`;return list;});this.shadowRoot.replaceChildren(el('style','',EDITOR_CSS),form,...lists);this._ids=null;this._suggestions();this._refreshSummaries();}
+ _render(){if(!this._config)return;this._renderLang=isDe();this._fillers=[];this._wanted=new Set();for(const d of this.shadowRoot.querySelectorAll('details[data-key]')){if(d.open)this._open.add(d.dataset.key);else this._open.delete(d.dataset.key);}const form=el('div');this._general(form);this._indoor(form);this._outdoor(form);this._appearance(form);const lists=['sensor','weather','action'].map(domain=>{const list=el('datalist');list.id=`climate-${domain}`;return list;});this.shadowRoot.replaceChildren(el('style','',EDITOR_CSS),form,...lists);this._ids=null;this._suggestions();this._refreshSummaries();}
 }
 if(!customElements.get('shfd-freshairiq-room-card-editor'))customElements.define('shfd-freshairiq-room-card-editor',SHFDFreshAirIQRoomCardEditor);
 if(!customElements.get('shfd-freshairiq-room-card'))customElements.define('shfd-freshairiq-room-card',SHFDFreshAirIQRoomCard);
@@ -969,7 +1037,7 @@ const EN={
  "Filter aus: Alle ":"Filter off: all ",
  "FreshAirIQ Raumübersicht mit getrennten Innen- und Außeneinstellungen, Raumdetails, Wetterkarte und Messwertfarben.":"FreshAirIQ room overview with separate indoor and outdoor settings, room details, weather card and value colors.",
  "FreshAirIQ-Aktionssensor":"FreshAirIQ action sensor",
- "Färbt die ganze Karte nach der Empfehlung ein, damit Räume mit Handlungsbedarf beim Scrollen auffallen. Standard: Lüften rot, Schließen hellorange; alle anderen Empfehlungen behalten den normalen Hintergrund. Bei mehreren Räumen gilt die wichtigste Empfehlung. Die Textfarbe passt sich an; FreshAirIQ-Berechnungen bleiben unverändert. Ausschalten behält die Farben bei.":"Colors the whole card according to the recommendation so that rooms that need action stand out while scrolling. Default: ventilate red, close light orange; all other recommendations keep the normal background. With several rooms the most important recommendation applies. The text color adapts; FreshAirIQ calculations stay unchanged. Switching off keeps the colors.",
+ "Färbt die Karte oder einen Raum nach der Empfehlung ein. Standard: Lüften rot, Schließen hellorange, alles andere neutral. Die Textfarbe passt sich an. Ausschalten behält die Farben.":"Colors the card or a room by recommendation. Default: ventilate red, close light orange, everything else neutral. Text color adapts. Switching off keeps the colors.",
  "Gehaltene Messwerte":"Held measurements",
  "Gekippt":"Tilted",
  "Gemeinsame Einstellungen für Innen und Außen. Kacheln, Abstände zwischen Kacheln und Tönung stehen getrennt unter „Innen“ und „Außen“. Gültige Änderungen aktualisieren die Vorschau direkt. Zahlen und Farben werden bei gültiger Eingabe angewendet; Texte beim Abschließen der Eingabe. Dauerhaft gespeichert wird erst mit „Speichern“ im Home-Assistant-Dialog.":"Shared settings for indoor and outdoor. Tiles, gaps between tiles and tint are set separately under “Indoor” and “Outdoor”. Valid changes update the preview immediately. Numbers and colors are applied when the input is valid; texts when you finish typing. Changes are only saved permanently with “Save” in the Home Assistant dialog.",
@@ -1002,6 +1070,27 @@ const EN={
  "Innenabstand oben und unten (px)":"Padding top and bottom (px)",
  "Innenwerte":"indoor values",
  "Ja":"Yes",
+ "Dieser Sensor ist kein FreshAirIQ-Aktionssensor. Die Zuordnung kann trotzdem gespeichert werden.":"This sensor is not a FreshAirIQ action sensor. The assignment can still be saved.",
+ "Vorschläge: nur FreshAirIQ-Aktionssensoren. Bereits verwendete sind ausgeblendet.":"Suggestions: FreshAirIQ action sensors only. Sensors already used are hidden.",
+ "Restzeit ":"Remaining ",
+ "Dauer erreicht":"Duration reached",
+ "seit ":"for ",
+ "Lüftung läuft":"Ventilation running",
+ "Laufende Lüftung":"Ventilation in progress",
+ "Laufende Lüftung anzeigen":"Show ventilation in progress",
+ "Während der Lüftung pulsiert die Empfehlungskachel, ein Balken zeigt den Fortschritt. Die Restzeit steht in der Raumzeile.":"During ventilation the recommendation tile pulses and a bar shows progress. The time left appears in the room line.",
+ "Offen":"Open",
+ "Nicht verfügbar":"Unavailable",
+ "Hausabgestimmte Empfehlung":"House-aligned recommendation",
+ "Feuchtepotenzial":"Moisture potential",
+ "Nächste 5 Minuten":"Next 5 minutes",
+ "Feuchtewirkung nächste 5 Minuten":"Moisture effect next 5 minutes",
+ "Temperatur nächste 5 Minuten":"Temperature next 5 minutes",
+ "Geschätzte Kosten nächste 5 Minuten":"Estimated cost next 5 minutes",
+ "Prognostizierte Feuchtewirkung":"Forecast moisture effect",
+ "Prognostizierte Wiederaufheizkosten":"Forecast reheating cost",
+ "Prognosesicherheit":"Forecast confidence",
+ "Feuchtebilanz der Lüftung":"Ventilation moisture balance",
  "Jede Spalte hat eine Messgröße, einen Sensor und eine Beschriftung. Die Messgröße legt Standardname, Einheit und Farbgrenzen fest; Sensor und Beschriftung lassen sich frei ersetzen. „Eigene Messgröße“ hat keine festen Vorgaben. Bis zu ":"Each column has a measurement, a sensor and a label. The measurement defines the default name, unit and color limits; sensor and label can be replaced freely. “Custom measurement” has no fixed defaults. Up to ",
  "Jede Untergrenze muss eine gültige Zahl sein.":"Every lower limit must be a valid number.",
  "Jeder Innenwert hat eigene Beschriftung und eigene Farbregeln. Die Sensoren der einzelnen Räume stehen unter „Räume“. Die Außenwerte werden getrennt eingestellt.":"Each indoor value has its own label and its own color rules. The sensors of the individual rooms are under “Rooms”. The outdoor values are set separately.",
@@ -1009,8 +1098,11 @@ const EN={
  "Kacheln zurücksetzen":"Reset tiles",
  "Kartenfläche, Rahmen und Schatten":"Card surface, border and shadow",
  "Kartenhintergrund":"Card background",
- "Kartenhintergrund nach Empfehlung":"Card background by recommendation",
- "Kartenhintergrund nach Empfehlung färben":"Color card background by recommendation",
+ "Hintergrund nach Empfehlung":"Background by recommendation",
+ "Bereich der Färbung":"Area to color",
+ "Gesamte Karte (wichtigste Empfehlung)":"Whole card (most important recommendation)",
+ "Nur der jeweilige Raum":"Only the respective room",
+ "Nach Empfehlung einfärben":"Color by recommendation",
  "Kartentitel":"Card title",
  "Kein Schatten":"No shadow",
  "Kein Sensor mit ":"No sensor with ",

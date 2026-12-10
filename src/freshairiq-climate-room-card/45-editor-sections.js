@@ -81,7 +81,8 @@
   (this._config.rooms||[]).forEach((room,index)=>{
    const box=this._panel(panel,'room-'+index,tr('Raum ')+(index+1));
    const update=(key,value)=>{if(value)room[key]=value;else delete room[key];};
-   this._text(box,tr('FreshAirIQ-Aktionssensor'),room.recommendation_entity,value=>update('recommendation_entity',value),true);
+   this._text(box,tr('FreshAirIQ-Aktionssensor'),room.recommendation_entity,value=>update('recommendation_entity',value),'action');
+   box.append(el('p','help',tr('Vorschläge: nur FreshAirIQ-Aktionssensoren. Bereits verwendete sind ausgeblendet.')));
    box.append(el('p','help',tr('Name, Icon und Messwerte werden aus freshairiq_room_payload übernommen, sofern keine eigene Zuordnung gesetzt ist.')));
    const identity=this._panel(box,'room-'+index+'-identity',tr('Name und Icon'));
    this._text(identity,tr('Raumname'),room.name,value=>update('name',value)).placeholder=tr('Leer = automatisch aus Payload');
@@ -118,5 +119,5 @@
   this._tiles(panel,true);
   this._button(panel,tr('Außenbereich entfernen'),()=>{delete this._config.outdoor;this._emit();this._render();});
  }
- _render(){if(!this._config)return;this._renderLang=isDe();this._fillers=[];this._wanted=new Set();for(const d of this.shadowRoot.querySelectorAll('details[data-key]')){if(d.open)this._open.add(d.dataset.key);else this._open.delete(d.dataset.key);}const form=el('div');this._general(form);this._indoor(form);this._outdoor(form);this._appearance(form);const lists=['sensor','weather'].map(domain=>{const list=el('datalist');list.id=`climate-${domain}`;return list;});this.shadowRoot.replaceChildren(el('style','',EDITOR_CSS),form,...lists);this._ids=null;this._suggestions();this._refreshSummaries();}
+ _render(){if(!this._config)return;this._renderLang=isDe();this._fillers=[];this._wanted=new Set();for(const d of this.shadowRoot.querySelectorAll('details[data-key]')){if(d.open)this._open.add(d.dataset.key);else this._open.delete(d.dataset.key);}const form=el('div');this._general(form);this._indoor(form);this._outdoor(form);this._appearance(form);const lists=['sensor','weather','action'].map(domain=>{const list=el('datalist');list.id=`climate-${domain}`;return list;});this.shadowRoot.replaceChildren(el('style','',EDITOR_CSS),form,...lists);this._ids=null;this._suggestions();this._refreshSummaries();}
 }
