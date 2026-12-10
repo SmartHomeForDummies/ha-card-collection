@@ -45,6 +45,8 @@ Luftfeuchtigkeit wird über `device_class: humidity` erkannt, nicht nur über `%
 | Option | Bedeutung |
 | --- | --- |
 | `raum` | Erforderlicher Raumtitel |
+| `room` | Home-Assistant-Bereich der Karte, nur für die Entitätsauswahl im Editor |
+| `room_filter` | `true` (Standard): Der Editor schlägt nur Entitäten aus diesem Bereich vor; `false` zeigt alle |
 | `anwesenheit` | Optionale `person`-Entität |
 | `title_color` | Dynamische Titelfarben |
 | `layout` | Bereichsreihenfolge, Spalten, Sichtbarkeit |
