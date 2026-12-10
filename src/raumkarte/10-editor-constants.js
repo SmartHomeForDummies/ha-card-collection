@@ -56,6 +56,17 @@ const RAUM_EDITOR_SECTIONS = [
   },
 ];
 
+const RAUM_SECTION_DOMAINS = {
+  status_items: ["binary_sensor", "sensor", "lock", "fan", "climate"],
+  szenen: ["scene", "script"],
+  lampen: ["light"],
+  schalter: ["switch"],
+  rolllaeden: ["cover"],
+  thermostate: ["climate"],
+  mediaplayer: ["media_player"],
+  wecker: ["input_datetime"],
+};
+
 const RAUM_LAYOUT_DEFAULTS = {
   status_items: 3,
   wecker: 1,
@@ -119,4 +130,3 @@ const RAUM_STATUS_STATE_LABELS = {
   do_not_ventilate: "Nicht lüften",
   close: "Schließen",
 };
-

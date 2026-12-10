@@ -13,7 +13,7 @@ class RaumKarteEditor extends HTMLElement {
 
     this._config = {
       ...config,
-      type: "custom:raum-karte",
+      type: config?.type === "custom:raum-karte" ? "custom:raum-karte" : "custom:shfd-room-card",
     };
 
     if (!unchanged || !this._rendered) {
@@ -39,12 +39,84 @@ class RaumKarteEditor extends HTMLElement {
     );
   }
 
+  _commit(patch, { open, render = false } = {}) {
+    const config = { ...this._config, ...patch };
+
+    for (const key of Object.keys(patch)) {
+      if (patch[key] === undefined) delete config[key];
+    }
+
+    this._config = config;
+
+    if (open) this._openSections.add(open);
+    if (render) this._render();
+
+    this._emitConfig();
+  }
+
   _schema(fields) {
     return fields.map(([name, label, selector]) => ({
       name,
       label,
       selector,
     }));
+  }
+
+  _roomEntities() {
+    const hass = this._hass;
+    const room = this._config?.room;
+
+    if (!hass || !room) return new Set();
+
+    const entities = hass.entities || {};
+    const devices = hass.devices || {};
+    const result = new Set();
+
+    Object.entries(entities).forEach(([entityId, entity]) => {
+      const areaId =
+        entity?.area_id ||
+        (entity?.device_id ? devices[entity.device_id]?.area_id : null);
+
+      if (areaId === room) result.add(entityId);
+    });
+
+    return result;
+  }
+
+  _sectionDomains(key) {
+    return RAUM_SECTION_DOMAINS[key] || [];
+  }
+
+  _entitySelector(key) {
+    const hass = this._hass;
+    const room = this._config?.room;
+    const roomFilter = this._config?.room_filter !== false;
+    const domains = this._sectionDomains(key);
+    const selector = domains.length === 1 ? { domain: domains[0] } : {};
+
+    if (!hass || !room || !roomFilter || !domains.length) {
+      return { entity: selector };
+    }
+
+    const roomEntities = this._roomEntities();
+    const entityIds = Object.keys(hass.entities || {})
+      .filter((entityId) => {
+        const domain = entityId.split(".")[0];
+
+        return (
+          domains.includes(domain) &&
+          roomEntities.has(entityId) &&
+          !!hass.states?.[entityId]
+        );
+      })
+      .sort();
+
+    return {
+      entity: {
+        ...selector,
+        include_entities: entityIds.length ? entityIds : ["none.none"],
+      },
+    };
   }
 
   _createForm(fields, data, onChange) {
@@ -187,12 +259,7 @@ class RaumKarteEditor extends HTMLElement {
       ...values,
     };
 
-    this._config = {
-      ...this._config,
-      [key]: items,
-    };
-
-    this._emitConfig();
+    this._commit({ [key]: items });
   }
 
   _addItem(section) {
@@ -204,27 +271,17 @@ class RaumKarteEditor extends HTMLElement {
         : { entity: "", name: "" }
     );
 
-    this._config = {
-      ...this._config,
-      [section.key]: items,
-    };
-
-    this._openSections.add(section.key);
-    this._render();
-    this._emitConfig();
+    this._commit(
+      { [section.key]: items },
+      { open: section.key, render: true }
+    );
   }
 
   _removeItem(key, index) {
     const items = [...(this._config[key] || [])];
     items.splice(index, 1);
 
-    this._config = {
-      ...this._config,
-      [key]: items,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._commit({ [key]: items }, { render: true });
   }
 
   _moveItem(key, index, direction) {
@@ -235,12 +292,26 @@ class RaumKarteEditor extends HTMLElement {
 
     [items[index], items[target]] = [items[target], items[index]];
 
-    this._config = {
-      ...this._config,
-      [key]: items,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._commit({ [key]: items }, { render: true });
   }
 
+  _detailsSection(key, title) {
+    const details = document.createElement("details");
+    details.open = this._openSections.has(key);
+
+    details.addEventListener("toggle", () => {
+      if (!this.shadowRoot.contains(details)) return;
+
+      if (details.open) {
+        this._openSections.add(key);
+      } else {
+        this._openSections.delete(key);
+      }
+    });
+
+    const summary = document.createElement("summary");
+    summary.textContent = title;
+    details.append(summary);
+
+    return details;
+  }

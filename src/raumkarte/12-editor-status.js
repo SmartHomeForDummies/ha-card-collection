@@ -36,12 +36,7 @@
       ...values,
     };
 
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._emitConfig();
+    this._commit({ status_items: items });
   }
 
   _updateStatusState(itemIndex, stateKey, values) {
@@ -58,101 +53,7 @@
       states,
     };
 
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._emitConfig();
-  }
-
-  _updateStatusRange(itemIndex, rangeIndex, values) {
-    const items = [...(this._config.status_items || [])];
-    const ranges = [...(items[itemIndex].ranges || [])];
-
-    ranges[rangeIndex] = {
-      ...ranges[rangeIndex],
-      ...values,
-    };
-
-    items[itemIndex] = {
-      ...items[itemIndex],
-      ranges,
-    };
-
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._emitConfig();
-  }
-
-  _addStatusRange(itemIndex) {
-    const items = [...(this._config.status_items || [])];
-
-    items[itemIndex] = {
-      ...items[itemIndex],
-      ranges: [
-        ...(items[itemIndex].ranges || []),
-        { color: "" },
-      ],
-    };
-
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._openSections.add("status_items");
-    this._render();
-    this._emitConfig();
-  }
-
-  _removeStatusRange(itemIndex, rangeIndex) {
-    const items = [...(this._config.status_items || [])];
-    const ranges = [...(items[itemIndex].ranges || [])];
-
-    ranges.splice(rangeIndex, 1);
-
-    items[itemIndex] = {
-      ...items[itemIndex],
-      ranges,
-    };
-
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._render();
-    this._emitConfig();
-  }
-
-  _moveStatusRange(itemIndex, rangeIndex, direction) {
-    const items = [...(this._config.status_items || [])];
-    const ranges = [...(items[itemIndex].ranges || [])];
-    const target = rangeIndex + direction;
-
-    if (target < 0 || target >= ranges.length) return;
-
-    [ranges[rangeIndex], ranges[target]] = [
-      ranges[target],
-      ranges[rangeIndex],
-    ];
-
-    items[itemIndex] = {
-      ...items[itemIndex],
-      ranges,
-    };
-
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._commit({ status_items: items });
   }
 
   _renderStatusRanges(item, index) {
@@ -177,12 +78,12 @@
     });
     box.append(controls);
     const note = document.createElement("p"); note.className = "empty";
-    note.textContent = "Genau ein Grundbereich; jede numerische Untergrenze nur einmal. Höchste passende Untergrenze gilt inklusive. Leere Farbe = neutral.";
+    note.textContent = "Genau ein Grundbereich. Jede Untergrenze nur einmal. Höchste passende Untergrenze gilt.";
     controls.append(note);
     const rows = roomStatusRanges(item);
     if (!roomNewRanges(rows)) {
       const warning = document.createElement("p"); warning.className = "room-color-error";
-      warning.textContent = "Bestehende Von/Bis-Regeln bleiben unverändert wirksam. Für das neue Schema bitte die Standardfarben wiederherstellen. Die alten Regeln werden nicht stillschweigend umgerechnet.";
+      warning.textContent = "Bestehende Von/Bis-Regeln bleiben wirksam. Für das neue Schema Standardfarben wiederherstellen.";
       controls.append(warning);
     } else {
       const errors = document.createElement("p"); errors.className = "room-color-error";
@@ -258,7 +159,7 @@
     container.append(
       this._createForm(
         [
-          ["entity", "Entity", { entity: {} }],
+          ["entity", "Entity", this._entitySelector("status_items")],
           ["name", "Anzeigename", { text: {} }],
           [
             "kind",
@@ -302,8 +203,7 @@
       const stateNote = document.createElement("p");
       stateNote.className = "empty";
       stateNote.textContent =
-        "Leere Felder verwenden das automatische Standard-Icon " +
-        "bzw. die Standardfarbe. Leere Farbe = neutral. Eine feste Farbe hat Vorrang vor Zustandsfarben.";
+        "Leere Felder verwenden Standard-Icon und -farbe. Eine feste Farbe hat Vorrang.";
       stateBox.append(stateNote);
 
       stateKeys.forEach((stateKey) => {
@@ -348,12 +248,11 @@
     const actions = document.createElement("div");
     actions.className = "actions";
     actions.append(
-      this._button("Nach oben", () => this._moveItem("status_items", index, -1), index === 0),
-      this._button("Nach unten", () => this._moveItem("status_items", index, 1), index === (this._config.status_items || []).length - 1),
+      this._button("Nach links", () => this._moveItem("status_items", index, -1), index === 0),
+      this._button("Nach rechts", () => this._moveItem("status_items", index, 1), index === (this._config.status_items || []).length - 1),
       this._button("Entfernen", () => this._removeItem("status_items", index))
     );
     container.append(actions);
 
     return container;
   }
-

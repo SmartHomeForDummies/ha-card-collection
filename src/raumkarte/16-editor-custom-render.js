@@ -9,22 +9,7 @@
       })),
     ];
 
-    const details = document.createElement("details");
-    details.open = this._openSections.has("custom_sections");
-
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-
-      if (details.open) {
-        this._openSections.add("custom_sections");
-      } else {
-        this._openSections.delete("custom_sections");
-      }
-    });
-
-    const summary = document.createElement("summary");
-    summary.textContent = `Eigene Bereiche (${sections.length})`;
-    details.append(summary);
+    const details = this._detailsSection("custom_sections", `Eigene Bereiche (${sections.length})`);
 
     const body = document.createElement("div");
     body.className = "section-body";
@@ -32,8 +17,7 @@
     const note = document.createElement("p");
     note.className = "empty";
     note.textContent =
-      "Eigene Bereiche erscheinen wie die festen Bereiche ohne eigene " +
-      "Überschrift. Die Reihenfolge wird im Layout-Bereich geändert.";
+      "Eigene Bereiche erscheinen wie feste Bereiche. Die Reihenfolge wird im Layout-Bereich geändert.";
     body.append(note);
 
     sections.forEach((section, sectionIndex) => {
@@ -71,12 +55,35 @@
             this._updateCustomSection(sectionIndex, values);
 
             if ((values.domain || "") !== previousDomain) {
-              this._openSections.add(`custom_${section.key}`);
+              this._openSections.add("custom_sections");
               this._render();
             }
           }
         )
       );
+
+      const customDomain = section.domain || "";
+      let customSelector = customDomain ? { domain: customDomain } : {};
+
+      if (this._config?.room && this._config?.room_filter !== false) {
+        const hass = this._hass;
+        const roomEntities = this._roomEntities();
+        const entityIds = [...roomEntities]
+          .filter((entityId) => {
+            const entityDomain = entityId.split(".")[0];
+
+            return (
+              (!customDomain || entityDomain === customDomain) &&
+              !!hass?.states?.[entityId]
+            );
+          })
+          .sort();
+
+        customSelector = {
+          ...customSelector,
+          include_entities: entityIds.length ? entityIds : ["none.none"],
+        };
+      }
 
       (section.items || []).forEach((item, itemIndex) => {
         const row = document.createElement("div");
@@ -93,11 +100,7 @@
               [
                 "entity",
                 "Entity",
-                {
-                  entity: section.domain
-                    ? { domain: section.domain }
-                    : {},
-                },
+                { entity: customSelector },
               ],
               ["name", "Anzeigename", { text: {} }],
               ["icon", "Icon (optional)", { icon: {} }],
@@ -115,13 +118,13 @@
 
         actions.append(
           this._button(
-            "Nach oben",
+            "Nach links",
             () =>
               this._moveCustomItem(sectionIndex, itemIndex, -1),
             itemIndex === 0
           ),
           this._button(
-            "Nach unten",
+            "Nach rechts",
             () =>
               this._moveCustomItem(sectionIndex, itemIndex, 1),
             itemIndex === (section.items || []).length - 1
@@ -164,4 +167,3 @@
 
     return details;
   }
-

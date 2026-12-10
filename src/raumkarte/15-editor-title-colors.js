@@ -29,22 +29,7 @@
             })),
           };
 
-    const details = document.createElement("details");
-    details.open = this._openSections.has(sectionKey);
-
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-
-      if (details.open) {
-        this._openSections.add(sectionKey);
-      } else {
-        this._openSections.delete(sectionKey);
-      }
-    });
-
-    const summary = document.createElement("summary");
-    summary.textContent = "Titelfarben";
-    details.append(summary);
+    const details = this._detailsSection(sectionKey, "Titelfarben");
 
     const form = document.createElement("form");
     form.className = "section-body";
@@ -53,9 +38,7 @@
     const note = document.createElement("p");
     note.className = "empty";
     note.textContent =
-      "Die erste passende Regel gewinnt. " +
-      "Ein leeres Raumlabel verwendet den Raumnamen. " +
-      "Änderungen hier zuerst mit „Farbregeln übernehmen“ speichern.";
+      "Leeres Raumlabel = Raumname. Die erste passende Regel gewinnt. Änderungen mit „Farbregeln übernehmen“ speichern.";
     form.append(note);
 
     const field = (parent, title, value, onChange, options = {}) => {
@@ -205,24 +188,17 @@
           })),
         };
 
-        this._config = {
-          ...this._config,
-          title_color: titleColor,
-        };
-
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+        this._commit(
+          { title_color: titleColor },
+          { open: sectionKey, render: true }
+        );
       }),
 
       this._button("Auf Standard zurücksetzen", () => {
-        const config = { ...this._config };
-        delete config.title_color;
-
-        this._config = config;
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+        this._commit(
+          { title_color: undefined },
+          { open: sectionKey, render: true }
+        );
       })
     );
 

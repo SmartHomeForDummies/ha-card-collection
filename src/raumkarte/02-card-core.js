@@ -23,12 +23,12 @@ class RaumKarte extends HTMLElement {
   }
 
   static getConfigElement() {
-    return document.createElement("raum-karte-editor");
+    return document.createElement("shfd-room-card-editor");
   }
 
   static getStubConfig() {
     return {
-      type: "custom:raum-karte",
+      type: "custom:shfd-room-card",
       raum: "Neuer Raum",
       anwesenheit: "",
       status_items: [],

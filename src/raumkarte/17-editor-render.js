@@ -1,4 +1,4 @@
-  _render() {
+    _render() {
     if (!this._config) return;
 
     this._forms = [];
@@ -224,9 +224,7 @@
     const intro = document.createElement("p");
     intro.className = "intro";
     intro.textContent =
-      "Konfiguriere deinen Raum, das Layout und die einzelnen Bereiche. " +
-      "Leere Bereiche werden nicht angezeigt. " +
-      "Neue Einträge benötigen eine Entity.";
+      "Konfiguriere Raum, Layout und Bereiche. Leere Bereiche werden nicht angezeigt.";
     container.append(intro);
 
     const general = document.createElement("div");
@@ -236,6 +234,8 @@
       this._createForm(
         [
           ["raum", "Raumname", { text: {} }],
+          ["room", "Raum in Home Assistant", { area: {} }],
+          ["room_filter", "Nur Raum-Entities", { boolean: {} }],
           [
             "anwesenheit",
             "Anwesenheit (optional)",
@@ -244,14 +244,12 @@
         ],
         {
           raum: this._config.raum || "",
+          room: this._config.room || "",
+          room_filter: this._config.room_filter !== false,
           anwesenheit: this._config.anwesenheit || "",
         },
         (values) => {
-          this._config = {
-            ...this._config,
-            ...values,
-          };
-          this._emitConfig();
+          this._commit(values);
         }
       )
     );
@@ -265,22 +263,7 @@
     for (const section of RAUM_EDITOR_SECTIONS) {
       const items = this._config[section.key] || [];
 
-      const details = document.createElement("details");
-      details.open = this._openSections.has(section.key);
-
-      details.addEventListener("toggle", () => {
-        if (!this.shadowRoot.contains(details)) return;
-
-        if (details.open) {
-          this._openSections.add(section.key);
-        } else {
-          this._openSections.delete(section.key);
-        }
-      });
-
-      const summary = document.createElement("summary");
-      summary.textContent = `${section.title} (${items.length})`;
-      details.append(summary);
+      const details = this._detailsSection(section.key, `${section.title} (${items.length})`);
 
       const body = document.createElement("div");
       body.className = "section-body";
@@ -321,12 +304,12 @@
 
         actions.append(
           this._button(
-            "Nach oben",
+            "Nach links",
             () => this._moveItem(section.key, index, -1),
             index === 0
           ),
           this._button(
-            "Nach unten",
+            "Nach rechts",
             () => this._moveItem(section.key, index, 1),
             index === items.length - 1
           ),
@@ -353,8 +336,36 @@
 
     this.shadowRoot.replaceChildren(style, container);
   }
+
+  _fieldsFor(section) {
+    if (section.key === "szenen") {
+      return [
+        ["entity", "Szene", this._entitySelector("szenen")],
+        ["name", "Anzeigename", { text: {} }],
+        ["icon_color", "Icon-Farbe, z. B. orange", { text: {} }],
+      ];
+    }
+
+    if (section.fields) {
+      return section.fields;
+    }
+
+    return [
+      [
+        "entity",
+        "Entity",
+        this._entitySelector(section.key),
+      ],
+      ["name", "Anzeigename", { text: {} }],
+      ...(section.extraFields || []),
+    ];
+  }
 }
 
 if (!customElements.get("raum-karte-editor")) {
-  customElements.define("raum-karte-editor", RaumKarteEditor);
+  customElements.define("raum-karte-editor", class extends RaumKarteEditor {});
+}
+
+if (!customElements.get("shfd-room-card-editor")) {
+  customElements.define("shfd-room-card-editor", RaumKarteEditor);
 }

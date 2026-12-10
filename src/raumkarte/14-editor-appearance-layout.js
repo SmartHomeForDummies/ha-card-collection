@@ -62,20 +62,12 @@
   _renderAppearance() {
     const sectionKey = "appearance";
     const draft = structuredClone(this._config.appearance || {});
-    const details = document.createElement("details");
-    details.open = this._openSections.has(sectionKey);
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-      if (details.open) this._openSections.add(sectionKey);
-      else this._openSections.delete(sectionKey);
-    });
-    const summary = document.createElement("summary"); summary.textContent = "Darstellung";
-    details.append(summary);
+    const details = this._detailsSection(sectionKey, "Darstellung");
     const form = document.createElement("form"); form.className = "section-body room-appearance";
     form.addEventListener("submit", event => event.preventDefault());
     details.append(form);
     const note = document.createElement("p"); note.className = "empty";
-    note.textContent = "Einstellungen gelten nur für diese Raumkarte. Leere Zahlen-/Farbfelder verwenden den bisherigen Standard. Änderungen mit Darstellung übernehmen speichern. Die Geräteanzeigen bleiben transparent und ohne eigenen Rahmen.";
+    note.textContent = "Einstellungen gelten nur für diese Karte. Änderungen mit „Darstellung übernehmen“ speichern.";
     form.append(note);
     const body = document.createElement("div"); form.append(body);
     const get = path => path.split(".").reduce((value, key) => value?.[key], draft);
@@ -143,11 +135,11 @@
       body.replaceChildren();
       const spacing = group("Abstände");
       number(spacing, "padding", "Abstand zum Kartenrand (px)", 6, 100,
-        "Platz zwischen dem äußeren Rahmen und dem Karteninhalt. Standard: 6 px. Größere Werte schaffen mehr Platz am Rand; 0 entfernt diesen zusätzlichen Randabstand.");
+        "Abstand zum Kartenrand. Standard: 6 px.");
       number(spacing, "status_item_gap", "Abstand zwischen Statusanzeigen (px)", get("item_gap") ?? 8, 100,
-        "Platz zwischen den Einträgen im Statusbereich, zum Beispiel Fenster, Temperatur und Luftfeuchte. Standard: 8 px. 0 entfernt den zusätzlichen Grid-Abstand, nicht die internen Abstände der Mushroom-Karten.");
+        "Abstand zwischen Statusanzeigen. Standard: 8 px.");
       number(spacing, "device_item_gap", "Abstand zwischen Geräteanzeigen (px)", get("item_gap") ?? 10, 100,
-        "Platz zwischen Einträgen innerhalb eines Gerätebereichs, zum Beispiel zwischen zwei Lampen. Gilt auch für eigene Bereiche. Standard: 10 px. Ändert nicht den Abstand zwischen ganzen Bereichen.");
+        "Abstand zwischen Einträgen eines Bereichs. Standard: 10 px.");
       const autoLabel = document.createElement("label"); autoLabel.className = "room-color-theme";
       const automatic = document.createElement("input"); automatic.type = "checkbox";
       automatic.checked = get("section_spacing") === undefined;
@@ -158,10 +150,10 @@
       autoLabel.append(automatic, document.createTextNode("Bisherige Bereichsabstände beibehalten (Standard)"));
       spacing.append(autoLabel);
       const autoHelp = document.createElement("p"); autoHelp.className = "empty";
-      autoHelp.textContent = "Eingeschaltet bleibt die bisherige Darstellung unverändert. Für einen eigenen Abstand zwischen ganzen Bereichen den Schalter ausschalten. Die darunter angezeigten 16 px sind der Startwert für eine eigene Einstellung, nicht die gemessene Gesamthöhe des bisherigen Abstands.";
+      autoHelp.textContent = "Eingeschaltet bleibt der bisherige Abstand. Zum Anpassen ausschalten.";
       spacing.append(autoHelp);
       number(spacing, "section_spacing", "Eigener Abstand zwischen Inhaltsbereichen (px)", 16, 100,
-        "Vertikaler Freiraum zwischen ganzen Bereichen, etwa zwischen Status und Beleuchtung. Startwert: 16 px; 0 entfernt den zusätzlichen Freiraum. Die Stärke einer sichtbaren Trennlinie kommt hinzu. Der Kopfbereich bleibt unverändert.", automatic.checked);
+        "Vertikaler Abstand zwischen Bereichen. Standard: 16 px.", automatic.checked);
       spacing.append(this._button("Standardabstände wiederherstellen", () => {
         for (const key of ["padding", "section_spacing", "item_gap", "status_item_gap", "device_item_gap"]) set(key, undefined);
         renderBody();
@@ -194,7 +186,7 @@
       const selectedShadow = get("shadow.mode") ?? "default";
       const preset = ROOM_APPEARANCE_SHADOW_PRESETS[selectedShadow];
       const shadowHelp = document.createElement("p"); shadowHelp.className = "empty";
-      shadowHelp.textContent = "Wähle eine Vorlage oder definiere einen eigenen CSS-Schatten. Die Vorlagen ändern nur den Schatten, nicht Rahmen oder Hintergrund. Änderungen mit Darstellung übernehmen speichern.";
+      shadowHelp.textContent = "Vorlage wählen oder eigenen CSS-Schatten eingeben.";
       shadow.append(shadowHelp);
       if (preset || selectedShadow === "default") {
         const cssValue = preset?.value ?? ROOM_APPEARANCE_SHADOW;
@@ -222,11 +214,15 @@
       if (!form.reportValidity()) return;
       try { roomAppearance(draft); }
       catch (e) { error.textContent = e.message; return; }
-      this._config = { ...this._config, appearance: structuredClone(draft) };
-      this._openSections.add(sectionKey); this._emitConfig(); this._render();
+      this._commit(
+        { appearance: structuredClone(draft) },
+        { open: sectionKey, render: true }
+      );
     }), this._button("Darstellung auf Standard zurücksetzen", () => {
-      const config = {...this._config}; delete config.appearance;
-      this._config = config; this._openSections.add(sectionKey); this._emitConfig(); this._render();
+      this._commit(
+        { appearance: undefined },
+        { open: sectionKey, render: true }
+      );
     }));
     form.append(actions); return details;
   }
@@ -235,22 +231,7 @@
     const sectionKey = "layout";
     const draft = this._layoutDraft();
 
-    const details = document.createElement("details");
-    details.open = this._openSections.has(sectionKey);
-
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-
-      if (details.open) {
-        this._openSections.add(sectionKey);
-      } else {
-        this._openSections.delete(sectionKey);
-      }
-    });
-
-    const summary = document.createElement("summary");
-    summary.textContent = "Layout";
-    details.append(summary);
+    const details = this._detailsSection(sectionKey, "Layout");
 
     const form = document.createElement("form");
     form.className = "section-body";
@@ -259,8 +240,8 @@
     const note = document.createElement("p");
     note.className = "empty";
     note.textContent =
-      "Leere Bereiche werden weiterhin nicht angezeigt. " +
-      "Änderungen zuerst mit „Layout übernehmen“ speichern.";
+      "Leere Bereiche werden nicht angezeigt. " +
+      "Änderungen werden erst nach „Layout übernehmen“ auf der Karte sichtbar.";
     form.append(note);
 
     const orderList = document.createElement("div");
@@ -367,35 +348,30 @@
 
     actions.append(
       this._button("Layout übernehmen", () => {
-        this._config = {
-          ...this._config,
-          layout: {
-            order: [...draft.order],
-            sections: Object.fromEntries(
-              draft.order.map((key) => [
-                key,
-                {
-                  columns: draft.sections[key].columns,
-                  visible: draft.sections[key].visible,
-                },
-              ])
-            ),
+        this._commit(
+          {
+            layout: {
+              order: [...draft.order],
+              sections: Object.fromEntries(
+                draft.order.map((key) => [
+                  key,
+                  {
+                    columns: draft.sections[key].columns,
+                    visible: draft.sections[key].visible,
+                  },
+                ])
+              ),
+            },
           },
-        };
-
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+          { open: sectionKey, render: true }
+        );
       }),
 
       this._button("Auf Standard zurücksetzen", () => {
-        const config = { ...this._config };
-        delete config.layout;
-
-        this._config = config;
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+        this._commit(
+          { layout: undefined },
+          { open: sectionKey, render: true }
+        );
       })
     );
 

@@ -154,7 +154,12 @@
   }
 }
 
+if (!customElements.get("shfd-room-card")) {
+  customElements.define("shfd-room-card", RaumKarte);
+}
+
+/* Alias: bestehende Dashboards mit "custom:raum-karte" laufen weiter. */
 if (!customElements.get("raum-karte")) {
-  customElements.define("raum-karte", RaumKarte);
+  customElements.define("raum-karte", class extends RaumKarte {});
 }
 

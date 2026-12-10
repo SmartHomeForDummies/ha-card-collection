@@ -1,7 +1,7 @@
 /*
- * SHFD Room Card
+ * SHFD Room Card | ha-card-collection | 1.0.0
  *
- * Card type: custom:raum-karte
+ * Card type: custom:shfd-room-card (alias: custom:raum-karte)
  *
  * Dependencies:
  * - Mushroom
@@ -168,12 +168,12 @@ class RaumKarte extends HTMLElement {
   }
 
   static getConfigElement() {
-    return document.createElement("raum-karte-editor");
+    return document.createElement("shfd-room-card-editor");
   }
 
   static getStubConfig() {
     return {
-      type: "custom:raum-karte",
+      type: "custom:shfd-room-card",
       raum: "Neuer Raum",
       anwesenheit: "",
       status_items: [],
@@ -1354,19 +1354,24 @@ class RaumKarte extends HTMLElement {
   }
 }
 
+if (!customElements.get("shfd-room-card")) {
+  customElements.define("shfd-room-card", RaumKarte);
+}
+
+/* Alias: bestehende Dashboards mit "custom:raum-karte" laufen weiter. */
 if (!customElements.get("raum-karte")) {
-  customElements.define("raum-karte", RaumKarte);
+  customElements.define("raum-karte", class extends RaumKarte {});
 }
 
 window.customCards = window.customCards || [];
 
 if (
   !window.customCards.some(
-    (card) => card.type === "custom:raum-karte"
+    (card) => card.type === "shfd-room-card"
   )
 ) {
   window.customCards.push({
-    type: "custom:raum-karte",
+    type: "shfd-room-card",
     name: "Raumkarte",
     description:
       "Dashboard-unabhängige Raumkarte mit Status, Licht, Szenen, " +
@@ -1375,7 +1380,7 @@ if (
   });
 }
 
-console.info("SHFD Room Card loaded");
+console.info("SHFD Room Card 1.0.0 loaded");
 
 /* Room Card editor */
 
@@ -1436,6 +1441,17 @@ const RAUM_EDITOR_SECTIONS = [
     ],
   },
 ];
+
+const RAUM_SECTION_DOMAINS = {
+  status_items: ["binary_sensor", "sensor", "lock", "fan", "climate"],
+  szenen: ["scene", "script"],
+  lampen: ["light"],
+  schalter: ["switch"],
+  rolllaeden: ["cover"],
+  thermostate: ["climate"],
+  mediaplayer: ["media_player"],
+  wecker: ["input_datetime"],
+};
 
 const RAUM_LAYOUT_DEFAULTS = {
   status_items: 3,
@@ -1500,7 +1516,6 @@ const RAUM_STATUS_STATE_LABELS = {
   do_not_ventilate: "Nicht lüften",
   close: "Schließen",
 };
-
 class RaumKarteEditor extends HTMLElement {
   constructor() {
     super();
@@ -1516,7 +1531,7 @@ class RaumKarteEditor extends HTMLElement {
 
     this._config = {
       ...config,
-      type: "custom:raum-karte",
+      type: config?.type === "custom:raum-karte" ? "custom:raum-karte" : "custom:shfd-room-card",
     };
 
     if (!unchanged || !this._rendered) {
@@ -1542,12 +1557,84 @@ class RaumKarteEditor extends HTMLElement {
     );
   }
 
+  _commit(patch, { open, render = false } = {}) {
+    const config = { ...this._config, ...patch };
+
+    for (const key of Object.keys(patch)) {
+      if (patch[key] === undefined) delete config[key];
+    }
+
+    this._config = config;
+
+    if (open) this._openSections.add(open);
+    if (render) this._render();
+
+    this._emitConfig();
+  }
+
   _schema(fields) {
     return fields.map(([name, label, selector]) => ({
       name,
       label,
       selector,
     }));
+  }
+
+  _roomEntities() {
+    const hass = this._hass;
+    const room = this._config?.room;
+
+    if (!hass || !room) return new Set();
+
+    const entities = hass.entities || {};
+    const devices = hass.devices || {};
+    const result = new Set();
+
+    Object.entries(entities).forEach(([entityId, entity]) => {
+      const areaId =
+        entity?.area_id ||
+        (entity?.device_id ? devices[entity.device_id]?.area_id : null);
+
+      if (areaId === room) result.add(entityId);
+    });
+
+    return result;
+  }
+
+  _sectionDomains(key) {
+    return RAUM_SECTION_DOMAINS[key] || [];
+  }
+
+  _entitySelector(key) {
+    const hass = this._hass;
+    const room = this._config?.room;
+    const roomFilter = this._config?.room_filter !== false;
+    const domains = this._sectionDomains(key);
+    const selector = domains.length === 1 ? { domain: domains[0] } : {};
+
+    if (!hass || !room || !roomFilter || !domains.length) {
+      return { entity: selector };
+    }
+
+    const roomEntities = this._roomEntities();
+    const entityIds = Object.keys(hass.entities || {})
+      .filter((entityId) => {
+        const domain = entityId.split(".")[0];
+
+        return (
+          domains.includes(domain) &&
+          roomEntities.has(entityId) &&
+          !!hass.states?.[entityId]
+        );
+      })
+      .sort();
+
+    return {
+      entity: {
+        ...selector,
+        include_entities: entityIds.length ? entityIds : ["none.none"],
+      },
+    };
   }
 
   _createForm(fields, data, onChange) {
@@ -1690,12 +1777,7 @@ class RaumKarteEditor extends HTMLElement {
       ...values,
     };
 
-    this._config = {
-      ...this._config,
-      [key]: items,
-    };
-
-    this._emitConfig();
+    this._commit({ [key]: items });
   }
 
   _addItem(section) {
@@ -1707,27 +1789,17 @@ class RaumKarteEditor extends HTMLElement {
         : { entity: "", name: "" }
     );
 
-    this._config = {
-      ...this._config,
-      [section.key]: items,
-    };
-
-    this._openSections.add(section.key);
-    this._render();
-    this._emitConfig();
+    this._commit(
+      { [section.key]: items },
+      { open: section.key, render: true }
+    );
   }
 
   _removeItem(key, index) {
     const items = [...(this._config[key] || [])];
     items.splice(index, 1);
 
-    this._config = {
-      ...this._config,
-      [key]: items,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._commit({ [key]: items }, { render: true });
   }
 
   _moveItem(key, index, direction) {
@@ -1738,15 +1810,29 @@ class RaumKarteEditor extends HTMLElement {
 
     [items[index], items[target]] = [items[target], items[index]];
 
-    this._config = {
-      ...this._config,
-      [key]: items,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._commit({ [key]: items }, { render: true });
   }
 
+  _detailsSection(key, title) {
+    const details = document.createElement("details");
+    details.open = this._openSections.has(key);
+
+    details.addEventListener("toggle", () => {
+      if (!this.shadowRoot.contains(details)) return;
+
+      if (details.open) {
+        this._openSections.add(key);
+      } else {
+        this._openSections.delete(key);
+      }
+    });
+
+    const summary = document.createElement("summary");
+    summary.textContent = title;
+    details.append(summary);
+
+    return details;
+  }
   _statusStateKeys(kind) {
     if (["window", "door", "motion", "smoke"].includes(kind)) {
       return ["on", "off"];
@@ -1785,12 +1871,7 @@ class RaumKarteEditor extends HTMLElement {
       ...values,
     };
 
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._emitConfig();
+    this._commit({ status_items: items });
   }
 
   _updateStatusState(itemIndex, stateKey, values) {
@@ -1807,101 +1888,7 @@ class RaumKarteEditor extends HTMLElement {
       states,
     };
 
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._emitConfig();
-  }
-
-  _updateStatusRange(itemIndex, rangeIndex, values) {
-    const items = [...(this._config.status_items || [])];
-    const ranges = [...(items[itemIndex].ranges || [])];
-
-    ranges[rangeIndex] = {
-      ...ranges[rangeIndex],
-      ...values,
-    };
-
-    items[itemIndex] = {
-      ...items[itemIndex],
-      ranges,
-    };
-
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._emitConfig();
-  }
-
-  _addStatusRange(itemIndex) {
-    const items = [...(this._config.status_items || [])];
-
-    items[itemIndex] = {
-      ...items[itemIndex],
-      ranges: [
-        ...(items[itemIndex].ranges || []),
-        { color: "" },
-      ],
-    };
-
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._openSections.add("status_items");
-    this._render();
-    this._emitConfig();
-  }
-
-  _removeStatusRange(itemIndex, rangeIndex) {
-    const items = [...(this._config.status_items || [])];
-    const ranges = [...(items[itemIndex].ranges || [])];
-
-    ranges.splice(rangeIndex, 1);
-
-    items[itemIndex] = {
-      ...items[itemIndex],
-      ranges,
-    };
-
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._render();
-    this._emitConfig();
-  }
-
-  _moveStatusRange(itemIndex, rangeIndex, direction) {
-    const items = [...(this._config.status_items || [])];
-    const ranges = [...(items[itemIndex].ranges || [])];
-    const target = rangeIndex + direction;
-
-    if (target < 0 || target >= ranges.length) return;
-
-    [ranges[rangeIndex], ranges[target]] = [
-      ranges[target],
-      ranges[rangeIndex],
-    ];
-
-    items[itemIndex] = {
-      ...items[itemIndex],
-      ranges,
-    };
-
-    this._config = {
-      ...this._config,
-      status_items: items,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._commit({ status_items: items });
   }
 
   _renderStatusRanges(item, index) {
@@ -1926,12 +1913,12 @@ class RaumKarteEditor extends HTMLElement {
     });
     box.append(controls);
     const note = document.createElement("p"); note.className = "empty";
-    note.textContent = "Genau ein Grundbereich; jede numerische Untergrenze nur einmal. Höchste passende Untergrenze gilt inklusive. Leere Farbe = neutral.";
+    note.textContent = "Genau ein Grundbereich. Jede Untergrenze nur einmal. Höchste passende Untergrenze gilt.";
     controls.append(note);
     const rows = roomStatusRanges(item);
     if (!roomNewRanges(rows)) {
       const warning = document.createElement("p"); warning.className = "room-color-error";
-      warning.textContent = "Bestehende Von/Bis-Regeln bleiben unverändert wirksam. Für das neue Schema bitte die Standardfarben wiederherstellen. Die alten Regeln werden nicht stillschweigend umgerechnet.";
+      warning.textContent = "Bestehende Von/Bis-Regeln bleiben wirksam. Für das neue Schema Standardfarben wiederherstellen.";
       controls.append(warning);
     } else {
       const errors = document.createElement("p"); errors.className = "room-color-error";
@@ -2007,7 +1994,7 @@ class RaumKarteEditor extends HTMLElement {
     container.append(
       this._createForm(
         [
-          ["entity", "Entity", { entity: {} }],
+          ["entity", "Entity", this._entitySelector("status_items")],
           ["name", "Anzeigename", { text: {} }],
           [
             "kind",
@@ -2051,8 +2038,7 @@ class RaumKarteEditor extends HTMLElement {
       const stateNote = document.createElement("p");
       stateNote.className = "empty";
       stateNote.textContent =
-        "Leere Felder verwenden das automatische Standard-Icon " +
-        "bzw. die Standardfarbe. Leere Farbe = neutral. Eine feste Farbe hat Vorrang vor Zustandsfarben.";
+        "Leere Felder verwenden Standard-Icon und -farbe. Eine feste Farbe hat Vorrang.";
       stateBox.append(stateNote);
 
       stateKeys.forEach((stateKey) => {
@@ -2097,13 +2083,27 @@ class RaumKarteEditor extends HTMLElement {
     const actions = document.createElement("div");
     actions.className = "actions";
     actions.append(
-      this._button("Nach oben", () => this._moveItem("status_items", index, -1), index === 0),
-      this._button("Nach unten", () => this._moveItem("status_items", index, 1), index === (this._config.status_items || []).length - 1),
+      this._button("Nach links", () => this._moveItem("status_items", index, -1), index === 0),
+      this._button("Nach rechts", () => this._moveItem("status_items", index, 1), index === (this._config.status_items || []).length - 1),
       this._button("Entfernen", () => this._removeItem("status_items", index))
     );
     container.append(actions);
 
     return container;
+  }
+  _customItems(sectionIndex) {
+    return [...(this._config.custom_sections?.[sectionIndex]?.items || [])];
+  }
+
+  _patchCustomSection(index, patch, options) {
+    const sections = [...(this._config.custom_sections || [])];
+
+    sections[index] = {
+      ...sections[index],
+      ...patch,
+    };
+
+    this._commit({ custom_sections: sections }, options);
   }
 
   _addCustomSection() {
@@ -2129,6 +2129,7 @@ class RaumKarteEditor extends HTMLElement {
       items: [],
     });
 
+    const patch = { custom_sections: sections };
     const layout = this._config.layout;
 
     if (
@@ -2136,141 +2137,82 @@ class RaumKarteEditor extends HTMLElement {
       Array.isArray(layout.order) &&
       !layout.order.includes(key)
     ) {
-      this._config = {
-        ...this._config,
-        custom_sections: sections,
-        layout: {
-          ...layout,
-          order: [...layout.order, key],
-        },
-      };
-    } else {
-      this._config = {
-        ...this._config,
-        custom_sections: sections,
+      patch.layout = {
+        ...layout,
+        order: [...layout.order, key],
       };
     }
 
-    this._openSections.add(`custom_${key}`);
-    this._render();
-    this._emitConfig();
+    this._commit(patch, { open: "custom_sections", render: true });
   }
 
   _removeCustomSection(index) {
     const sections = [...(this._config.custom_sections || [])];
     const removed = sections.splice(index, 1)[0];
 
+    const patch = { custom_sections: sections };
     const layout = this._config.layout;
 
-    if (
-      layout &&
-      Array.isArray(layout.order) &&
-      removed &&
-      layout.order.includes(removed.key)
-    ) {
-      this._config = {
-        ...this._config,
-        custom_sections: sections,
-        layout: {
-          ...layout,
-          order: layout.order.filter(
-            (orderKey) => orderKey !== removed.key
-          ),
-        },
-      };
-    } else {
-      this._config = {
-        ...this._config,
-        custom_sections: sections,
-      };
+    if (layout && removed) {
+      const nextLayout = { ...layout };
+
+      if (Array.isArray(layout.order)) {
+        nextLayout.order = layout.order.filter(
+          (orderKey) => orderKey !== removed.key
+        );
+      }
+
+      if (
+        layout.sections &&
+        typeof layout.sections === "object" &&
+        !Array.isArray(layout.sections)
+      ) {
+        const nextSections = { ...layout.sections };
+        delete nextSections[removed.key];
+        nextLayout.sections = nextSections;
+      }
+
+      patch.layout = nextLayout;
     }
 
-    this._render();
-    this._emitConfig();
+    this._commit(patch, { render: true });
   }
 
   _updateCustomSection(index, values) {
-    const sections = [...(this._config.custom_sections || [])];
-
-    sections[index] = {
-      ...sections[index],
-      ...values,
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._emitConfig();
+    this._patchCustomSection(index, values);
   }
 
   _addCustomItem(sectionIndex) {
-    const sections = [...(this._config.custom_sections || [])];
+    const items = [...this._customItems(sectionIndex), { entity: "", name: "" }];
 
-    sections[sectionIndex] = {
-      ...sections[sectionIndex],
-      items: [
-        ...(sections[sectionIndex].items || []),
-        { entity: "", name: "" },
-      ],
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._openSections.add(`custom_${sections[sectionIndex].key}`);
-    this._render();
-    this._emitConfig();
+    this._patchCustomSection(
+      sectionIndex,
+      { items },
+      { open: "custom_sections", render: true }
+    );
   }
 
   _updateCustomItem(sectionIndex, itemIndex, values) {
-    const sections = [...(this._config.custom_sections || [])];
-    const items = [...(sections[sectionIndex].items || [])];
+    const items = this._customItems(sectionIndex);
 
     items[itemIndex] = {
       ...items[itemIndex],
       ...values,
     };
 
-    sections[sectionIndex] = {
-      ...sections[sectionIndex],
-      items,
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._emitConfig();
+    this._patchCustomSection(sectionIndex, { items });
   }
 
   _removeCustomItem(sectionIndex, itemIndex) {
-    const sections = [...(this._config.custom_sections || [])];
-    const items = [...(sections[sectionIndex].items || [])];
+    const items = this._customItems(sectionIndex);
 
     items.splice(itemIndex, 1);
 
-    sections[sectionIndex] = {
-      ...sections[sectionIndex],
-      items,
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._patchCustomSection(sectionIndex, { items }, { render: true });
   }
 
   _moveCustomItem(sectionIndex, itemIndex, direction) {
-    const sections = [...(this._config.custom_sections || [])];
-    const items = [...(sections[sectionIndex].items || [])];
+    const items = this._customItems(sectionIndex);
     const target = itemIndex + direction;
 
     if (target < 0 || target >= items.length) return;
@@ -2280,18 +2222,7 @@ class RaumKarteEditor extends HTMLElement {
       items[itemIndex],
     ];
 
-    sections[sectionIndex] = {
-      ...sections[sectionIndex],
-      items,
-    };
-
-    this._config = {
-      ...this._config,
-      custom_sections: sections,
-    };
-
-    this._render();
-    this._emitConfig();
+    this._patchCustomSection(sectionIndex, { items }, { render: true });
   }
 
   _layoutDraft() {
@@ -2358,20 +2289,12 @@ class RaumKarteEditor extends HTMLElement {
   _renderAppearance() {
     const sectionKey = "appearance";
     const draft = structuredClone(this._config.appearance || {});
-    const details = document.createElement("details");
-    details.open = this._openSections.has(sectionKey);
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-      if (details.open) this._openSections.add(sectionKey);
-      else this._openSections.delete(sectionKey);
-    });
-    const summary = document.createElement("summary"); summary.textContent = "Darstellung";
-    details.append(summary);
+    const details = this._detailsSection(sectionKey, "Darstellung");
     const form = document.createElement("form"); form.className = "section-body room-appearance";
     form.addEventListener("submit", event => event.preventDefault());
     details.append(form);
     const note = document.createElement("p"); note.className = "empty";
-    note.textContent = "Einstellungen gelten nur für diese Raumkarte. Leere Zahlen-/Farbfelder verwenden den bisherigen Standard. Änderungen mit Darstellung übernehmen speichern. Die Geräteanzeigen bleiben transparent und ohne eigenen Rahmen.";
+    note.textContent = "Einstellungen gelten nur für diese Karte. Änderungen mit „Darstellung übernehmen“ speichern.";
     form.append(note);
     const body = document.createElement("div"); form.append(body);
     const get = path => path.split(".").reduce((value, key) => value?.[key], draft);
@@ -2439,11 +2362,11 @@ class RaumKarteEditor extends HTMLElement {
       body.replaceChildren();
       const spacing = group("Abstände");
       number(spacing, "padding", "Abstand zum Kartenrand (px)", 6, 100,
-        "Platz zwischen dem äußeren Rahmen und dem Karteninhalt. Standard: 6 px. Größere Werte schaffen mehr Platz am Rand; 0 entfernt diesen zusätzlichen Randabstand.");
+        "Abstand zum Kartenrand. Standard: 6 px.");
       number(spacing, "status_item_gap", "Abstand zwischen Statusanzeigen (px)", get("item_gap") ?? 8, 100,
-        "Platz zwischen den Einträgen im Statusbereich, zum Beispiel Fenster, Temperatur und Luftfeuchte. Standard: 8 px. 0 entfernt den zusätzlichen Grid-Abstand, nicht die internen Abstände der Mushroom-Karten.");
+        "Abstand zwischen Statusanzeigen. Standard: 8 px.");
       number(spacing, "device_item_gap", "Abstand zwischen Geräteanzeigen (px)", get("item_gap") ?? 10, 100,
-        "Platz zwischen Einträgen innerhalb eines Gerätebereichs, zum Beispiel zwischen zwei Lampen. Gilt auch für eigene Bereiche. Standard: 10 px. Ändert nicht den Abstand zwischen ganzen Bereichen.");
+        "Abstand zwischen Einträgen eines Bereichs. Standard: 10 px.");
       const autoLabel = document.createElement("label"); autoLabel.className = "room-color-theme";
       const automatic = document.createElement("input"); automatic.type = "checkbox";
       automatic.checked = get("section_spacing") === undefined;
@@ -2454,10 +2377,10 @@ class RaumKarteEditor extends HTMLElement {
       autoLabel.append(automatic, document.createTextNode("Bisherige Bereichsabstände beibehalten (Standard)"));
       spacing.append(autoLabel);
       const autoHelp = document.createElement("p"); autoHelp.className = "empty";
-      autoHelp.textContent = "Eingeschaltet bleibt die bisherige Darstellung unverändert. Für einen eigenen Abstand zwischen ganzen Bereichen den Schalter ausschalten. Die darunter angezeigten 16 px sind der Startwert für eine eigene Einstellung, nicht die gemessene Gesamthöhe des bisherigen Abstands.";
+      autoHelp.textContent = "Eingeschaltet bleibt der bisherige Abstand. Zum Anpassen ausschalten.";
       spacing.append(autoHelp);
       number(spacing, "section_spacing", "Eigener Abstand zwischen Inhaltsbereichen (px)", 16, 100,
-        "Vertikaler Freiraum zwischen ganzen Bereichen, etwa zwischen Status und Beleuchtung. Startwert: 16 px; 0 entfernt den zusätzlichen Freiraum. Die Stärke einer sichtbaren Trennlinie kommt hinzu. Der Kopfbereich bleibt unverändert.", automatic.checked);
+        "Vertikaler Abstand zwischen Bereichen. Standard: 16 px.", automatic.checked);
       spacing.append(this._button("Standardabstände wiederherstellen", () => {
         for (const key of ["padding", "section_spacing", "item_gap", "status_item_gap", "device_item_gap"]) set(key, undefined);
         renderBody();
@@ -2490,7 +2413,7 @@ class RaumKarteEditor extends HTMLElement {
       const selectedShadow = get("shadow.mode") ?? "default";
       const preset = ROOM_APPEARANCE_SHADOW_PRESETS[selectedShadow];
       const shadowHelp = document.createElement("p"); shadowHelp.className = "empty";
-      shadowHelp.textContent = "Wähle eine Vorlage oder definiere einen eigenen CSS-Schatten. Die Vorlagen ändern nur den Schatten, nicht Rahmen oder Hintergrund. Änderungen mit Darstellung übernehmen speichern.";
+      shadowHelp.textContent = "Vorlage wählen oder eigenen CSS-Schatten eingeben.";
       shadow.append(shadowHelp);
       if (preset || selectedShadow === "default") {
         const cssValue = preset?.value ?? ROOM_APPEARANCE_SHADOW;
@@ -2518,11 +2441,15 @@ class RaumKarteEditor extends HTMLElement {
       if (!form.reportValidity()) return;
       try { roomAppearance(draft); }
       catch (e) { error.textContent = e.message; return; }
-      this._config = { ...this._config, appearance: structuredClone(draft) };
-      this._openSections.add(sectionKey); this._emitConfig(); this._render();
+      this._commit(
+        { appearance: structuredClone(draft) },
+        { open: sectionKey, render: true }
+      );
     }), this._button("Darstellung auf Standard zurücksetzen", () => {
-      const config = {...this._config}; delete config.appearance;
-      this._config = config; this._openSections.add(sectionKey); this._emitConfig(); this._render();
+      this._commit(
+        { appearance: undefined },
+        { open: sectionKey, render: true }
+      );
     }));
     form.append(actions); return details;
   }
@@ -2531,22 +2458,7 @@ class RaumKarteEditor extends HTMLElement {
     const sectionKey = "layout";
     const draft = this._layoutDraft();
 
-    const details = document.createElement("details");
-    details.open = this._openSections.has(sectionKey);
-
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-
-      if (details.open) {
-        this._openSections.add(sectionKey);
-      } else {
-        this._openSections.delete(sectionKey);
-      }
-    });
-
-    const summary = document.createElement("summary");
-    summary.textContent = "Layout";
-    details.append(summary);
+    const details = this._detailsSection(sectionKey, "Layout");
 
     const form = document.createElement("form");
     form.className = "section-body";
@@ -2555,8 +2467,8 @@ class RaumKarteEditor extends HTMLElement {
     const note = document.createElement("p");
     note.className = "empty";
     note.textContent =
-      "Leere Bereiche werden weiterhin nicht angezeigt. " +
-      "Änderungen zuerst mit „Layout übernehmen“ speichern.";
+      "Leere Bereiche werden nicht angezeigt. " +
+      "Änderungen werden erst nach „Layout übernehmen“ auf der Karte sichtbar.";
     form.append(note);
 
     const orderList = document.createElement("div");
@@ -2663,35 +2575,30 @@ class RaumKarteEditor extends HTMLElement {
 
     actions.append(
       this._button("Layout übernehmen", () => {
-        this._config = {
-          ...this._config,
-          layout: {
-            order: [...draft.order],
-            sections: Object.fromEntries(
-              draft.order.map((key) => [
-                key,
-                {
-                  columns: draft.sections[key].columns,
-                  visible: draft.sections[key].visible,
-                },
-              ])
-            ),
+        this._commit(
+          {
+            layout: {
+              order: [...draft.order],
+              sections: Object.fromEntries(
+                draft.order.map((key) => [
+                  key,
+                  {
+                    columns: draft.sections[key].columns,
+                    visible: draft.sections[key].visible,
+                  },
+                ])
+              ),
+            },
           },
-        };
-
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+          { open: sectionKey, render: true }
+        );
       }),
 
       this._button("Auf Standard zurücksetzen", () => {
-        const config = { ...this._config };
-        delete config.layout;
-
-        this._config = config;
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+        this._commit(
+          { layout: undefined },
+          { open: sectionKey, render: true }
+        );
       })
     );
 
@@ -2735,22 +2642,7 @@ class RaumKarteEditor extends HTMLElement {
             })),
           };
 
-    const details = document.createElement("details");
-    details.open = this._openSections.has(sectionKey);
-
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-
-      if (details.open) {
-        this._openSections.add(sectionKey);
-      } else {
-        this._openSections.delete(sectionKey);
-      }
-    });
-
-    const summary = document.createElement("summary");
-    summary.textContent = "Titelfarben";
-    details.append(summary);
+    const details = this._detailsSection(sectionKey, "Titelfarben");
 
     const form = document.createElement("form");
     form.className = "section-body";
@@ -2759,9 +2651,7 @@ class RaumKarteEditor extends HTMLElement {
     const note = document.createElement("p");
     note.className = "empty";
     note.textContent =
-      "Die erste passende Regel gewinnt. " +
-      "Ein leeres Raumlabel verwendet den Raumnamen. " +
-      "Änderungen hier zuerst mit „Farbregeln übernehmen“ speichern.";
+      "Leeres Raumlabel = Raumname. Die erste passende Regel gewinnt. Änderungen mit „Farbregeln übernehmen“ speichern.";
     form.append(note);
 
     const field = (parent, title, value, onChange, options = {}) => {
@@ -2911,24 +2801,17 @@ class RaumKarteEditor extends HTMLElement {
           })),
         };
 
-        this._config = {
-          ...this._config,
-          title_color: titleColor,
-        };
-
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+        this._commit(
+          { title_color: titleColor },
+          { open: sectionKey, render: true }
+        );
       }),
 
       this._button("Auf Standard zurücksetzen", () => {
-        const config = { ...this._config };
-        delete config.title_color;
-
-        this._config = config;
-        this._openSections.add(sectionKey);
-        this._render();
-        this._emitConfig();
+        this._commit(
+          { title_color: undefined },
+          { open: sectionKey, render: true }
+        );
       })
     );
 
@@ -2952,22 +2835,7 @@ class RaumKarteEditor extends HTMLElement {
       })),
     ];
 
-    const details = document.createElement("details");
-    details.open = this._openSections.has("custom_sections");
-
-    details.addEventListener("toggle", () => {
-      if (!this.shadowRoot.contains(details)) return;
-
-      if (details.open) {
-        this._openSections.add("custom_sections");
-      } else {
-        this._openSections.delete("custom_sections");
-      }
-    });
-
-    const summary = document.createElement("summary");
-    summary.textContent = `Eigene Bereiche (${sections.length})`;
-    details.append(summary);
+    const details = this._detailsSection("custom_sections", `Eigene Bereiche (${sections.length})`);
 
     const body = document.createElement("div");
     body.className = "section-body";
@@ -2975,8 +2843,7 @@ class RaumKarteEditor extends HTMLElement {
     const note = document.createElement("p");
     note.className = "empty";
     note.textContent =
-      "Eigene Bereiche erscheinen wie die festen Bereiche ohne eigene " +
-      "Überschrift. Die Reihenfolge wird im Layout-Bereich geändert.";
+      "Eigene Bereiche erscheinen wie feste Bereiche. Die Reihenfolge wird im Layout-Bereich geändert.";
     body.append(note);
 
     sections.forEach((section, sectionIndex) => {
@@ -3014,12 +2881,35 @@ class RaumKarteEditor extends HTMLElement {
             this._updateCustomSection(sectionIndex, values);
 
             if ((values.domain || "") !== previousDomain) {
-              this._openSections.add(`custom_${section.key}`);
+              this._openSections.add("custom_sections");
               this._render();
             }
           }
         )
       );
+
+      const customDomain = section.domain || "";
+      let customSelector = customDomain ? { domain: customDomain } : {};
+
+      if (this._config?.room && this._config?.room_filter !== false) {
+        const hass = this._hass;
+        const roomEntities = this._roomEntities();
+        const entityIds = [...roomEntities]
+          .filter((entityId) => {
+            const entityDomain = entityId.split(".")[0];
+
+            return (
+              (!customDomain || entityDomain === customDomain) &&
+              !!hass?.states?.[entityId]
+            );
+          })
+          .sort();
+
+        customSelector = {
+          ...customSelector,
+          include_entities: entityIds.length ? entityIds : ["none.none"],
+        };
+      }
 
       (section.items || []).forEach((item, itemIndex) => {
         const row = document.createElement("div");
@@ -3036,11 +2926,7 @@ class RaumKarteEditor extends HTMLElement {
               [
                 "entity",
                 "Entity",
-                {
-                  entity: section.domain
-                    ? { domain: section.domain }
-                    : {},
-                },
+                { entity: customSelector },
               ],
               ["name", "Anzeigename", { text: {} }],
               ["icon", "Icon (optional)", { icon: {} }],
@@ -3058,13 +2944,13 @@ class RaumKarteEditor extends HTMLElement {
 
         actions.append(
           this._button(
-            "Nach oben",
+            "Nach links",
             () =>
               this._moveCustomItem(sectionIndex, itemIndex, -1),
             itemIndex === 0
           ),
           this._button(
-            "Nach unten",
+            "Nach rechts",
             () =>
               this._moveCustomItem(sectionIndex, itemIndex, 1),
             itemIndex === (section.items || []).length - 1
@@ -3107,8 +2993,7 @@ class RaumKarteEditor extends HTMLElement {
 
     return details;
   }
-
-  _render() {
+    _render() {
     if (!this._config) return;
 
     this._forms = [];
@@ -3334,9 +3219,7 @@ class RaumKarteEditor extends HTMLElement {
     const intro = document.createElement("p");
     intro.className = "intro";
     intro.textContent =
-      "Konfiguriere deinen Raum, das Layout und die einzelnen Bereiche. " +
-      "Leere Bereiche werden nicht angezeigt. " +
-      "Neue Einträge benötigen eine Entity.";
+      "Konfiguriere Raum, Layout und Bereiche. Leere Bereiche werden nicht angezeigt.";
     container.append(intro);
 
     const general = document.createElement("div");
@@ -3346,6 +3229,8 @@ class RaumKarteEditor extends HTMLElement {
       this._createForm(
         [
           ["raum", "Raumname", { text: {} }],
+          ["room", "Raum in Home Assistant", { area: {} }],
+          ["room_filter", "Nur Raum-Entities", { boolean: {} }],
           [
             "anwesenheit",
             "Anwesenheit (optional)",
@@ -3354,14 +3239,12 @@ class RaumKarteEditor extends HTMLElement {
         ],
         {
           raum: this._config.raum || "",
+          room: this._config.room || "",
+          room_filter: this._config.room_filter !== false,
           anwesenheit: this._config.anwesenheit || "",
         },
         (values) => {
-          this._config = {
-            ...this._config,
-            ...values,
-          };
-          this._emitConfig();
+          this._commit(values);
         }
       )
     );
@@ -3375,22 +3258,7 @@ class RaumKarteEditor extends HTMLElement {
     for (const section of RAUM_EDITOR_SECTIONS) {
       const items = this._config[section.key] || [];
 
-      const details = document.createElement("details");
-      details.open = this._openSections.has(section.key);
-
-      details.addEventListener("toggle", () => {
-        if (!this.shadowRoot.contains(details)) return;
-
-        if (details.open) {
-          this._openSections.add(section.key);
-        } else {
-          this._openSections.delete(section.key);
-        }
-      });
-
-      const summary = document.createElement("summary");
-      summary.textContent = `${section.title} (${items.length})`;
-      details.append(summary);
+      const details = this._detailsSection(section.key, `${section.title} (${items.length})`);
 
       const body = document.createElement("div");
       body.className = "section-body";
@@ -3431,12 +3299,12 @@ class RaumKarteEditor extends HTMLElement {
 
         actions.append(
           this._button(
-            "Nach oben",
+            "Nach links",
             () => this._moveItem(section.key, index, -1),
             index === 0
           ),
           this._button(
-            "Nach unten",
+            "Nach rechts",
             () => this._moveItem(section.key, index, 1),
             index === items.length - 1
           ),
@@ -3463,8 +3331,36 @@ class RaumKarteEditor extends HTMLElement {
 
     this.shadowRoot.replaceChildren(style, container);
   }
+
+  _fieldsFor(section) {
+    if (section.key === "szenen") {
+      return [
+        ["entity", "Szene", this._entitySelector("szenen")],
+        ["name", "Anzeigename", { text: {} }],
+        ["icon_color", "Icon-Farbe, z. B. orange", { text: {} }],
+      ];
+    }
+
+    if (section.fields) {
+      return section.fields;
+    }
+
+    return [
+      [
+        "entity",
+        "Entity",
+        this._entitySelector(section.key),
+      ],
+      ["name", "Anzeigename", { text: {} }],
+      ...(section.extraFields || []),
+    ];
+  }
 }
 
 if (!customElements.get("raum-karte-editor")) {
-  customElements.define("raum-karte-editor", RaumKarteEditor);
+  customElements.define("raum-karte-editor", class extends RaumKarteEditor {});
+}
+
+if (!customElements.get("shfd-room-card-editor")) {
+  customElements.define("shfd-room-card-editor", RaumKarteEditor);
 }
