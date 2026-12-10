@@ -1,5 +1,5 @@
 /*
- * SHFD Room Card
+ * SHFD Room Card | ha-card-collection | 1.0.0
  *
  * Card type: custom:shfd-room-card (alias: custom:raum-karte)
  *

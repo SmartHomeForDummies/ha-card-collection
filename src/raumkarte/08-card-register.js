@@ -15,7 +15,7 @@ if (
   });
 }
 
-console.info("SHFD Room Card loaded");
+console.info("SHFD Room Card 1.0.0 loaded");
 
 /* Room Card editor */
 
