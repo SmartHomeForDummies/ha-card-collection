@@ -36,13 +36,13 @@
  }
  _text(parent,title,value,fn,domain) {
   const label=el('label','',title),row=el('div','field-row'),input=el('input');input.type='text';input.value=value??'';input.autocomplete='off';
-  if(domain){input.setAttribute('list','climate-'+(domain===true?'sensor':domain));if(domain===true||domain==='sensor'||domain==='weather')input.addEventListener('focus',()=>this._fillList(domain===true?'sensor':domain),{once:true});}
+  if(domain){input.setAttribute('list','climate-'+(domain===true?'sensor':domain));if(domain==='action')input.addEventListener('focus',()=>this._fillActionList(input.value.trim()));else if(domain===true||domain==='sensor'||domain==='weather')input.addEventListener('focus',()=>this._fillList(domain===true?'sensor':domain),{once:true});}
   const hint=el('p','help');hint.hidden=true;
   const validate=()=>{
    const text=input.value.trim();
    if(domain&&text&&!/^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/.test(text))return this._fieldError(input,tr('Bitte eine vollständige Entitäts-ID wie sensor.wohnzimmer_temperatur eingeben.'));
    this._fieldError(input);
-   if(domain&&text&&this._hass?.states){const state=this._hass.states[text];hint.textContent=!state?tr('Diese Entität wurde aktuell nicht gefunden. Die Zuordnung kann trotzdem gespeichert werden.'):['unknown','unavailable'].includes(state.state)?tr('Entität vorhanden, aktuell ohne verfügbaren Wert. Die Zuordnung bleibt erhalten.'):'';hint.hidden=!hint.textContent;}
+   if(domain&&text&&this._hass?.states){const state=this._hass.states[text];hint.textContent=!state?tr('Diese Entität wurde aktuell nicht gefunden. Die Zuordnung kann trotzdem gespeichert werden.'):domain==='action'&&!this._isActionSensor(text)?tr('Dieser Sensor ist kein FreshAirIQ-Aktionssensor. Die Zuordnung kann trotzdem gespeichert werden.'):['unknown','unavailable'].includes(state.state)?tr('Entität vorhanden, aktuell ohne verfügbaren Wert. Die Zuordnung bleibt erhalten.'):'';hint.hidden=!hint.textContent;}
    else hint.hidden=true;
    return true;
   };

@@ -63,10 +63,14 @@
    row.append(input,reset);label.append(row);shadow.append(label);this._fieldError(input);
    shadow.append(el('p','help',tr('Nur den CSS-Schattenwert eingeben, keine Regel oder Semikolons. Unvollständige Werte werden nicht auf die Vorschau angewendet.')));
   }
-  const act=this._panel(panel,'appearance-action',tr('Kartenhintergrund nach Empfehlung'));
-  act.append(el('p','help',tr('Färbt die ganze Karte nach der Empfehlung ein, damit Räume mit Handlungsbedarf beim Scrollen auffallen. Standard: Lüften rot, Schließen hellorange; alle anderen Empfehlungen behalten den normalen Hintergrund. Bei mehreren Räumen gilt die wichtigste Empfehlung. Die Textfarbe passt sich an; FreshAirIQ-Berechnungen bleiben unverändert. Ausschalten behält die Farben bei.')));
-  this._check(act,tr('Kartenhintergrund nach Empfehlung färben'),get('action_background.enabled')===true,value=>{if(write('action_background.enabled',value?true:undefined))this._render();});
+  const run=this._panel(panel,'appearance-running',tr('Laufende Lüftung'));
+  run.append(el('p','help',tr('Während der Lüftung pulsiert die Empfehlungskachel, ein Balken zeigt den Fortschritt. Die Restzeit steht in der Raumzeile.')));
+  this._check(run,tr('Laufende Lüftung anzeigen'),get('ventilation_indicator')!==false,value=>{if(write('ventilation_indicator',value?undefined:false))this._render();});
+  const act=this._panel(panel,'appearance-action',tr('Hintergrund nach Empfehlung'));
+  act.append(el('p','help',tr('Färbt die Karte oder einen Raum nach der Empfehlung ein. Standard: Lüften rot, Schließen hellorange, alles andere neutral. Die Textfarbe passt sich an. Ausschalten behält die Farben.')));
+  this._check(act,tr('Nach Empfehlung einfärben'),get('action_background.enabled')===true,value=>{if(write('action_background.enabled',value?true:undefined))this._render();});
   const ac=el('fieldset','dependent-controls');ac.disabled=get('action_background.enabled')!==true;act.append(ac);
+  this._select(ac,tr('Bereich der Färbung'),get('action_background.scope')==='room'?'room':'card',[['card',tr('Gesamte Karte (wichtigste Empfehlung)')],['room',tr('Nur der jeweilige Raum')]],value=>{if(write('action_background.scope',value==='room'?'room':undefined))this._render();});
   for(const[action,label]of Object.entries(ACTIONS)){
    if(action==='unknown')continue;
    const path='action_background.colors.'+action,fallback=ACTION_BACKGROUND_DEFAULTS[action]??'',stored=get(path);

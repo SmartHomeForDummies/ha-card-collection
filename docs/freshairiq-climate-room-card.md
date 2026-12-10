@@ -62,7 +62,7 @@ Group buttons are named after their scope: **Reset colors**, **Reset spacing**, 
 
 Room options: `recommendation_entity`, optional `name`, `icon`, and your own sensors `temperature_entity`, `absolute_humidity_entity`, `mould_entity`, `humidity_entity`. Name, icon and values come from the payload unless you replace them. A room can also override `show_room_heading`, `show_details`, `details_label_mode`, `hide_missing_details` and `detail_fields`. Additional measurement points under `children` remain available through YAML; without their own overrides they use the indoor defaults, not the overrides of their parent room.
 
-Editor path: **Indoor → Rooms → Room n**: action sensor, **Name and icon**, **Replace measurement sensors** and **Deviate from defaults**.
+Editor path: **Indoor → Rooms → Room n**: action sensor (suggestions: FreshAirIQ action sensors with room name only, already used ones hidden), **Name and icon**, **Replace measurement sensors** and **Deviate from defaults**.
 
 ## Headings, details and labels
 
@@ -84,6 +84,8 @@ Keys under `indoor` apply to all indoor rooms unless a room overrides them; `out
 | `room_name` | Room name |
 | `details` | `Details` |
 | `auto_hide_empty` | Like `auto`; additionally no fallback name row if no details can be shown and the heading is hidden |
+
+Details are grouped (room climate, ventilation & forecast, window & ventilation event, moisture sources, data quality & learning); headings appear from two visible groups. Clicking a value opens its history. The entity comes from the payload (`<field>_entity_id`), a room's own sensor or the action sensor's device; window contacts show their state on the right. The opening state is not clickable.
 
 Default detail fields: `reason`, `humidity`, `delta_g_m3`, `surface_rh`, `opening_state`, `measurement_frame_reason`. Zero values stay visible; session fields need an active ventilation, CO₂ needs an available measurement.
 
@@ -223,21 +225,26 @@ There is no fixed tile height: it is the text height plus twice the vertical pad
 | `floating` | `0 12px 32px rgba(0, 0, 0, 0.35)` |
 | `custom` | A valid CSS value under `shadow.value` |
 
-### Card background by recommendation
+### Background by recommendation
 
-Colors the whole card according to the recommendation so that a room that needs action stands out while scrolling. Off by default.
+Colors the card or a single room according to the recommendation so that a room that needs action stands out while scrolling. Off by default.
 
 ```yaml
 appearance:
   action_background:
     enabled: true
+    scope: card         # card (default) or room
     colors:             # optional, only differences from the defaults
       ventilate: "#FF9999"
       close: "#FFCC80"
       wait: "#FFF3C4"
 ```
 
-Defaults: `ventilate` red `#ff9999`, `close` light orange `#ffcc80`; every other recommendation keeps the normal background. An empty value (`""`) switches a default off. With several rooms in one card the most important recommendation wins (ventilate, open fully, ventilate indirectly, ventilate for cooling, close, keep ventilating, do not ventilate, check sensor, monitor only, wait, OK). Text color, secondary text and dividers adapt automatically. Path: **Appearance → Card background by recommendation**. It takes precedence over the configured card background while it applies.
+Defaults: `ventilate` red `#ff9999`, `close` light orange `#ffcc80`; every other recommendation keeps the normal background. An empty value (`""`) switches a default off. `scope: card` colors the whole card; with several rooms the most important recommendation wins (ventilate, open fully, ventilate indirectly, ventilate for cooling, close, keep ventilating, do not ventilate, check sensor, monitor only, wait, OK). Text color, secondary text and dividers adapt automatically. `scope: room` colors only the background of the respective room. Path: **Appearance → Background by recommendation** (option **Area to color**). It takes precedence over the configured card background while it applies.
+
+### Running ventilation
+
+During ventilation (`active`) the recommendation tile pulses, a bar shows progress towards the recommended duration, and the time left appears in the room line. Switch off with `appearance.ventilation_indicator: false` (editor: **Appearance → Show ventilation in progress**). The pulse is skipped when reduced motion is set in the system.
 
 ## Full example
 

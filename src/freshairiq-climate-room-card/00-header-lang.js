@@ -1,6 +1,6 @@
-// SHFD FreshAirIQ Raumkarte | ha-card-collection | 0.8.0
+// SHFD FreshAirIQ Raumkarte | ha-card-collection | 0.9.0
 // Innen und Außen mit getrennten Messwert-, Farb- und Kacheleinstellungen.
-const VERSION='0.8.0';
+const VERSION='0.9.0';
 // Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch. Die deutschen Texte stehen im Code, EN (unten) enthält die englischen Entsprechungen.
 let LANG=null;
 const langOf=h=>{const l=h?.locale?.language??h?.language;return typeof l==='string'&&l?(l.toLowerCase().startsWith('de')?'de':'en'):null;};
