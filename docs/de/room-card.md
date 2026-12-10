@@ -19,7 +19,7 @@ Manuell: `/local/ha-card-collection/ha-card-collection.js`. Bei dieser Installat
 Wähle SHFD Raumkarte im Kartenwähler oder verwende:
 
 ```yaml
-type: custom:raum-karte
+type: custom:shfd-room-card
 raum: Wohnzimmer
 status_items:
   - entity: binary_sensor.wohnzimmer_fenster
@@ -29,6 +29,8 @@ lampen:
   - entity: light.wohnzimmer_decke
     name: Deckenlicht
 ```
+
+`custom:raum-karte` funktioniert für bestehende Dashboards weiter, empfohlen ist aber `custom:shfd-room-card`.
 
 ## Vorschau im Kartenwähler
 

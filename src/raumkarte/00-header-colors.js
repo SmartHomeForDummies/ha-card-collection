@@ -1,7 +1,7 @@
 /*
  * SHFD Room Card
  *
- * Card type: custom:raum-karte
+ * Card type: custom:shfd-room-card (alias: custom:raum-karte)
  *
  * Dependencies:
  * - Mushroom

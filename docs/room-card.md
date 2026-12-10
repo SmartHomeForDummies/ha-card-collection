@@ -19,7 +19,7 @@ Manual installation: `/local/ha-card-collection/ha-card-collection.js`. Do not a
 Select SHFD Raumkarte in the picker or use:
 
 ```yaml
-type: custom:raum-karte
+type: custom:shfd-room-card
 raum: Living Room
 status_items:
   - entity: binary_sensor.living_room_window
@@ -29,6 +29,8 @@ lampen:
   - entity: light.living_room_ceiling
     name: Ceiling
 ```
+
+`custom:raum-karte` still works as an alias for existing dashboards, but `custom:shfd-room-card` is recommended.
 
 ## Card-picker preview
 

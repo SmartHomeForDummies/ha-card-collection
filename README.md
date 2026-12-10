@@ -122,7 +122,7 @@ Reload the browser page after installation.
 Select **SHFD Raumkarte** in the card picker, or add a manual card:
 
 ```yaml
-type: custom:raum-karte
+type: custom:shfd-room-card
 raum: Living Room
 ```
 

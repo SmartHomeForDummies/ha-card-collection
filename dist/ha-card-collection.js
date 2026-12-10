@@ -10,10 +10,10 @@ function versionedUrl(filename) {
 
 await import(versionedUrl("./raumkarte.js"));
 
-const RoomCard = customElements.get("raum-karte");
+const RoomCard = customElements.get("shfd-room-card");
 if (RoomCard) {
   RoomCard.getConfigElement = async function () {
-    return document.createElement("raum-karte-editor");
+    return document.createElement("shfd-room-card-editor");
   };
 }
 
@@ -22,6 +22,3 @@ await import(versionedUrl("./freshairiq-card-picker.js"));
 await import(versionedUrl("./shfd-markdown-table-card-picker.js"));
 await import(versionedUrl("./room-tile-card-picker.js"));
 
-for (const card of window.customCards || []) {
-  if (card.type === "custom:raum-karte") card.type = "raum-karte";
-}

@@ -363,5 +363,9 @@
 }
 
 if (!customElements.get("raum-karte-editor")) {
-  customElements.define("raum-karte-editor", RaumKarteEditor);
+  customElements.define("raum-karte-editor", class extends RaumKarteEditor {});
+}
+
+if (!customElements.get("shfd-room-card-editor")) {
+  customElements.define("shfd-room-card-editor", RaumKarteEditor);
 }

@@ -1,7 +1,7 @@
 /*
  * SHFD Room Card
  *
- * Card type: custom:raum-karte
+ * Card type: custom:shfd-room-card (alias: custom:raum-karte)
  *
  * Dependencies:
  * - Mushroom
@@ -168,12 +168,12 @@ class RaumKarte extends HTMLElement {
   }
 
   static getConfigElement() {
-    return document.createElement("raum-karte-editor");
+    return document.createElement("shfd-room-card-editor");
   }
 
   static getStubConfig() {
     return {
-      type: "custom:raum-karte",
+      type: "custom:shfd-room-card",
       raum: "Neuer Raum",
       anwesenheit: "",
       status_items: [],
@@ -1354,19 +1354,24 @@ class RaumKarte extends HTMLElement {
   }
 }
 
+if (!customElements.get("shfd-room-card")) {
+  customElements.define("shfd-room-card", RaumKarte);
+}
+
+/* Alias: bestehende Dashboards mit "custom:raum-karte" laufen weiter. */
 if (!customElements.get("raum-karte")) {
-  customElements.define("raum-karte", RaumKarte);
+  customElements.define("raum-karte", class extends RaumKarte {});
 }
 
 window.customCards = window.customCards || [];
 
 if (
   !window.customCards.some(
-    (card) => card.type === "custom:raum-karte"
+    (card) => card.type === "shfd-room-card"
   )
 ) {
   window.customCards.push({
-    type: "custom:raum-karte",
+    type: "shfd-room-card",
     name: "Raumkarte",
     description:
       "Dashboard-unabhängige Raumkarte mit Status, Licht, Szenen, " +
@@ -1526,7 +1531,7 @@ class RaumKarteEditor extends HTMLElement {
 
     this._config = {
       ...config,
-      type: "custom:raum-karte",
+      type: config?.type === "custom:raum-karte" ? "custom:raum-karte" : "custom:shfd-room-card",
     };
 
     if (!unchanged || !this._rendered) {
@@ -3353,5 +3358,9 @@ class RaumKarteEditor extends HTMLElement {
 }
 
 if (!customElements.get("raum-karte-editor")) {
-  customElements.define("raum-karte-editor", RaumKarteEditor);
+  customElements.define("raum-karte-editor", class extends RaumKarteEditor {});
+}
+
+if (!customElements.get("shfd-room-card-editor")) {
+  customElements.define("shfd-room-card-editor", RaumKarteEditor);
 }

@@ -9,8 +9,9 @@ const cardUrl = new URL("./raumkarte.js", import.meta.url);
 if (version) cardUrl.searchParams.set("v", version);
 await import(cardUrl.href);
 
-const TYPE = "custom:raum-karte";
-const Card = customElements.get("raum-karte");
+const TYPE = "shfd-room-card";
+const LEGACY_TYPES = ["custom:raum-karte", "raum-karte", "custom:shfd-room-card"];
+const Card = customElements.get("shfd-room-card");
 if (!Card) throw new Error("SHFD Raumkarte was not registered.");
 const BASE_STUB = Symbol.for("shfd.raumkarte.picker.baseStub");
 if (!Card[BASE_STUB]) Card[BASE_STUB] = Card.getStubConfig.bind(Card);
@@ -146,7 +147,7 @@ export function buildRoomPreviewConfig(hass, stub = baseStubConfig()) {
   const selected = winner ? winner.selected : choose(candidates).selected;
   const areaName = winner ? areas.get(winner.areaId)?.name : null;
   const config = {
-    ...structuredClone(stub), type: TYPE,
+    ...structuredClone(stub), type: "custom:" + TYPE,
     raum: typeof areaName === "string" && areaName.trim() ? areaName.trim() : "Raumübersicht",
     anwesenheit: "", status_items: [], wecker: [], szenen: [], lampen: [], schalter: [],
     rolllaeden: [], thermostate: [], mediaplayer: [], custom_sections: [],
@@ -166,7 +167,7 @@ export function buildRoomPreviewConfig(hass, stub = baseStubConfig()) {
 }
 Card.getStubConfig = function (hass) { return buildRoomPreviewConfig(hass); };
 window.customCards = window.customCards || [];
-const matching = window.customCards.filter(card => card.type === TYPE || card.type === "raum-karte");
+const matching = window.customCards.filter(card => card.type === TYPE || LEGACY_TYPES.includes(card.type));
 const pickerOptions = {
   type: TYPE, name: "SHFD Raumkarte", preview: true,
   description: "Raumkarte mit echten Beispiel-Entitäten aus einem gemeinsamen Bereich, Status, Licht und optional Heizung oder Rollladen.",

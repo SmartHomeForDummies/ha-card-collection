@@ -13,7 +13,7 @@ class RaumKarteEditor extends HTMLElement {
 
     this._config = {
       ...config,
-      type: "custom:raum-karte",
+      type: config?.type === "custom:raum-karte" ? "custom:raum-karte" : "custom:shfd-room-card",
     };
 
     if (!unchanged || !this._rendered) {
