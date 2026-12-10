@@ -1,0 +1,53 @@
+name: Markdown table card build check
+
+on:
+  push:
+    paths:
+      - "src/shfd-markdown-table-card/**"
+      - "scripts/build-markdown-table-card.mjs"
+      - "scripts/check-i18n.mjs"
+      - "dist/shfd-markdown-table-card.js"
+      - ".github/workflows/markdown-table-card-build-check.yml"
+  pull_request:
+    paths:
+      - "src/shfd-markdown-table-card/**"
+      - "scripts/build-markdown-table-card.mjs"
+      - "scripts/check-i18n.mjs"
+      - "dist/shfd-markdown-table-card.js"
+      - ".github/workflows/markdown-table-card-build-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  markdown-table-card-build:
+    name: dist/shfd-markdown-table-card.js matches src/shfd-markdown-table-card
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build Markdown Table Card from source modules
+        shell: bash
+        run: node scripts/build-markdown-table-card.mjs "$RUNNER_TEMP/markdown-table-card.built.js"
+      - name: Compare build with dist/shfd-markdown-table-card.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          if cmp -s "$RUNNER_TEMP/markdown-table-card.built.js" dist/shfd-markdown-table-card.js; then
+            echo "dist/shfd-markdown-table-card.js matches the build from src/shfd-markdown-table-card."
+          else
+            echo "::error file=dist/shfd-markdown-table-card.js::dist/shfd-markdown-table-card.js differs from the build of src/shfd-markdown-table-card. Run: node scripts/build-markdown-table-card.mjs"
+            diff -u dist/shfd-markdown-table-card.js "$RUNNER_TEMP/markdown-table-card.built.js" | head -n 80 || true
+            exit 1
+          fi
+      - name: Check built file syntax
+        shell: bash
+        run: node --input-type=module --check < "$RUNNER_TEMP/markdown-table-card.built.js"
+      - name: Check language tables
+        shell: bash
+        run: node scripts/check-i18n.mjs
