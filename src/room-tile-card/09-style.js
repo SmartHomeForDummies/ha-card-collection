@@ -71,6 +71,7 @@ const STYLE = `
     position: relative; aspect-ratio: 1 / 1; overflow: hidden; box-sizing: border-box;
     container-type: inline-size;
     border-radius: var(--hrc-radius); background: var(--hrc-bg);
+    background-image: var(--hrc-img, none); background-size: var(--hrc-img-size, cover); background-position: var(--hrc-img-pos, center); background-repeat: no-repeat;
     border: var(--hrc-border); box-shadow: var(--hrc-shadow);
     -webkit-backdrop-filter: var(--hrc-blur, none); backdrop-filter: var(--hrc-blur, none);
     cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;

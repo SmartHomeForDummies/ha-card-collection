@@ -1,4 +1,4 @@
-/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.10.0
+/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.11.0
    Raumkachel mit Thermostat, Garagentor oder Sensor-Wert im Zentrum (eigenständig, ohne button-card)
 
    Aufbau der Datei:
@@ -28,7 +28,7 @@
    Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch.
    Tastatur: Tab erreicht alle Symbole; Enter/Leertaste = Tippen, Umschalt + Enter/Leertaste = langer Druck; Escape schließt Popups. */
 
-const VERSION = '0.10.0';
+const VERSION = '0.11.0';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -445,6 +445,7 @@ const USER_PATH = {
   ring_width: 'appearance.ring_width', center_scale: 'appearance.center_scale', sub_row: 'appearance.sub_row',
   card_radius: 'appearance.radius', card_border_width: 'appearance.border_width', card_border_color: 'appearance.border_color',
   card_background: 'appearance.background', card_opacity: 'appearance.opacity', card_blur: 'appearance.blur', card_shadow: 'appearance.shadow',
+  card_image: 'appearance.image', card_image_size: 'appearance.image_size', card_image_position: 'appearance.image_position', card_image_dim: 'appearance.image_dim',
 };
 const INTERNAL_KEY = Object.fromEntries(Object.entries(USER_PATH).map(([k, p]) => [p, k]));
 const USER_ORDER = ['type', 'mode', 'thermostats', 'door', 'confirm_open', 'sensor', 'room', 'temperature', 'humidity', 'vent', 'vent_aware', 'windows', 'covers', 'motion', 'schedule', 'schedule_enabled', 'comfort', 'eco', 'light_labels', 'scene_labels', 'switch_labels', 'power_labels', 'battery_labels', 'media_labels', 'safety_labels', 'heat_label', 'labels_exclude', 'light_exclude_labels', 'scene_exclude_labels', 'switch_exclude_labels', 'power_exclude_labels', 'battery_exclude_labels', 'media_exclude_labels', 'safety_exclude_labels', 'heat_exclude_labels', 'window_labels', 'window_exclude_labels', 'cover_labels', 'cover_exclude_labels', 'motion_labels', 'motion_exclude_labels', 'batteries', 'outdoor', 'warn_after', 'alert_after', 'slots', 'colors', 'icons', 'appearance'];
@@ -898,6 +899,7 @@ const STYLE = `
     position: relative; aspect-ratio: 1 / 1; overflow: hidden; box-sizing: border-box;
     container-type: inline-size;
     border-radius: var(--hrc-radius); background: var(--hrc-bg);
+    background-image: var(--hrc-img, none); background-size: var(--hrc-img-size, cover); background-position: var(--hrc-img-pos, center); background-repeat: no-repeat;
     border: var(--hrc-border); box-shadow: var(--hrc-shadow);
     -webkit-backdrop-filter: var(--hrc-blur, none); backdrop-filter: var(--hrc-blur, none);
     cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
@@ -1734,6 +1736,20 @@ class RoomTileCard extends HTMLElement {
     set('--hrc-bg', alpha === null || alpha >= 100 ? null : `color-mix(in srgb, var(--hrc-bg-base) ${alpha}%, transparent)`);
     set('--hrc-blur', blur ? `blur(${blur}px)` : null);
     set('--hrc-shadow', c.card_shadow === false ? 'none' : null);
+    // Hintergrundbild: nur lokale Pfade (/local/, /media/, /api/image/); darüber Abdunklung und Hintergrundfarbe als Filter
+    const img = typeof c.card_image === 'string' ? c.card_image.trim() : '';
+    const okImg = /^\/(local|media|api\/image)\/[\w\-./%~]+$/.test(img) && !img.includes('..');
+    if (okImg) {
+      const dim = num(c.card_image_dim, 0, 90) ?? 30;
+      const tint = alpha === null ? 'transparent' : `color-mix(in srgb, var(--hrc-bg-base) ${alpha}%, transparent)`;
+      set('--hrc-img', `linear-gradient(${tint}, ${tint}), linear-gradient(rgba(0,0,0,${dim / 100}), rgba(0,0,0,${dim / 100})), url("${img}")`);
+      set('--hrc-img-size', c.card_image_size === 'contain' ? 'contain' : 'cover');
+      const pos = { center: 'center', top: 'top', bottom: 'bottom', left: 'left', right: 'right', top_left: 'top left', top_right: 'top right', bottom_left: 'bottom left', bottom_right: 'bottom right' };
+      set('--hrc-img-pos', pos[c.card_image_position] || null);
+      set('--hrc-bg', 'var(--hrc-bg-base)');
+    } else {
+      ['--hrc-img', '--hrc-img-size', '--hrc-img-pos'].forEach((k) => set(k, null));
+    }
     // Schrift: Schrift-Stapel aus FONT_STACKS oder eigener Name (Zeichen, die CSS verändern könnten, werden entfernt); „theme“ = Schrift des Dashboards
     const custom = typeof c.font_custom === 'string' ? c.font_custom.replace(/[^\p{L}\p{N}\s,'"-]/gu, '').trim() : '';
     set('--hrc-font', FONT_STACKS[c.font] || (c.font === 'custom' && custom ? `${custom}, sans-serif` : null));
@@ -2645,7 +2661,10 @@ class RoomTileCard extends HTMLElement {
       const r = renderers[s.type];
       if (!r) return;
       const pos = SLOT_POS[id];
-      slotsHtml += r(`left:${pos.x}%;top:${pos.y}%`, s, id);
+      // Große Symbol-Texte oder Symbole: untere Positionen nach oben schieben, damit Text nicht aus der Karte ragt (Standardwerte bleiben unverändert)
+      const grow = ((S - DEFAULT_ICON_SIZE) * 1.2 + (TS - DEFAULT_TEXT_SIZE)) / 4;
+      const lift = pos.y >= 80 && grow > 0 ? grow + 1.5 : 0;
+      slotsHtml += r(`left:${pos.x}%;top:${Math.round((pos.y - lift) * 10) / 10}%`, s, id);
     });
 
     // Lüftungsempfehlung (optional, in jedem Modus): im Thermostat- und im Sensor-Modus unter dem Fenster-Symbol, im Garagen-Modus unter dem Status
@@ -2823,7 +2842,7 @@ const ED = {
       icon_size: 'Größe der Symbole', text_size: 'Größe der Symbol-Texte',
       icon_temp: 'Icon (Temperatur)', icon_humidity: 'Icon (Luftfeuchtigkeit)',
       icon_comfort: 'Icon (Komfort)', icon_eco: 'Icon (Eco)',
-      card_border_color: 'Rahmenfarbe', card_background: 'Hintergrundfarbe', card_radius: 'Eckenradius', card_border_width: 'Rahmenbreite', card_opacity: 'Deckkraft des Hintergrunds', card_blur: 'Weichzeichnung dahinter', card_shadow: 'Schatten und Leuchten',
+      card_border_color: 'Rahmenfarbe', card_image: 'Hintergrundbild', card_image_size: 'Bildgröße', card_image_position: 'Bildposition', card_image_dim: 'Abdunklung des Bildes', card_background: 'Hintergrundfarbe', card_radius: 'Eckenradius', card_border_width: 'Rahmenbreite', card_opacity: 'Deckkraft des Hintergrunds', card_blur: 'Weichzeichnung dahinter', card_shadow: 'Schatten und Leuchten',
       icon_vent: 'Icon (Lüftungsempfehlung)', icon_risk_cold: 'Icon (Kälte)', icon_risk_heat: 'Icon (Hitze)', icon_risk_low: 'Icon (Raum zu kalt)',
     },
     helpers: {
@@ -2841,6 +2860,8 @@ const ED = {
       ring_width: 'Standard 4. 0 blendet den Ring aus.',
       center_scale: 'Skaliert Wert, Icon und Zeile in der Mitte, in allen Modi. Standard 100 %.',
       sub_row: 'Zeigt Temperatur und Luftfeuchte unter dem Wert.',
+      card_image: 'Pfad zu einem Bild im Ordner www, z. B. /local/weihnachten/baum.jpg. Leer = kein Bild.',
+      card_image_dim: 'Dunkelt das Bild ab, damit Werte lesbar bleiben. Standard 30 %.',
       card_radius: 'Leer = Standard (24 im dunklen Design, Radius des Themes im Theme-Design). 0 bis 50.',
       card_border_width: 'Leer = Standard (1). 0 blendet den Rahmen aus.',
       card_opacity: 'Unter 100 % scheint der Hintergrund durch. Das Popup bleibt deckend.',
@@ -2908,6 +2929,8 @@ const ED = {
     ringNumTitle: 'Farben des Rings', ringNumInfo: 'Farbe des Rings nach Wert: „ab Wert“, darunter die Grundfarbe. Ohne eigene Bereiche gelten die Vorschläge der Voreinstellung.',
     batSharedSlot: 'Gilt auch für Positionen vom Typ „Batterie“.', batSharedThermo: 'Gilt auch für die Batterie-Anzeige der Thermostate.',
     sensorPresets: { temperature: 'Temperatur', humidity: 'Luftfeuchtigkeit', co2: 'Luftqualität (CO₂)', power: 'Leistung', custom: 'Eigener Sensor' },
+    imageSizes: { cover: 'Füllen', contain: 'Ganz zeigen' },
+    imagePositions: { center: 'Mitte', top: 'Oben', bottom: 'Unten', left: 'Links', right: 'Rechts', top_left: 'Oben links', top_right: 'Oben rechts', bottom_left: 'Unten links', bottom_right: 'Unten rechts' },
     iconStyles: { none: 'Ohne Hintergrund', circle: 'Rund', rounded: 'Abgerundet' },
     fonts: { theme: 'Dashboard (Standard)', sans: 'Serifenlos', rounded: 'Rund', serif: 'Serif', mono: 'Monospace', condensed: 'Schmal', custom: 'Eigene …' },
     weights: { 300: 'Dünn (300)', 400: 'Normal (400)', 500: 'Mittel (500)', 600: 'Halbfett (600, Standard)', 700: 'Fett (700)' },
@@ -3015,7 +3038,7 @@ const ED = {
       icon_size: 'Icon size', text_size: 'Icon text size',
       icon_temp: 'Icon (temperature)', icon_humidity: 'Icon (humidity)',
       icon_comfort: 'Icon (comfort)', icon_eco: 'Icon (eco)',
-      card_border_color: 'Border color', card_background: 'Background color', card_radius: 'Corner radius', card_border_width: 'Border width', card_opacity: 'Background opacity', card_blur: 'Blur behind the card', card_shadow: 'Shadow and glow',
+      card_border_color: 'Border color', card_image: 'Background image', card_image_size: 'Image size', card_image_position: 'Image position', card_image_dim: 'Image dimming', card_background: 'Background color', card_radius: 'Corner radius', card_border_width: 'Border width', card_opacity: 'Background opacity', card_blur: 'Blur behind the card', card_shadow: 'Shadow and glow',
       icon_vent: 'Icon (ventilation recommendation)', icon_risk_cold: 'Icon (cold)', icon_risk_heat: 'Icon (heat)', icon_risk_low: 'Icon (room too cold)',
     },
     helpers: {
@@ -3033,6 +3056,8 @@ const ED = {
       ring_width: 'Default 4. 0 hides the ring.',
       center_scale: 'Scales value, icon and row in the center, in all modes. Default 100 %.',
       sub_row: 'Shows temperature and humidity below the value.',
+      card_image: 'Path to an image in the www folder, e.g. /local/xmas/tree.jpg. Empty = no image.',
+      card_image_dim: 'Darkens the image so values stay readable. Default 30 %.',
       card_radius: 'Empty = default (24 in the dark design, the theme radius in the theme design). 0 to 50.',
       card_border_width: 'Empty = default (1). 0 hides the border.',
       card_opacity: 'Below 100 % the background shows through. The popup stays opaque.',
@@ -3100,6 +3125,8 @@ const ED = {
     ringNumTitle: 'Ring colors', ringNumInfo: 'Color of the ring by value: “from value”, with the base color below. Without custom ranges, the suggestions of the preset apply.',
     batSharedSlot: 'Also applies to positions of type “Battery”.', batSharedThermo: 'Also applies to the battery display of the thermostats.',
     sensorPresets: { temperature: 'Temperature', humidity: 'Humidity', co2: 'Air quality (CO₂)', power: 'Power', custom: 'Custom sensor' },
+    imageSizes: { cover: 'Fill', contain: 'Show whole' },
+    imagePositions: { center: 'Center', top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right', top_left: 'Top left', top_right: 'Top right', bottom_left: 'Bottom left', bottom_right: 'Bottom right' },
     iconStyles: { none: 'No background', circle: 'Round', rounded: 'Rounded' },
     fonts: { theme: 'Dashboard (default)', sans: 'Sans-serif', rounded: 'Rounded', serif: 'Serif', mono: 'Monospace', condensed: 'Condensed', custom: 'Custom …' },
     weights: { 300: 'Light (300)', 400: 'Regular (400)', 500: 'Medium (500)', 600: 'Semi-bold (600, default)', 700: 'Bold (700)' },
@@ -3190,6 +3217,7 @@ const ED = {
 const APPEARANCE_RESET_KEYS = [
   'design', 'accent', 'icon_size', 'text_size', 'icon_style', 'font', 'font_custom', 'value_weight', 'ring_width', 'center_scale', 'sub_row', 'temp_buttons',
   'card_radius', 'card_border_width', 'card_border_color', 'card_background', 'card_opacity', 'card_blur', 'card_shadow',
+  'card_image', 'card_image_size', 'card_image_position', 'card_image_dim',
 ];
 // Felder mit Einschluss-Labels je Gruppe
 const LABEL_INCLUDE_KEYS = new Set([...Object.values(GROUP_DEFS).map((d) => d.labels), 'heat_label', 'window_labels', 'cover_labels', 'motion_labels']);
@@ -4069,7 +4097,7 @@ class RoomTileCardEditor extends HTMLElement {
   _renderStyleColors() {
     const c = this._config;
     const dark = c.design !== 'theme';
-    const keys = ['card_radius', 'card_border_width', 'card_opacity', 'card_blur', 'card_border_color', 'card_background'];
+    const keys = ['card_radius', 'card_border_width', 'card_opacity', 'card_blur', 'card_border_color', 'card_background', 'card_image', 'card_image_size', 'card_image_position', 'card_image_dim'];
     const set = keys.some((k) => c[k] !== undefined) || c.card_shadow === false;
     this._section(this._styleBox, '_styleKey', true, [dark, c.card_border_color || null, c.card_background || null, set, c.accent || null], (ed) => {
       const body = this._detail(this._styleBox, 'cardstyle', ed.styleColorsTitle, !!(c.card_border_color || c.card_background));
@@ -4334,6 +4362,14 @@ class RoomTileCardEditor extends HTMLElement {
         ? [{ name: 'card_blur', selector: { number: { min: 0, max: 40, step: 1, mode: 'slider', unit_of_measurement: 'px' } } }]
         : []),
       { name: 'card_shadow', selector: { boolean: {} } },
+      { name: 'card_image', selector: { text: {} } },
+      ...(cfg.card_image ? [
+        twoCols([
+          { name: 'card_image_size', selector: { select: { mode: 'dropdown', options: ['cover', 'contain'].map((v) => ({ value: v, label: ed.imageSizes[v] })) } } },
+          { name: 'card_image_position', selector: { select: { mode: 'dropdown', options: Object.keys(ed.imagePositions).map((v) => ({ value: v, label: ed.imagePositions[v] })) } } },
+        ]),
+        { name: 'card_image_dim', selector: { number: { min: 0, max: 90, step: 5, mode: 'slider', unit_of_measurement: '%' } } },
+      ] : []),
     ];
     return { top, room, spec, sensA, sensB, rest, hum, heat, vent, rest2, rest3, labels, look, view, card };
   }

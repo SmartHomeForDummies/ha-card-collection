@@ -191,7 +191,7 @@
   _renderStyleColors() {
     const c = this._config;
     const dark = c.design !== 'theme';
-    const keys = ['card_radius', 'card_border_width', 'card_opacity', 'card_blur', 'card_border_color', 'card_background'];
+    const keys = ['card_radius', 'card_border_width', 'card_opacity', 'card_blur', 'card_border_color', 'card_background', 'card_image', 'card_image_size', 'card_image_position', 'card_image_dim'];
     const set = keys.some((k) => c[k] !== undefined) || c.card_shadow === false;
     this._section(this._styleBox, '_styleKey', true, [dark, c.card_border_color || null, c.card_background || null, set, c.accent || null], (ed) => {
       const body = this._detail(this._styleBox, 'cardstyle', ed.styleColorsTitle, !!(c.card_border_color || c.card_background));

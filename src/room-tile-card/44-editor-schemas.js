@@ -247,6 +247,14 @@
         ? [{ name: 'card_blur', selector: { number: { min: 0, max: 40, step: 1, mode: 'slider', unit_of_measurement: 'px' } } }]
         : []),
       { name: 'card_shadow', selector: { boolean: {} } },
+      { name: 'card_image', selector: { text: {} } },
+      ...(cfg.card_image ? [
+        twoCols([
+          { name: 'card_image_size', selector: { select: { mode: 'dropdown', options: ['cover', 'contain'].map((v) => ({ value: v, label: ed.imageSizes[v] })) } } },
+          { name: 'card_image_position', selector: { select: { mode: 'dropdown', options: Object.keys(ed.imagePositions).map((v) => ({ value: v, label: ed.imagePositions[v] })) } } },
+        ]),
+        { name: 'card_image_dim', selector: { number: { min: 0, max: 90, step: 5, mode: 'slider', unit_of_measurement: '%' } } },
+      ] : []),
     ];
     return { top, room, spec, sensA, sensB, rest, hum, heat, vent, rest2, rest3, labels, look, view, card };
   }

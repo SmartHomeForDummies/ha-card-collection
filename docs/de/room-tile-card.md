@@ -2,7 +2,7 @@
 
 [English](../room-tile-card.md) · [Deutsch](room-tile-card.md)
 
-Dokumentation für den Entwicklungsstand 0.10.0.
+Dokumentation für den Entwicklungsstand 0.11.0.
 
 Raumkachel mit Thermostat, Garagentor oder Sensorwert in der Mitte und vierzehn frei belegbaren Positionen für Licht, Beschattung, Gruppen, eigene Entitäten und Heizungsfunktionen. Enthält Warnungen für offene Fenster und Türen sowie einen visuellen Editor. Mushroom, UIX und button-card sind nicht erforderlich.
 
@@ -280,9 +280,23 @@ Alle folgenden Felder stehen unter `appearance`.
 | `radius` | 0–50 px, Standard 24 bzw. Theme |
 | `border_width`, `border_color` | 0–8 px (Standard 1), 0 ohne Rahmen |
 | `background`, `opacity`, `blur` | Hintergrund, 0–100 % Deckkraft, 0–40 px Hintergrundunschärfe; Glaseffekt braucht Deckkraft unter 100 |
+| `image` | Hintergrundbild: lokaler Pfad, der mit `/local/`, `/media/` oder `/api/image/` beginnt (z. B. `/local/weihnachten/baum.jpg`). Erlaubt sind Buchstaben, Zahlen und `- _ . / % ~`; keine Leerzeichen, Umlaute, Abfragen (`?v=2`) oder Internetadressen. Ungültige Pfade werden ignoriert |
+| `image_size` | `cover` (Standard, füllt die Karte, überstehende Teile werden abgeschnitten) oder `contain` (ganzes Bild, freie Flächen zeigen die Hintergrundfarbe) |
+| `image_position` | `center` (Standard), `top`, `bottom`, `left`, `right`, `top_left`, `top_right`, `bottom_left`, `bottom_right`; bestimmt den sichtbaren Ausschnitt |
+| `image_dim` | 0–90 %, Standard 30; dunkelt das Bild ab, damit Werte lesbar bleiben |
 | `shadow` | `false` entfernt Kartenschatten/Leuchten |
 
 Schriften stammen vom Gerät oder bereits geladenen Dashboard-Ressourcen; fehlende Schriften fallen auf Alternativen zurück. Das Popup bleibt deckend und folgt der Hintergrundfarbe.
+
+**Hintergrundbild:** Die Karte ist quadratisch; am besten passt ein quadratisches Bild (ca. 1000 × 1000 px, unter 300 KB). Als Format funktioniert alles, was der Browser anzeigt (JPG, PNG, WebP, AVIF, GIF, SVG). Mit einem Bild wirkt `background` zusammen mit `opacity` als Farbschleier über dem Bild; ohne `opacity` gibt es keinen Schleier. Das Popup zeigt das Bild nicht. Bei einem alten Bild im Cache hilft eine umbenannte Datei.
+
+```yaml
+appearance:
+  image: /local/weihnachten/baum.jpg
+  image_size: cover
+  image_position: center
+  image_dim: 30
+```
 
 „Darstellung auf Standard zurücksetzen“ verlangt einen zweiten Tipp. Es entfernt Design-, Akzent-, Größen-, Schrift-, Ring- und Kartenstilabweichungen, nicht Entitäten, Positionen, eigene Icons oder Werte-/Slotfarben. Separate Farb-Resets betreffen nur ihren jeweiligen Bereich.
 

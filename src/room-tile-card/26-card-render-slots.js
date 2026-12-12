@@ -288,6 +288,9 @@
       const r = renderers[s.type];
       if (!r) return;
       const pos = SLOT_POS[id];
-      slotsHtml += r(`left:${pos.x}%;top:${pos.y}%`, s, id);
+      // Große Symbol-Texte oder Symbole: untere Positionen nach oben schieben, damit Text nicht aus der Karte ragt (Standardwerte bleiben unverändert)
+      const grow = ((S - DEFAULT_ICON_SIZE) * 1.2 + (TS - DEFAULT_TEXT_SIZE)) / 4;
+      const lift = pos.y >= 80 && grow > 0 ? grow + 1.5 : 0;
+      slotsHtml += r(`left:${pos.x}%;top:${Math.round((pos.y - lift) * 10) / 10}%`, s, id);
     });
 

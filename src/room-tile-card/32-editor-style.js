@@ -3,6 +3,7 @@
 const APPEARANCE_RESET_KEYS = [
   'design', 'accent', 'icon_size', 'text_size', 'icon_style', 'font', 'font_custom', 'value_weight', 'ring_width', 'center_scale', 'sub_row', 'temp_buttons',
   'card_radius', 'card_border_width', 'card_border_color', 'card_background', 'card_opacity', 'card_blur', 'card_shadow',
+  'card_image', 'card_image_size', 'card_image_position', 'card_image_dim',
 ];
 // Felder mit Einschluss-Labels je Gruppe
 const LABEL_INCLUDE_KEYS = new Set([...Object.values(GROUP_DEFS).map((d) => d.labels), 'heat_label', 'window_labels', 'cover_labels', 'motion_labels']);
