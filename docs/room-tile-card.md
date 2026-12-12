@@ -280,9 +280,23 @@ All fields below are under `appearance`.
 | `radius` | 0–50 px, default 24 or theme |
 | `border_width`, `border_color` | 0–8 px (default 1), 0 hides border |
 | `background`, `opacity`, `blur` | Background, 0–100 % opacity, 0–40 px backdrop blur; glass effect requires opacity below 100 |
+| `image` | Background image: local path starting with `/local/`, `/media/` or `/api/image/` (e.g. `/local/xmas/tree.jpg`). Allowed: letters, digits and `- _ . / % ~`; no spaces, umlauts, queries (`?v=2`) or internet URLs. Invalid paths are ignored |
+| `image_size` | `cover` (default, fills the card, overflow is cropped) or `contain` (whole image, free areas show the background color) |
+| `image_position` | `center` (default), `top`, `bottom`, `left`, `right`, `top_left`, `top_right`, `bottom_left`, `bottom_right`; sets the visible section |
+| `image_dim` | 0–90 %, default 30; darkens the image to keep values readable |
 | `shadow` | `false` removes card shadow/glow |
 
 Fonts come from the device or already loaded dashboard resources; unavailable fonts use fallbacks. Popups remain opaque and follow the background color.
+
+**Background image:** The card is square, so a square image (about 1000 × 1000 px, under 300 KB) fits best. Any format the browser can display works (JPG, PNG, WebP, AVIF, GIF, SVG). With an image, `background` together with `opacity` acts as a color veil over the image; without `opacity` there is no veil. The popup does not show the image. If the browser shows an old cached image, rename the file.
+
+```yaml
+appearance:
+  image: /local/xmas/tree.jpg
+  image_size: cover
+  image_position: center
+  image_dim: 30
+```
 
 “Reset appearance to defaults” requires a second tap. It removes design, accent, size, font, ring and card-style overrides, not entities, positions, custom icons or value/slot colors. Separate color resets only affect their respective section.
 
