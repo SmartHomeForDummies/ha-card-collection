@@ -2,7 +2,7 @@
 
 [English](../room-tile-card.md) · [Deutsch](room-tile-card.md)
 
-Dokumentation für den Entwicklungsstand 0.10.0.
+Dokumentation für den Entwicklungsstand 0.11.0.
 
 Raumkachel mit Thermostat, Garagentor oder Sensorwert in der Mitte und vierzehn frei belegbaren Positionen für Licht, Beschattung, Gruppen, eigene Entitäten und Heizungsfunktionen. Enthält Warnungen für offene Fenster und Türen sowie einen visuellen Editor. Mushroom, UIX und button-card sind nicht erforderlich.
 

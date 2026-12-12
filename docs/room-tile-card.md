@@ -2,7 +2,7 @@
 
 [English](room-tile-card.md) · [Deutsch](de/room-tile-card.md)
 
-Documentation for development version 0.10.0.
+Documentation for development version 0.11.0.
 
 Room tile with a thermostat, garage door or sensor value in the center and fourteen assignable positions for lights, shading, groups, custom entities and heating functions. Includes window/door warnings and a visual editor. Mushroom, UIX and button-card are not required.
 
