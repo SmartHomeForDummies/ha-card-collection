@@ -13,29 +13,29 @@ if (!Card) throw new Error("SHFD Markdown Table Card was not registered.");
 export function buildMarkdownTablePreviewConfig() {
   return {
     type: "custom:" + TAG,
-    title: "Beispieltabelle",
-    row_header: "Raum",
+    title: Card.text("sample_title"),
+    row_header: Card.text("sample_row_header"),
     row_count: 2,
     column_count: 2,
     layout: { text: "single", spacing: "compact" },
     appearance: { font_size: 12 },
     columns: [
-      { name: "Temperatur", align: "right" },
+      { name: Card.text("sample_temperature"), align: "right" },
       {
-        name: "Status",
+        name: Card.text("sample_status"),
         rules: {
           mode: "states",
           targets: { icon: true, text: false, background: false },
           states: [
-            { value: "Zu", color: "#4caf50", icon: "mdi:window-closed-variant" },
-            { value: "Offen", color: "#ff9800", icon: "mdi:window-open-variant" }
+            { value: Card.text("sample_closed"), color: "#4caf50", icon: "mdi:window-closed-variant" },
+            { value: Card.text("sample_open"), color: "#ff9800", icon: "mdi:window-open-variant" }
           ]
         }
       }
     ],
     rows: [
-      { name: "Wohnen", cells: [{ type: "text", text: "21,0 °C" }, { type: "text", text: "Zu" }] },
-      { name: "Bad", cells: [{ type: "text", text: "22,4 °C" }, { type: "text", text: "Offen" }] }
+      { name: Card.text("sample_living_room"), cells: [{ type: "text", text: Card.text("sample_temp_living") }, { type: "text", text: Card.text("sample_closed") }] },
+      { name: Card.text("sample_bathroom"), cells: [{ type: "text", text: Card.text("sample_temp_bath") }, { type: "text", text: Card.text("sample_open") }] }
     ]
   };
 }
@@ -45,12 +45,12 @@ window.customCards = window.customCards || [];
 const matching = window.customCards.filter(card => card.type === TAG || card.type === "custom:" + TAG);
 const pickerOptions = {
   type: TAG,
-  name: "SHFD Markdown-Tabelle",
+  get name() { return Card.text("card_name"); },
   preview: true,
-  description: "Tabellen mit Entitäten, Templates, Farben und Icons. Vorschau mit statischen Beispieldaten."
+  get description() { return Card.text("picker_description"); }
 };
 if (matching.length) {
-  Object.assign(matching[0], pickerOptions);
+  Object.defineProperties(matching[0], Object.getOwnPropertyDescriptors(pickerOptions));
   for (const duplicate of matching.slice(1)) {
     const index = window.customCards.indexOf(duplicate);
     if (index >= 0) window.customCards.splice(index, 1);

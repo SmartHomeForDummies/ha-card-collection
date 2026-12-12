@@ -1,15 +1,15 @@
 function effectiveRules(cfg,r,c){return cfg.rows[r].cells[c].rules!==undefined?cfg.rows[r].cells[c].rules:cfg.columns[c].rules;}
 function rawRuleValue(cfg,r,c,hass,template){const cell=cfg.rows[r].cells[c];if(cell.type==='entity'){const s=hass?.states?.[cell.entity];if(!s)return{available:false};const bad=['unknown','unavailable',''].includes(s.state);if(bad&&cell.attribute)return{available:false};const value=cell.attribute?s.attributes?.[cell.attribute]:s.state;return{available:value!==undefined&&value!==null,problematic:bad,value};}if(cell.type==='template')return template?.ready&&!template.error?{available:true,value:template.value}:{available:false};return{available:true,value:cell.text??''};}
 function matchRule(rules,data){if(!rules||rules.enabled===false||!data.available)return null;const mode=rules.mode??'states';let entry;if(mode==='states')entry=(rules.states||[]).find(e=>e.value===String(data.value));else{if(data.problematic)return null;const n=finite(data.value);if(n===null)return null;let limit=-Infinity;for(const e of rules.ranges||[]){const bound=e.above===null?-Infinity:e.above;if(n>=bound&&(!entry||bound>limit)){entry=e;limit=bound;}}}if(!entry)return null;return{entry,targets:{icon:rules.targets?.icon??true,text:rules.targets?.text??false,background:rules.targets?.background??false},opacity:rules.background_opacity??20};}
-function normalizeCell(raw,p){if(raw===undefined||raw===null)return emptyCell();if(['string','number','boolean'].includes(typeof raw))return{type:'text',text:String(raw)};if(!object(raw))fail(p,'muss eine Zellkonfiguration oder ein Text sein.');const c=clone(raw);c.type=c.type||(c.template!==undefined?'template':c.entity!==undefined?'entity':'text');if(!['entity','template','text'].includes(c.type))fail(p+'.type','erlaubt sind entity, template und text.');for(const k of ['entity','attribute','template','text','unit'])if(c[k]!==undefined)string(c[k],p+'.'+k);validateOptions(c,p);validateRules(c.rules,p+'.rules');if(c.entity&&!/^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/.test(c.entity))fail(p+'.entity','bitte eine vollständige Entitäts-ID eingeben.');return c;}
+function normalizeCell(raw,p){if(raw===undefined||raw===null)return emptyCell();if(['string','number','boolean'].includes(typeof raw))return{type:'text',text:String(raw)};if(!object(raw))fail(p,tx('must_be_a_cell_configuration_or_text'));const c=clone(raw);c.type=c.type||(c.template!==undefined?'template':c.entity!==undefined?'entity':'text');if(!['entity','template','text'].includes(c.type))fail(p+'.type',tx('allowed_values_are_entity_template_and_text'));for(const k of ['entity','attribute','template','text','unit'])if(c[k]!==undefined)string(c[k],p+'.'+k);validateOptions(c,p);validateRules(c.rules,p+'.rules');if(c.entity&&!/^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/.test(c.entity))fail(p+'.entity',tx('please_enter_a_complete_entity_id'));return c;}
 
 const LAYOUT_TEXTS=['single','multi'],LAYOUT_SPACING={compact:4,normal:8,airy:12};
 function validateLayout(v,p='layout',heading=false){
- if(v===undefined)return;if(!object(v))fail(p,'muss ein Objekt sein.');
- for(const k of Object.keys(v))if(!(heading?['width','text']:['text','spacing','row_header']).includes(k))fail(p+'.'+k,'unbekannte Layoutoption.');
- if(v.text!==undefined&&!LAYOUT_TEXTS.includes(v.text))fail(p+'.text','erlaubt sind single und multi.');
+ if(v===undefined)return;if(!object(v))fail(p,tx('must_be_an_object'));
+ for(const k of Object.keys(v))if(!(heading?['width','text']:['text','spacing','row_header']).includes(k))fail(p+'.'+k,tx('unknown_layout_option'));
+ if(v.text!==undefined&&!LAYOUT_TEXTS.includes(v.text))fail(p+'.text',tx('allowed_values_are_single_and_multi'));
  if(heading){if(v.width!==undefined&&v.width!==null)integer(v.width,40,1000,p+'.width');}
- else{if(v.spacing!==undefined&&!Object.hasOwn(LAYOUT_SPACING,v.spacing))fail(p+'.spacing','erlaubt sind compact, normal und airy.');validateLayout(v.row_header,p+'.row_header',true);}
+ else{if(v.spacing!==undefined&&!Object.hasOwn(LAYOUT_SPACING,v.spacing))fail(p+'.spacing',tx('allowed_values_are_compact_normal_and_airy'));validateLayout(v.row_header,p+'.row_header',true);}
 }
 function migrateLayout(cfg){
  validateLayout(cfg.layout);const d=cfg.defaults;
@@ -20,8 +20,8 @@ function migrateLayout(cfg){
 function layoutSpacing(cfg){return cfg.layout?.spacing??(cfg.appearance?.cell_padding!==undefined?(cfg.appearance.cell_padding<=4?'compact':cfg.appearance.cell_padding>10?'airy':'normal'):'normal');}
 function layoutColumns(cfg){
  const text=cfg.layout?.text??'single',out=[];
- if(cfg.show_row_headers)out.push({index:null,name:cfg.row_header||'Zeilenüberschrift',width:cfg.layout?.row_header?.width??null,text:cfg.layout?.row_header?.text??text});
- for(let c=0;c<cfg.column_count;c++){const col=cfg.columns[c];out.push({index:c,name:col.name||'Spalte '+(c+1),width:col.width??null,text:col.wrap===undefined?text:col.wrap==='normal'?'multi':'single'});}
+ if(cfg.show_row_headers)out.push({index:null,name:cfg.row_header||tx('row_heading'),width:cfg.layout?.row_header?.width??null,text:cfg.layout?.row_header?.text??text});
+ for(let c=0;c<cfg.column_count;c++){const col=cfg.columns[c];out.push({index:c,name:col.name||tx('column_2',{n:c+1}),width:col.width??null,text:col.wrap===undefined?text:col.wrap==='normal'?'multi':'single'});}
  return out;
 }
 function distributeLayout(columns,natural,available){
