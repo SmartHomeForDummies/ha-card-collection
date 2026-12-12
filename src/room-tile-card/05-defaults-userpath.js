@@ -51,6 +51,7 @@ const USER_PATH = {
   ring_width: 'appearance.ring_width', center_scale: 'appearance.center_scale', sub_row: 'appearance.sub_row',
   card_radius: 'appearance.radius', card_border_width: 'appearance.border_width', card_border_color: 'appearance.border_color',
   card_background: 'appearance.background', card_opacity: 'appearance.opacity', card_blur: 'appearance.blur', card_shadow: 'appearance.shadow',
+  card_image: 'appearance.image', card_image_size: 'appearance.image_size', card_image_position: 'appearance.image_position', card_image_dim: 'appearance.image_dim',
 };
 const INTERNAL_KEY = Object.fromEntries(Object.entries(USER_PATH).map(([k, p]) => [p, k]));
 const USER_ORDER = ['type', 'mode', 'thermostats', 'door', 'confirm_open', 'sensor', 'room', 'temperature', 'humidity', 'vent', 'vent_aware', 'windows', 'covers', 'motion', 'schedule', 'schedule_enabled', 'comfort', 'eco', 'light_labels', 'scene_labels', 'switch_labels', 'power_labels', 'battery_labels', 'media_labels', 'safety_labels', 'heat_label', 'labels_exclude', 'light_exclude_labels', 'scene_exclude_labels', 'switch_exclude_labels', 'power_exclude_labels', 'battery_exclude_labels', 'media_exclude_labels', 'safety_exclude_labels', 'heat_exclude_labels', 'window_labels', 'window_exclude_labels', 'cover_labels', 'cover_exclude_labels', 'motion_labels', 'motion_exclude_labels', 'batteries', 'outdoor', 'warn_after', 'alert_after', 'slots', 'colors', 'icons', 'appearance'];

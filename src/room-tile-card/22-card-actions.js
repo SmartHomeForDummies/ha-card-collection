@@ -148,6 +148,20 @@
     set('--hrc-bg', alpha === null || alpha >= 100 ? null : `color-mix(in srgb, var(--hrc-bg-base) ${alpha}%, transparent)`);
     set('--hrc-blur', blur ? `blur(${blur}px)` : null);
     set('--hrc-shadow', c.card_shadow === false ? 'none' : null);
+    // Hintergrundbild: nur lokale Pfade (/local/, /media/, /api/image/); darüber Abdunklung und Hintergrundfarbe als Filter
+    const img = typeof c.card_image === 'string' ? c.card_image.trim() : '';
+    const okImg = /^\/(local|media|api\/image)\/[\w\-./%~]+$/.test(img) && !img.includes('..');
+    if (okImg) {
+      const dim = num(c.card_image_dim, 0, 90) ?? 30;
+      const tint = alpha === null ? 'transparent' : `color-mix(in srgb, var(--hrc-bg-base) ${alpha}%, transparent)`;
+      set('--hrc-img', `linear-gradient(${tint}, ${tint}), linear-gradient(rgba(0,0,0,${dim / 100}), rgba(0,0,0,${dim / 100})), url("${img}")`);
+      set('--hrc-img-size', c.card_image_size === 'contain' ? 'contain' : 'cover');
+      const pos = { center: 'center', top: 'top', bottom: 'bottom', left: 'left', right: 'right', top_left: 'top left', top_right: 'top right', bottom_left: 'bottom left', bottom_right: 'bottom right' };
+      set('--hrc-img-pos', pos[c.card_image_position] || null);
+      set('--hrc-bg', 'var(--hrc-bg-base)');
+    } else {
+      ['--hrc-img', '--hrc-img-size', '--hrc-img-pos'].forEach((k) => set(k, null));
+    }
     // Schrift: Schrift-Stapel aus FONT_STACKS oder eigener Name (Zeichen, die CSS verändern könnten, werden entfernt); „theme“ = Schrift des Dashboards
     const custom = typeof c.font_custom === 'string' ? c.font_custom.replace(/[^\p{L}\p{N}\s,'"-]/gu, '').trim() : '';
     set('--hrc-font', FONT_STACKS[c.font] || (c.font === 'custom' && custom ? `${custom}, sans-serif` : null));
