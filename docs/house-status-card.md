@@ -4,6 +4,11 @@
 
 One card for the state of the whole house: weather, energy flow, alarm panel, appliances and up to 20 tiles for windows, doors, shading, lights, safety and more, with expandable details and popups. Native Home Assistant components; no Mushroom, UIX or button-card dependency. Configuration is done in the visual editor only.
 
+## Preview
+
+![SHFD House Status Card with energy flow, sun arc and tiles](images/house-status-card.png)
+
+
 ## Installation and start
 
 Follow the [collection installation](../README.md#installation-with-hacs). Install matching `dist/` files together and register only `ha-card-collection.js`.
