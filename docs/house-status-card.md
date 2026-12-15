@@ -8,7 +8,6 @@ One card for the state of the whole house: weather, energy flow, alarm panel, ap
 
 ![SHFD House Status Card with energy flow, sun arc and tiles](images/house-status-card.png)
 
-
 ## Installation and start
 
 Follow the [collection installation](../README.md#installation-with-hacs). Install matching `dist/` files together and register only `ha-card-collection.js`.
