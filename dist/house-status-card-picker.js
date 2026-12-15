@@ -19,8 +19,8 @@ const pickerOptions = {
   preview: true,
   get description() {
     return german()
-      ? "Hausstatus mit Wetter, Solar und Batterie, Kacheln für Fenster, Licht, Sicherheit, Schlösser und Anwesenheit sowie aufklappbaren Details."
-      : "House status with weather, solar and battery, tiles for windows, lights, safety, locks and presence, and expandable details.";
+      ? "Hausstatus mit Wetter, Energiefluss, Alarmanlage und Geräten im Haus, Kacheln für Fenster, Türen, Beschattung, Licht, Sicherheit, Schlösser und Anwesenheit sowie aufklappbaren Details."
+      : "House status with weather, energy flow, alarm panel and appliances, tiles for windows, doors, shading, lights, safety, locks and presence, and expandable details.";
   },
 };
 if (registration) Object.defineProperties(registration, Object.getOwnPropertyDescriptors(pickerOptions));
