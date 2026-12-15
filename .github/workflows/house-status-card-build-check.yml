@@ -1,0 +1,53 @@
+name: House Status Card build check
+
+on:
+  push:
+    paths:
+      - "src/house-status-card/**"
+      - "scripts/build-house-status-card.mjs"
+      - "scripts/check-i18n.mjs"
+      - "dist/house-status-card.js"
+      - ".github/workflows/house-status-card-build-check.yml"
+  pull_request:
+    paths:
+      - "src/house-status-card/**"
+      - "scripts/build-house-status-card.mjs"
+      - "scripts/check-i18n.mjs"
+      - "dist/house-status-card.js"
+      - ".github/workflows/house-status-card-build-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  house-status-card-build:
+    name: dist/house-status-card.js matches src/house-status-card
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build House Status Card from source modules
+        shell: bash
+        run: node scripts/build-house-status-card.mjs "$RUNNER_TEMP/house-status-card.built.js"
+      - name: Compare build with dist/house-status-card.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          if cmp -s "$RUNNER_TEMP/house-status-card.built.js" dist/house-status-card.js; then
+            echo "dist/house-status-card.js matches the build from src/house-status-card."
+          else
+            echo "::error file=dist/house-status-card.js::dist/house-status-card.js differs from the build of src/house-status-card. Run: node scripts/build-house-status-card.mjs"
+            diff -u dist/house-status-card.js "$RUNNER_TEMP/house-status-card.built.js" | head -n 80 || true
+            exit 1
+          fi
+      - name: Check built file syntax
+        shell: bash
+        run: node --input-type=module --check < "$RUNNER_TEMP/house-status-card.built.js"
+      - name: Check language tables
+        shell: bash
+        run: node scripts/check-i18n.mjs
