@@ -134,7 +134,7 @@ Preview changes become permanent only after “Save” in the HA dialog. The edi
 
 ## Labels
 
-Label IDs on entities and their devices count; labels on areas do not. Device labels can only be used when Home Assistant provides them in `hass.devices`; if unavailable there, use entity labels. Actual availability still needs validation in real HA.
+Label IDs on entities and their devices count; labels on areas do not. Device labels are used when Home Assistant provides them in `hass.devices`; if unavailable there, use entity labels.
 
 | Field | Effect |
 | --- | --- |
@@ -310,7 +310,7 @@ appearance:
 
 ## Keyboard
 
-Tab navigates icons and popup controls. Enter/Space taps; Shift+Enter/Space performs a hold. Escape closes the popup and returns focus. Actual focus behavior for 0.10.0 still needs validation in a real browser/HA.
+Tab navigates icons and popup controls. Enter/Space taps; Shift+Enter/Space performs a hold. Escape closes the popup and returns focus.
 
 ## Migration, troubleshooting and validation
 
