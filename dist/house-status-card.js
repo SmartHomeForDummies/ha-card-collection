@@ -249,7 +249,7 @@ const I18N = {
     app_starts_in: "Start in {t}", app_waiting: "Wartet auf Start", app_interrupted: "Unterbrochen", app_action: "Aktion erforderlich", forecast_v: "Prognose {v}", offline: "Offline",
     off_for: "seit {t}", all_reachable: "Alle Geräte verfügbar.", dev_off1: "Gerät „{n}“ nicht erreichbar", dev_offn: "{n} Geräte nicht erreichbar", f_house: "Haus", f_grid: "Netz",
     f_import: "Bezug", f_export: "Einspeisung", ft_today: "Heute", f_loss: "Verlust {v} · {p} %", f_inverter: "Wechselrichter", f_autarky: "Autarkie", f_avg: "Ø Verbrauch", now_c: "Jetzt", today_c: "Heute", f_selfuse: "Eigenverbrauch", ft_charged: "Geladen", ft_discharged: "Entladen", since: "seit {t}", unknown: "Unbekannt", detected: "Erkannt", no_room: "Ohne Raum", opening: "öffnet", closing: "schließt",
-    door_opening: "Öffnet", door_closing: "Schließt", door_confirm: "Nochmal tippen", all_on: "Alle an", all_off: "Alle aus", all_up: "Alle auf", all_down: "Alle zu", all_extend: "Alle ausfahren", all_retract: "Alle einfahren", extended: "Ausgefahren", retracted: "Eingefahren", extending: "fährt aus", retracting: "fährt ein", pct_extended: "{n} % ausgefahren", awning_storm: "Markise „{n}“ bei Sturmböen ausgefahren", up: "Auf", down: "Zu",
+    door_opening: "Öffnet", door_closing: "Schließt", door_confirm: "Nochmal tippen", all_on: "Alle an", all_off: "Alle aus", all_up: "Alle auf", all_down: "Alle zu", all_extend: "Alle ausfahren", all_retract: "Alle einfahren", extended: "Ausgefahren", retracted: "Eingefahren", extending: "fährt aus", retracting: "fährt ein", pct_extended: "{n} % ausgefahren", awning_storm: "Markise „{n}“ bei Sturmböen ausgefahren", up: "Auf", down: "Zu", tilt: "Lamellen",
     stop: "Stopp", lock: "Verriegeln", unlock: "Entriegeln", tap_again: "Nochmal tippen", open_for: "Offen seit {t}", closed_s: "Geschlossen", locked_s: "Verriegelt",
     unlocked_s: "Entriegelt", motion_now: "Bewegung", clear: "Ruhig", charging: "lädt {p}", discharging: "entlädt {p}", pct_open: "{n} % offen", off_since: "Aus seit {t}",
     last_motion: "Zuletzt vor {t}", offline_title: "Geräteverfügbarkeit", compass: "N NNO NO ONO O OSO SO SSO S SSW SW WSW W WNW NW NNW", ok_short: "OK", m_co2: "CO₂ {v} ppm",
@@ -281,7 +281,7 @@ const I18N = {
     app_interrupted: "Interrupted", app_action: "Action required", forecast_v: "Forecast {v}", offline: "Offline", off_for: "for {t}", all_reachable: "All devices available.",
     dev_off1: "Device “{n}” unreachable", dev_offn: "{n} devices unreachable", f_house: "Home", f_grid: "Grid", f_import: "Import", f_export: "Export", ft_today: "Today", f_loss: "Loss {v} · {p} %", f_inverter: "Inverter", f_autarky: "Self-sufficiency", f_avg: "Ø consumption", now_c: "Now", today_c: "Today", f_selfuse: "Self-consumption", ft_charged: "Charged", ft_discharged: "Discharged", since: "for {t}", unknown: "Unknown",
     detected: "Detected", no_room: "No room", opening: "opening", closing: "closing", door_opening: "Opening", door_closing: "Closing", door_confirm: "Tap again", all_on: "All on",
-    all_off: "All off", all_up: "All open", all_down: "All close", all_extend: "Extend all", all_retract: "Retract all", extended: "Extended", retracted: "Retracted", extending: "extending", retracting: "retracting", pct_extended: "{n} % extended", awning_storm: "Awning “{n}” extended in storm gusts", up: "Open", down: "Close", stop: "Stop", lock: "Lock", unlock: "Unlock", tap_again: "Tap again", open_for: "Open for {t}",
+    all_off: "All off", all_up: "All open", all_down: "All close", all_extend: "Extend all", all_retract: "Retract all", extended: "Extended", retracted: "Retracted", extending: "extending", retracting: "retracting", pct_extended: "{n} % extended", awning_storm: "Awning “{n}” extended in storm gusts", up: "Open", down: "Close", tilt: "Slats", stop: "Stop", lock: "Lock", unlock: "Unlock", tap_again: "Tap again", open_for: "Open for {t}",
     closed_s: "Closed", locked_s: "Locked", unlocked_s: "Unlocked", motion_now: "Motion", clear: "Clear", charging: "charging {p}", discharging: "discharging {p}", pct_open: "{n} % open",
     off_since: "Off for {t}", last_motion: "{t} ago", offline_title: "Device availability", compass: "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW", ok_short: "OK",
     m_co2: "CO₂ {v} ppm", m_pm: "PM2.5 {v} µg/m³",
@@ -1495,7 +1495,12 @@ class ShfdHouseStatusCard extends HTMLElement {
         if (aw && i.storm) info += " · " + t("storm", { v: i.stormText });
         const id = esc(i.id), b = (act, ic) => `<button class="ib" data-act="${act}" data-id="${id}">${icoPx(ic, 18, "currentColor")}</button>`;
         const sl = i.pos != null && i.canPos ? `<input class="rng" type="range" min="0" max="100" value="${Math.round(i.pos)}" data-pos="${id}" aria-label="${esc(i.name)}">` : "";
-        return `<div class="row">${name(i, esc(info))}<div class="ibs">${b("cover-open", aw ? "mdi:unfold-more-horizontal" : "mdi:arrow-up")}${b("cover-stop", "mdi:stop")}${b("cover-close", aw ? "mdi:unfold-less-horizontal" : "mdi:arrow-down")}</div>${sl}</div>`;
+        // Lamellen: nur bei Beschattung (nicht Markisen) und nur, wenn der Cover die Lamellenposition setzen kann und einen Zahlenwert meldet
+        const at = h.states[i.id]?.attributes || {}, tilt = at.current_tilt_position;
+        const tl = !aw && ((Number(at.supported_features) || 0) & 128) && typeof tilt === "number"
+          ? `<div class="tilt" style="width:100%;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--hrc-text2)"><span>${t("tilt")}</span><input class="rng" type="range" min="0" max="100" value="${Math.round(tilt)}" data-tilt="${id}" aria-label="${esc(t("tilt") + " " + i.name)}" style="flex:1;width:auto;min-width:0"><span class="tv" style="min-width:40px;text-align:right;font-variant-numeric:tabular-nums">${Math.round(tilt)} %</span></div>`
+          : "";
+        return `<div class="row">${name(i, esc(info))}<div class="ibs">${b("cover-open", aw ? "mdi:unfold-more-horizontal" : "mdi:arrow-up")}${b("cover-stop", "mdi:stop")}${b("cover-close", aw ? "mdi:unfold-less-horizontal" : "mdi:arrow-down")}</div>${sl}${tl}</div>`;
       };
     } else if (cat === "windows" || cat === "doors") {
       rowFn = (i) => {
@@ -1602,11 +1607,12 @@ class ShfdHouseStatusCard extends HTMLElement {
   _render() {
     if (!this._cfg || !this._hass) return;
     if (this._drag) return;
+    this._bindTilt();
     this._lastRender = Date.now();
     const h = this._hass, c = this._cfg;
     const data = this._collect(), issues = this._issues(data), hd = this._header(), flow = this._flow(), apps = this._appliances();
     const sev = issues.some((i) => i.sev === "alert") ? "alert" : issues.length ? "warn" : "";
-    const sig = JSON.stringify([hd, flow, apps, CATS.map((k) => data[k].map((i) => [i.id, i.active, i.value, i.bri, i.pos, i.state, i.lt, i.title, i.running, Math.floor(Date.parse(i.since) / 60000)])), issues.map((i) => i.t), this._popup, this._armed, h.language, c])
+    const sig = JSON.stringify([hd, flow, apps, CATS.map((k) => data[k].map((i) => [i.id, i.active, i.value, i.bri, i.pos, i.cat === "covers" ? h.states[i.id]?.attributes?.current_tilt_position ?? null : null, i.state, i.lt, i.title, i.running, Math.floor(Date.parse(i.since) / 60000)])), issues.map((i) => i.t), this._popup, this._armed, h.language, c])
       + Math.floor(Date.now() / 30000);
     if (sig === this._sig) return;
     this._sig = sig;
@@ -1745,10 +1751,21 @@ class ShfdHouseStatusCard extends HTMLElement {
     }
   }
 
+  // Lamellen-Regler: Prozentwert beim Ziehen live anzeigen (der Listener wird einmal am Shadow-Root gebunden)
+  _bindTilt() {
+    if (this._tiltBound) return;
+    this._tiltBound = true;
+    this.shadowRoot.addEventListener("input", (e) => {
+      const el = e.target.closest?.("[data-tilt]"), tv = el?.parentElement?.querySelector(".tv");
+      if (tv) tv.textContent = el.value + " %";
+    });
+  }
+
   _change(e) {
     const el = e.target.closest?.(".rng");
     if (!el) return;
     if (el.dataset.vol) this._call("media_player", "volume_set", { entity_id: el.dataset.vol, volume_level: Number(el.value) / 100 });
+    else if (el.dataset.tilt) this._call("cover", "set_cover_tilt_position", { entity_id: el.dataset.tilt, tilt_position: Number(el.value) });
     else this._call("cover", "set_cover_position", { entity_id: el.dataset.pos, position: Number(el.value) });
     this._drag = false;
   }
