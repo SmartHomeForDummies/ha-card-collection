@@ -6,8 +6,7 @@ Eine Karte für den Zustand des ganzen Hauses: Wetter, Energiefluss, Alarmanlage
 
 ## Vorschau
 
-![SHFD House Status Card with energy flow, sun arc and tiles](images/house-status-card.png)
-
+![SHFD House Status Card mit Energiefluss, Sonnenbogen und Kacheln](../images/house-status-card.png)
 
 ## Installation und Start
 
