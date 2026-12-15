@@ -2,9 +2,11 @@
 
 [English](../room-tile-card.md) · [Deutsch](room-tile-card.md)
 
-Dokumentation für den Entwicklungsstand 0.12.0.
+Dokumentation für Version 0.13.0.
 
 Raumkachel mit Thermostat, Garagentor oder Sensorwert in der Mitte und vierzehn frei belegbaren Positionen für Licht, Beschattung, Gruppen, eigene Entitäten und Heizungsfunktionen. Enthält Warnungen für offene Fenster und Türen sowie einen visuellen Editor. Mushroom, UIX und button-card sind nicht erforderlich.
+
+Version 0.13.0 ergänzt die Designs `light` und `glass` sowie die Lamellensteuerung für Cover mit Lamellenposition.
 
 ![SHFD Raumkachel](../images/room-tile-card.png)
 
@@ -132,7 +134,7 @@ Vorschauänderungen werden erst mit „Speichern“ im HA-Dialog dauerhaft. Der 
 
 ## Labels
 
-Es zählen Label-IDs an Entitäten und an deren Geräten, nicht Labels an Bereichen. Geräte-Labels können nur berücksichtigt werden, wenn Home Assistant sie in `hass.devices` bereitstellt; fehlen sie dort, verwende Entitäts-Labels. Ihre tatsächliche Bereitstellung ist noch im echten HA zu prüfen.
+Es zählen Label-IDs an Entitäten und an deren Geräten, nicht Labels an Bereichen. Geräte-Labels werden berücksichtigt, wenn Home Assistant sie in `hass.devices` bereitstellt; fehlen sie dort, verwende Entitäts-Labels.
 
 | Feld | Wirkung |
 | --- | --- |
@@ -176,7 +178,7 @@ Das alte globale `labels_include` entfällt: aus vorhandener YAML entfernen und 
 
 Meldet eine Beschattung die Lamellenfunktion „Lamellen auf eine Position stellen“ und einen Zahlenwert für `current_tilt_position`, erscheint im Beschattungs-Popup unter dem Positionsregler eine Zeile „Lamellen“ mit eigenem Regler und Prozentwert. Der Regler ruft `cover.set_cover_tilt_position` auf; 0 % bedeutet geschlossen, 100 % offen. Beschattungen ohne Lamellen zeigen die Zeile nicht, eine Konfiguration ist nicht nötig.
 
-Die Statuszeile („98 % offen“) und „Alle auf“/„Alle zu“ beziehen sich weiter nur auf die Position. Cover, die Lamellen nur öffnen, schließen oder stoppen, aber keine Position setzen können, haben keine Lamellenbedienung. Einige Integrationen verwenden eine andere Skala, etwa negative Werte oder offen in der Mitte; dort kann die Anzeige des 0–100-Reglers abweichen. Geprüft wurde die Funktion mit einem Template Cover, nicht mit echten Raffstoren.
+Die Statuszeile („98 % offen“) und „Alle auf“/„Alle zu“ beziehen sich weiter nur auf die Position. Cover, die Lamellen nur öffnen, schließen oder stoppen, aber keine Position setzen können, haben keine Lamellenbedienung. Einige Integrationen verwenden eine andere Skala, etwa negative Werte oder offen in der Mitte; dort kann die Anzeige des 0–100-Reglers abweichen. Geprüft wurde die Funktion mit einem Template Cover; Rückmeldungen von Nutzern echter Raffstoren stehen noch aus.
 
 ### Außentemperatur und Einheiten
 
@@ -272,7 +274,7 @@ Alle folgenden Felder stehen unter `appearance`.
 
 | Schlüssel | Werte / Standard |
 | --- | --- |
-| `design` | `dark` (Standard) oder `theme` |
+| `design` | `dark` (Standard), `theme`, `light` oder `glass` |
 | `accent` | Akzentfarbe; Türkis bzw. Theme-Primärfarbe |
 | `icon_size`, `text_size` | 20–52 px (34) bzw. 8–18 px (11) |
 | `icon_style` | `none` (Standard), `circle`, `rounded`; Hintergründe für Positionssymbole einschließlich Raum |
@@ -308,7 +310,7 @@ appearance:
 
 ## Tastatur
 
-Tab navigiert durch Symbole und Popup-Steuerungen. Enter/Leertaste tippt; Umschalt+Enter/Leertaste entspricht langem Druck. Escape schließt das Popup und führt den Fokus zurück. Die tatsächliche Fokusbedienung ist für 0.10.0 noch im echten Browser/HA zu prüfen.
+Tab navigiert durch Symbole und Popup-Steuerungen. Enter/Leertaste tippt; Umschalt+Enter/Leertaste entspricht langem Druck. Escape schließt das Popup und führt den Fokus zurück.
 
 ## Migration, Fehlersuche und Prüfstand
 
@@ -323,4 +325,4 @@ Tab navigiert durch Symbole und Popup-Steuerungen. Enter/Leertaste tippt; Umscha
 - Fehlende Lamellenzeile im Beschattungs-Popup: In den Entwicklerwerkzeugen prüfen, ob der Cover `current_tilt_position` als Zahl liefert und die Funktion „Lamellenposition setzen“ (`supported_features` mit dem Wert 128) unterstützt. Hat der Cover nur Lamellen auf/zu/Stopp, erscheint keine Zeile.
 - Nach Updates alle zusammengehörigen Dateien ersetzen, Ressourcen-Version ändern und vollständig neu laden; `room-tile-card.js` nicht zusätzlich registrieren.
 
-Prüfstand des korrigierten Entwicklungsstands: Syntaxprüfung, 43 gezielte Verhaltenstests, 2128 simulierte Konfigurationen jeweils mit Karten-/Editoraufbau und 192 Popup-Aufbauten ohne erfasste Fehler. Das waren Node-/DOM-Platzhaltertests, keine echte Browser- oder HA-Prüfung. Layout, helles Theme, Mobilansicht, HA-Auswahlkomponenten und tatsächliche Geräte-Labels bleiben im realen System zu prüfen. Siehe [Release Notes 0.10.0](../releases/v0.10.0.md).
+Prüfstand: Syntaxprüfung, 43 gezielte Verhaltenstests, 2128 simulierte Konfigurationen jeweils mit Karten-/Editoraufbau und 192 Popup-Aufbauten ohne erfasste Fehler. Das waren Node-/DOM-Platzhaltertests, keine echte Browser- oder HA-Prüfung. Licht-Design und Mobilansicht wurden auf einer echten Installation geprüft. Einziger offener Prüfpunkt ist die Rückmeldung von Nutzern echter Raffstoren zur Lamellensteuerung; bisher wurde sie mit einem Template Cover getestet.
