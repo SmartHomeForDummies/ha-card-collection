@@ -5,19 +5,20 @@ SmartHome for Dummies (SHFD).
 
 The cards are installed as a dashboard package.
 
-## Version 0.12.0
+## Version 0.13.0
 
-Version 0.12.0 adds a background image and a fix for cut-off icon texts to the Room Tile Card (0.11.0), and a language table with a reorganized editor to the Markdown Table Card (0.12.0). See the [bilingual release notes](docs/releases/v0.12.0.md).
-The release-tag links below resolve once `v0.12.0` is published.
+Version 0.13.0 adds the new House Status Card (1.0.0) with weather, energy flow, alarm panel, appliances and tiles. The other cards are unchanged. See the [bilingual release notes](docs/releases/v0.13.0.md).
+The release-tag links below resolve once `v0.13.0` is published.
 
 ## Available cards
 
 | Card | Documentation |
 | --- | --- |
-| Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/de/room-card.md) |
-| FreshAirIQ Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/freshairiq-climate-room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/de/freshairiq-climate-room-card.md) |
-| Room Tile Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/room-tile-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/de/room-tile-card.md) |
-| Markdown Table Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/markdown-table-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/de/markdown-table-card.md) |
+| Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/de/room-card.md) |
+| FreshAirIQ Room Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/freshairiq-climate-room-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/de/freshairiq-climate-room-card.md) |
+| Room Tile Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/room-tile-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/de/room-tile-card.md) |
+| Markdown Table Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/markdown-table-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/de/markdown-table-card.md) |
+| House Status Card | [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/house-status-card.md) · [Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/de/house-status-card.md) |
 
 ## Preview
 
@@ -39,6 +40,10 @@ The preview shows the thermostat mode; garage and sensor modes are also availabl
 
 ![SHFD Markdown Table Card preview](https://raw.githubusercontent.com/SmartHomeForDummies/ha-card-collection/9799b54a8365fc3421ed2fceb5171ca471a32733/docs/images/markdown-table-card.png)
 
+### House Status Card
+
+![SHFD House Status Card with energy flow, sun arc and tiles](https://raw.githubusercontent.com/SmartHomeForDummies/ha-card-collection/v0.13.0/docs/images/house-status-card.png)
+
 ## Requirements
 
 The Room Card requires the following frontend dependencies:
@@ -50,9 +55,10 @@ The FreshAirIQ Room Card also requires the
 [FreshAirIQ integration](https://github.com/rupascha/freshairiq).
 It reads room data from the FreshAirIQ action sensor.
 
-These requirements are card-specific. The Room Tile Card and the Markdown
-Table Card use native Home Assistant frontend components; they do not require
-Mushroom, UIX, button-card or the FreshAirIQ integration.
+These requirements are card-specific. The Room Tile Card, the Markdown
+Table Card and the House Status Card use native Home Assistant frontend
+components; they do not require Mushroom, UIX, button-card or the FreshAirIQ
+integration.
 
 ## Installation with HACS
 
@@ -85,8 +91,8 @@ Keep any `?hacstag=...` parameter added by HACS.
 Only the collection entry point needs to be registered.
 Do not add `raumkarte.js`,
 `freshairiq-climate-room-card.js`, `room-tile-card.js`,
-`shfd-markdown-table-card.js` or the picker modules as separate
-dashboard resources.
+`shfd-markdown-table-card.js`, `house-status-card.js` or the picker modules
+as separate dashboard resources.
 
 Reload the browser page after installation.
 
@@ -123,8 +129,8 @@ raum: Living Room
 Use the visual editor to configure the card's sections,
 entities, layout and title colors. Empty sections are hidden.
 
-See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/room-card.md)
-or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/de/room-card.md) for entry options
+See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/room-card.md)
+or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/de/room-card.md) for entry options
 and YAML examples. Configuration keys and editor labels use German names.
 
 ## Add a FreshAirIQ Room Card
@@ -141,8 +147,8 @@ rooms:
 The FreshAirIQ integration is required. Replace the action sensor
 with the FreshAirIQ action sensor for your room.
 
-See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/freshairiq-climate-room-card.md)
-or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/de/freshairiq-climate-room-card.md)
+See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/freshairiq-climate-room-card.md)
+or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/de/freshairiq-climate-room-card.md)
 for room options, outdoor values, weather integration and color settings.
 
 ## Add a Room Tile Card
@@ -215,8 +221,8 @@ appropriate group include fields instead. Existing explicit window, cover
 and motion selections are not deleted merely by changing labels: use
 room reassignment and inspect the preview.
 
-See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/room-tile-card.md)
-or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/de/room-tile-card.md)
+See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/room-tile-card.md)
+or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/de/room-tile-card.md)
 for modes, warnings, label filters, groups, icon layout, colors, appearance
 and keyboard operation. See also the [0.10.0 release notes](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.10.0/docs/releases/v0.10.0.md).
 
@@ -244,10 +250,28 @@ automatically; use Home Assistant's Save button to persist them.
 There is no general Apply button for this card. Overwriting rules or
 deleting rows/columns has its own confirmation.
 
-See [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/markdown-table-card.md) or
-[Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.12.0/docs/de/markdown-table-card.md) for layout, formatting, templates,
+See [English](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/markdown-table-card.md) or
+[Deutsch](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/de/markdown-table-card.md) for layout, formatting, templates,
 color/icon rules and rule transfer. Layout and rule formats are
 card-specific: Room Card examples below do not apply to the table.
+
+## Add a House Status Card
+
+Select **SHFD House Status Card** (German: **SHFD Hausstatus**) in the card
+picker, or add a manual card:
+
+```yaml
+type: custom:shfd-house-status-card
+```
+
+The card fills itself from areas, device classes and labels. It combines
+weather, energy flow, alarm panel, appliances and up to 20 tiles for windows,
+doors, shading, lights, safety and more, with expandable details and popups.
+It is configured in the visual editor only.
+
+See the [English documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/house-status-card.md)
+or the [German documentation](https://github.com/SmartHomeForDummies/ha-card-collection/blob/v0.13.0/docs/de/house-status-card.md)
+for tiles, filters, energy flow, thresholds and appearance.
 
 ## Room Card layout
 
@@ -385,3 +409,7 @@ cached responses from your browser or reverse proxy/CDN.
   your own data sources; the examples are not connected to real sensors.
 - **Markdown Table changes are missing:** Save valid changes and reload
   the complete page after resource updates. See its card-specific guide.
+- **House Status Card shows no energy flow:** Switch on the energy flow in the
+  **Energie** section and select an energy device or the sensors. Loss,
+  average and self-consumption appear only above their limits; see the card
+  guide.
