@@ -4,6 +4,11 @@
 
 Eine Karte für den Zustand des ganzen Hauses: Wetter, Energiefluss, Alarmanlage, Geräte im Haus und bis zu 20 Kacheln für Fenster, Türen, Beschattung, Licht, Sicherheit und mehr, mit aufklappbaren Details und Popups. Native Home-Assistant-Komponenten; keine Abhängigkeit von Mushroom, UIX oder button-card. Die Konfiguration erfolgt nur im visuellen Editor.
 
+## Vorschau
+
+![SHFD House Status Card with energy flow, sun arc and tiles](images/house-status-card.png)
+
+
 ## Installation und Start
 
 Folge der [Installation der Sammlung](../../README.md#installation-with-hacs). Installiere zusammengehörige `dist/`-Dateien gemeinsam und registriere nur `ha-card-collection.js`.
