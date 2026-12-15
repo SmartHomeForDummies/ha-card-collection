@@ -569,18 +569,21 @@ class ShfdHouseStatusCard extends HTMLElement {
     this.shadowRoot.addEventListener("click", (e) => this._click(e));
     this.shadowRoot.addEventListener("change", (e) => this._change(e));
     this.shadowRoot.addEventListener("pointerdown", (e) => { if (e.target.closest?.(".rng")) this._drag = true; });
-    this._onUp = () => { if (this._drag) { this._drag = false; this._sig = ""; this._render(); } };
+    // Kein Neuaufbau beim Loslassen: sonst wird das Range-Input vor dem change-Event ersetzt und der Dienst nie aufgerufen
+    this._onUp = () => { if (this._drag) { this._drag = false; this._sig = ""; } };
   }
 
   connectedCallback() {
     document.addEventListener("keydown", this._onKey);
     window.addEventListener("pointerup", this._onUp);
+    window.addEventListener("pointercancel", this._onUp);
     this._timer = setInterval(() => this._render(), 30000);
   }
   disconnectedCallback() {
     clearTimeout(this._thr); this._thr = null;
     document.removeEventListener("keydown", this._onKey);
     window.removeEventListener("pointerup", this._onUp);
+    window.removeEventListener("pointercancel", this._onUp);
     clearInterval(this._timer);
   }
 
