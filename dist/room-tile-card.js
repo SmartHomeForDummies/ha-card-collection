@@ -1,4 +1,4 @@
-/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.12.0
+/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.13.0
    Raumkachel mit Thermostat, Garagentor oder Sensor-Wert im Zentrum (eigenständig, ohne button-card)
 
    Aufbau der Datei:
@@ -22,13 +22,13 @@
    slots: Belegung der 14 Plätze (type u. a. comfort / eco für die Sollwert-Pills, temp_down / temp_up für die Plus-/Minus-Tasten; je Slot type, entity, unit (Leistung: auto | W | kW), on_is_active (Medien: Zustand „an“ zählt als aktiv, Standard an), label, tap_action, hold_action, state_colors, ranges, color)
    colors: { ring, risk, door, vent: { states, ranges, base }, battery: { ranges, base }, temperature: { ranges, base }, humidity: { ranges, base }, sensor: { ranges, base } }
            ranges: [{ above, color }] (Batterie: [{ below, color }]), base = Grundfarbe; Farben immer als Hex. Standardfarben sind CSS-Variablen (--hrc-ok, ...), im Theme-Design die Farben des Dashboards.
-   icons: { window, window_open, light, ... } · appearance: { design, accent, icon_size, text_size, icon_style (none | circle | rounded), font (theme | sans | rounded | serif | mono | condensed | custom), font_custom, value_weight (300–700, Standard 600), ring_width (Standard 4, 0 = ohne Ring), center_scale (Standard 100 %), sub_row (Standard an), temp_buttons, radius, border_width, border_color, background, opacity, blur, shadow }
+   icons: { window, window_open, light, ... } · appearance: { design (dark | theme | light | glass), accent, icon_size, text_size, icon_style (none | circle | rounded), font (theme | sans | rounded | serif | mono | condensed | custom), font_custom, value_weight (300–700, Standard 600), ring_width (Standard 4, 0 = ohne Ring), center_scale (Standard 100 %), sub_row (Standard an), temp_buttons, radius, border_width, border_color, background, opacity, blur, shadow }
    Der Editor zeigt Standardwerte an, gespeichert werden nur Abweichungen. Veraltete flache Schlüssel (z. B. climate, card_radius) setzt die Karte nicht um: sie meldet Schlüssel und neuen Namen;
    der Editor übernimmt sie beim nächsten Ändern in die neue Struktur.
    Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch.
    Tastatur: Tab erreicht alle Symbole; Enter/Leertaste = Tippen, Umschalt + Enter/Leertaste = langer Druck; Escape schließt Popups. */
 
-const VERSION = '0.12.0';
+const VERSION = '0.13.0';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
