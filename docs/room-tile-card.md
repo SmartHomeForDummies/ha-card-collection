@@ -2,9 +2,11 @@
 
 [English](room-tile-card.md) · [Deutsch](de/room-tile-card.md)
 
-Documentation for development version 0.12.0.
+Documentation for version 0.13.0.
 
 Room tile with a thermostat, garage door or sensor value in the center and fourteen assignable positions for lights, shading, groups, custom entities and heating functions. Includes window/door warnings and a visual editor. Mushroom, UIX and button-card are not required.
+
+Version 0.13.0 adds the `light` and `glass` designs and the slat control for covers that support tilt positions.
 
 ![SHFD Room Tile Card](images/room-tile-card.png)
 
@@ -176,7 +178,7 @@ The former global `labels_include` is removed: delete it from existing YAML and 
 
 If a shading entity supports setting the slat position and reports a numeric `current_tilt_position`, the shading popup shows a “Slats” row below the position slider, with its own slider and percentage. The slider calls `cover.set_cover_tilt_position`; 0 % means closed and 100 % open. Shading entities without slats do not show the row, and no configuration is needed.
 
-The status line (“98 % open”) and “All open”/“All close” still refer to the position only. Covers that can only open, close or stop their slats but cannot set a position have no slat control. Some integrations use a different scale, such as negative values or open in the middle; the 0–100 slider can then be inaccurate. The feature was tested with a template cover, not with real venetian blinds.
+The status line (“98 % open”) and “All open”/“All close” still refer to the position only. Covers that can only open, close or stop their slats but cannot set a position have no slat control. Some integrations use a different scale, such as negative values or open in the middle; the 0–100 slider can then be inaccurate. The feature has been tested with a template cover; feedback from real venetian blind users is still pending.
 
 ### Outdoor temperature and units
 
@@ -272,7 +274,7 @@ All fields below are under `appearance`.
 
 | Key | Values / default |
 | --- | --- |
-| `design` | `dark` (default) or `theme` |
+| `design` | `dark` (default), `theme`, `light` or `glass` |
 | `accent` | Accent color; teal or theme primary color |
 | `icon_size`, `text_size` | 20–52 px (34) and 8–18 px (11) |
 | `icon_style` | `none` (default), `circle`, `rounded`; backgrounds for position icons including room |
@@ -323,4 +325,4 @@ Tab navigates icons and popup controls. Enter/Space taps; Shift+Enter/Space perf
 - Missing slat row in the shading popup: in the developer tools, check that the cover provides `current_tilt_position` as a number and supports setting the slat position (`supported_features` including the value 128). A cover that only opens, closes or stops its slats shows no row.
 - After updates, replace all matching files, change the resource version and reload completely; do not additionally register `room-tile-card.js`.
 
-Validation of the corrected development build: syntax check, 43 targeted behavior checks, 2128 simulated configurations with both card/editor builds and 192 popup builds without detected errors. These were Node/DOM-stub tests, not real browser or HA tests. Layout, light theme, mobile view, HA selectors and actual device-label availability still need real-system validation. See [0.10.0 release notes](releases/v0.10.0.md).
+Validation: syntax check, 43 targeted behavior checks, 2128 simulated configurations with both card/editor builds and 192 popup builds without detected errors. These were Node/DOM-stub tests, not real browser or HA tests. The light design and mobile layout were checked on a real installation. The only open validation point is feedback from real venetian blind users for the slat control; it has been tested with a template cover so far.
