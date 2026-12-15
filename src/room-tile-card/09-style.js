@@ -67,6 +67,44 @@ const STYLE = `
     --hrc-shadow: var(--ha-card-box-shadow, none);
     --hrc-font: var(--primary-font-family, var(--paper-font-body1_-_font-family, Roboto, sans-serif));
   }
+  /* Design "light": helle Flächen mit dunkler Schrift, unabhängig vom Theme */
+  :host([mode="light"]) {
+    --hrc-bg-base: #ffffff;
+    --hrc-bg: var(--hrc-bg-base);
+    --hrc-dlg-bg: #ffffff;
+    --hrc-surface: #f1f5f9;
+    --hrc-surface2: #cbd5e1;
+    --hrc-track: #e2e8f0;
+    --hrc-line: #e2e8f0;
+    --hrc-text: #0f172a;
+    --hrc-text2: #64748b;
+    --hrc-text3: #334155;
+    --hrc-muted: #94a3b8;
+    --hrc-ok: #16a34a;
+    --hrc-warn: #d97706;
+    --hrc-alert: #dc2626;
+    --hrc-heat: #ea580c;
+    --hrc-moving: #ca8a04;
+    --hrc-open: #0284c7;
+    --hrc-light: #ca8a04;
+    --hrc-risk-cold: #0891b2;
+    --hrc-risk-heat: #ea580c;
+    --hrc-border-c: color-mix(in srgb, var(--acc) 22%, transparent);
+    --hrc-shadow: 0 1px 8px rgba(15, 23, 42, 0.08);
+  }
+  /* Design "glass": dunkel, halbtransparent mit Weichzeichnung (Deckkraft und Weichzeichnung sind unter Kartenstil änderbar) */
+  :host([mode="glass"]) {
+    --hrc-bg-base: #0f172a;
+    --hrc-bg: color-mix(in srgb, var(--hrc-bg-base) 70%, transparent);
+    --hrc-dlg-bg: rgba(15, 23, 42, 0.92);
+    --hrc-surface: rgba(255, 255, 255, 0.10);
+    --hrc-surface2: rgba(255, 255, 255, 0.22);
+    --hrc-track: rgba(255, 255, 255, 0.14);
+    --hrc-line: rgba(255, 255, 255, 0.14);
+    --hrc-text2: #cbd5e1;
+    --hrc-border-c: rgba(255, 255, 255, 0.18);
+    --hrc-blur: blur(12px);
+  }
   .card {
     position: relative; aspect-ratio: 1 / 1; overflow: hidden; box-sizing: border-box;
     container-type: inline-size;

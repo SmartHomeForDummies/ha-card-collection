@@ -220,6 +220,8 @@
             options: [
               { value: 'dark', label: ed.dark },
               { value: 'theme', label: ed.theme },
+              { value: 'light', label: ed.light },
+              { value: 'glass', label: ed.glass },
             ],
           },
         },
