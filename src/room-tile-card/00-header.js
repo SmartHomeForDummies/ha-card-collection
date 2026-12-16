@@ -1,4 +1,4 @@
-/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.13.1-dev
+/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.13.1
    Raumkachel mit Thermostat, Garagentor oder Sensor-Wert im Zentrum (eigenständig, ohne button-card)
 
    Aufbau der Datei:
@@ -30,7 +30,7 @@
 
 // Endet die Version auf -dev, hängt der Build die Commit-ID an (+<commit>) und die Karte zeigt oben mittig ein Badge.
 // Zum Release das -dev entfernen.
-const VERSION = '0.13.1-dev';
+const VERSION = '0.13.1';
 const BUILD = buildInfo(VERSION);
 
 const esc = (s) =>
