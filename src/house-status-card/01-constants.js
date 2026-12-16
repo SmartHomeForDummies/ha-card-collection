@@ -1,6 +1,6 @@
 // Endet die Version auf -dev, hängt der Build die Commit-ID an (+<commit>) und die Karte zeigt oben mittig ein Badge.
 // Zum Release das -dev entfernen.
-const VERSION = "1.1.0-dev";
+const VERSION = "1.1.0";
 const BUILD = buildInfo(VERSION);
 const TYPE = "shfd-house-status-card";
 const EDITOR = TYPE + "-editor";
