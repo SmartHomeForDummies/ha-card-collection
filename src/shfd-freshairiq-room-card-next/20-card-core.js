@@ -1,8 +1,10 @@
+const DESIGNS=['theme','dark','light','glass'];
 class SHFDFreshAirIQRoomCard extends HTMLElement{
  constructor(){super();this.attachShadow({mode:'open'});this._ink=new Map();this._weatherToken=0;}
  connectedCallback(){if(this._config){this._ink.clear();this._render();}}
  disconnectedCallback(){this._weatherToken++;}
  _markBuild(){this.dataset.build=BUILD.full;if(BUILD.dev)this.style.setProperty('--hrc-dev',JSON.stringify('DEV '+BUILD.id));else this.style.removeProperty('--hrc-dev');}
+ _applyDesign(c){const d=DESIGNS.includes(c.design)?c.design:'theme';this.setAttribute('design',d);if(d==='theme')this.style.setProperty('--acc','var(--primary-color)');else this.style.removeProperty('--acc');}
  static tr(s,h){const l=langOf(h);return l?(l==='de'?s:(EN[s]??s)):tr(s);}
  static getConfigElement(){return document.createElement('shfd-freshairiq-room-card-next-editor');}
  static getStubConfig(){return{type:'custom:shfd-freshairiq-room-card-next',rooms:[]};}
@@ -12,7 +14,7 @@ class SHFDFreshAirIQRoomCard extends HTMLElement{
   if(m.rooms!==undefined&&!Array.isArray(m.rooms))throw Error(tr('rooms muss eine Liste sein.'));
   validateClimateRoomOptions(m);
   const css=[climateAppearanceCss(m.appearance),climateSideCss(m)].filter(Boolean).join('\n');
-  this._config=m;this._appearanceCss=css;this._staticIds=watchedIds(m);this._ink.clear();this._markBuild();this._render();
+  this._config=m;this._appearanceCss=css;this._staticIds=watchedIds(m);this._ink.clear();this._markBuild();this._applyDesign(m);this._render();
  }
  set hass(h){
   const old=this._hass;setLang(h);this._hass=h;if(this._weatherCard)this._weatherCard.hass=h;if(!this._config)return;
