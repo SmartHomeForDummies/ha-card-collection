@@ -1257,7 +1257,7 @@ class ShfdHouseStatusCard extends HTMLElement {
       // Solar -> Wechselrichter -> Haus; die Batterie hängt am Wechselrichter. AC-Ausgang negativ = Netzbezug in den Wechselrichter
       const acOn = Math.abs(e.ac) >= ACT, fromGrid = e.ac <= -ACT, acCol = fromGrid ? "var(--hrc-open)" : "var(--hrc-light)";
       const active = (e.solar || 0) >= ACT || acOn || Math.abs(e.bat || 0) >= ACT;
-      cells.wr = `<div class="nd wr"${e.acId ? ` data-more="${esc(e.acId)}"` : ""}>${icoPx("mdi:current-ac", 28, active ? "var(--hrc-light)" : "")}<div class="nl">${esc(tr(h, "f_inverter"))}</div></div>`;
+      cells.wr = `<div class="nd wr"${e.acId ? ` data-more="${esc(e.acId)}"` : ""}>${inverterIcon(24, active ? "var(--hrc-light)" : "")}<div class="nl">${esc(tr(h, "f_inverter"))}</div></div>`;
       // Oben rechts: Autarkie und Eigenverbrauch heute aus den Tageszählern (nur mit vorhandenen Werten)
       const sTd = kwhOf(entState(h, c.solar_today)), hTd = kwhOf(entState(h, c.house_today)), iTd = kwhOf(entState(h, m.t_import)), eTd = kwhOf(entState(h, m.t_export));
       const kpi = (label, pct, col) => `<div class="nl">${esc(label)} ${pct} %</div><div class="bar nb"><i style="width:${Math.max(2, pct)}%;background:${col}"></i></div>`;
