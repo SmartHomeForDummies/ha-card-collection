@@ -1,5 +1,6 @@
 // Prüft, ob die Farb-Konstanten im Code (Anzeige im Editor) mit den Tokens in src/shared/design-tokens.css übereinstimmen.
 // Verglichen werden HEX, RISK_COLORS und VENT_GROUPS mit dem dunklen Standarddesign (Block :host).
+// Zusätzlich wird PALETTE je Design gegen den passenden CSS-Block geprüft (dark, light, glass).
 // Aufruf: node scripts/check-tokens.mjs
 import {readdirSync, readFileSync} from 'node:fs';
 let errors = 0;
@@ -11,9 +12,14 @@ const norm = (c) => {
   return '#' + (h.length === 3 ? [...h].map(x => x + x).join('') : h);
 };
 const css = readFileSync('src/shared/design-tokens.css', 'utf8');
-const block = /:host\s*\{([^}]*)\}/.exec(css);
-if (!block) { fail('design-tokens.css', 'Block :host nicht gefunden'); process.exit(1); }
-const tokens = Object.fromEntries([...block[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
+const blocks = {};
+for (const m of css.matchAll(/:host(?:\(\[design="(\w+)"\]\))?\s*\{([^}]*)\}/g)) {
+  const name = m[1] || 'dark';
+  blocks[name] = Object.fromEntries([...m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(x => [x[1], x[2].trim()]));
+}
+const tokensFor = (design) => ({...blocks.dark, ...(blocks[design] || {})});
+const tokens = tokensFor('dark');
+if (!blocks.dark) { fail('design-tokens.css', 'Block :host nicht gefunden'); process.exit(1); }
 const SPECS = [
   {name: 'HEX', token: (k) => `--hrc-${k}`, covers: ['--hrc-ok', '--hrc-warn', '--hrc-alert', '--hrc-heat', '--hrc-moving', '--hrc-open', '--hrc-light', '--hrc-muted']},
   {name: 'RISK_COLORS', token: (k) => ({cold: '--hrc-risk-cold', heat: '--hrc-risk-heat', low: '--hrc-alert'}[k]), covers: ['--hrc-risk-cold', '--hrc-risk-heat'], needs: ['HEX']},
@@ -43,6 +49,24 @@ for (const d of readdirSync('src', {withFileTypes: true}).filter(e => e.isDirect
       if (!Object.keys(obj).some(k => spec.token(k) === token)) fail(d.name, `${token} fehlt in ${spec.name}`);
     }
     if (errors === before) console.log(`${d.name}: ${spec.name} (${Object.keys(obj).length} Werte) stimmt mit den Tokens überein`);
+  }
+  const pal = statement(code, 'PALETTE');
+  if (pal) {
+    const assigns = [...code.matchAll(/^PALETTE\.(light|glass)\s*=\s*[^;]+;/gm)].map(m => m[0]).join('\n');
+    let obj;
+    try { obj = new Function(`${pal}\n${assigns}\nreturn PALETTE;`)(); } catch (e) { fail(d.name, `PALETTE nicht auswertbar (${e.message})`); continue; }
+    for (const design of ['dark', 'light', 'glass']) {
+      const actual = obj[design];
+      if (!actual) { fail(d.name, `PALETTE.${design} fehlt`); continue; }
+      const expected = tokensFor(design);
+      for (const [key, value] of Object.entries(actual)) {
+        const token = key === 'acc' ? '--acc' : `--hrc-${key}`;
+        if (!(token in expected)) continue;
+        if (String(value).trim() !== expected[token]) fail(d.name, `PALETTE.${design}.${key} = ${value}, aber ${token} = ${expected[token]}`);
+      }
+      console.log(`${d.name}: PALETTE.${design} (${Object.keys(actual).length} Werte) geprüft`);
+    }
+    checked++;
   }
   if (!checked) console.log(`${d.name}: keine Farb-Konstanten, übersprungen`);
 }

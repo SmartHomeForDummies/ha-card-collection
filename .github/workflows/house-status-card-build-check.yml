@@ -7,6 +7,7 @@ on:
       - "src/shared/**"
       - "scripts/build-house-status-card.mjs"
       - "scripts/check-i18n.mjs"
+      - "scripts/check-tokens.mjs"
       - "dist/house-status-card.js"
       - ".github/workflows/house-status-card-build-check.yml"
   pull_request:
@@ -15,6 +16,7 @@ on:
       - "src/shared/**"
       - "scripts/build-house-status-card.mjs"
       - "scripts/check-i18n.mjs"
+      - "scripts/check-tokens.mjs"
       - "dist/house-status-card.js"
       - ".github/workflows/house-status-card-build-check.yml"
   workflow_dispatch:
@@ -65,3 +67,5 @@ jobs:
         run: node --input-type=module --check < "$RUNNER_TEMP/house-status-card.built.js"
       - name: Check language tables
         run: node scripts/check-i18n.mjs
+      - name: Check design tokens
+        run: node scripts/check-tokens.mjs
