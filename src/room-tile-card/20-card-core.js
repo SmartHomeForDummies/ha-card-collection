@@ -3,7 +3,7 @@ class RoomTileCard extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML =
-      `<style>${STYLE}</style><div class="card" id="card"></div><div class="overlay" id="overlay" hidden></div>`;
+      `<style>${STYLE}${DEV_BADGE_CSS}</style><div class="card" id="card"></div><div class="overlay" id="overlay" hidden></div>`;
     this._bind();
     this._bindOverlay();
   }
@@ -32,6 +32,11 @@ class RoomTileCard extends HTMLElement {
 
   // Für die Anzeige "offen seit" ist ein Takt nötig, auch wenn sich der Zustand nicht ändert
   connectedCallback() {
+    // Entwicklungsstand (Version mit -dev): Badge-Text für das CSS und Build-Kennung als Attribut
+    if (BUILD.dev) {
+      this.style.setProperty('--hrc-dev', JSON.stringify(`DEV ${BUILD.id}`));
+      this.setAttribute('data-build', BUILD.full);
+    }
     clearInterval(this._tick);
     this._tick = setInterval(() => {
       if (this._hass && this._config && (this._config.mode === 'garage' || this._timed())) {

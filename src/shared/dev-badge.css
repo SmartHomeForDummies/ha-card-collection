@@ -1,0 +1,24 @@
+/* Entwicklungs-Badge: oben mittig auf der Karte. Sichtbar nur, wenn die Karte --hrc-dev setzt (Version mit -dev). */
+.card::after {
+  content: var(--hrc-dev, none);
+  position: absolute;
+  top: 1%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  max-width: 50%;
+  box-sizing: border-box;
+  padding: 0.15em 0.7em;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--hrc-text);
+  color: var(--hrc-bg-base);
+  box-shadow: 0 0 0 1px var(--hrc-warn);
+  font-size: calc(10 * 100cqw / 400);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
