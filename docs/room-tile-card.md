@@ -176,7 +176,7 @@ The former global `labels_include` is removed: delete it from existing YAML and 
 
 ### Slats
 
-If a shading entity supports setting the slat position and reports a numeric `current_tilt_position`, the shading popup shows a “Slats” row below the position slider, with its own slider and percentage. The slider calls `cover.set_cover_tilt_position`; 0 % means closed and 100 % open. Shading entities without slats do not show the row, and no configuration is needed.
+If a shading entity supports setting the slat position and reports a numeric `current_tilt_position`, the shading popup shows a “Slats” row below the position slider with its own slider. Unlike the status line, the row has no percentage display, because the scale depends on the integration. The slider calls `cover.set_cover_tilt_position`; 0 % (left) means closed and 100 % (right) open. Shading entities without slats do not show the row, and no configuration is needed.
 
 The status line (“98 % open”) and “All open”/“All close” still refer to the position only. Covers that can only open, close or stop their slats but cannot set a position have no slat control. Some integrations use a different scale, such as negative values or open in the middle; the 0–100 slider can then be inaccurate. The feature has been tested with a template cover; feedback from real venetian blind users is still pending.
 

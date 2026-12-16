@@ -176,7 +176,7 @@ Das alte globale `labels_include` entfällt: aus vorhandener YAML entfernen und 
 
 ### Lamellen
 
-Meldet eine Beschattung die Lamellenfunktion „Lamellen auf eine Position stellen“ und einen Zahlenwert für `current_tilt_position`, erscheint im Beschattungs-Popup unter dem Positionsregler eine Zeile „Lamellen“ mit eigenem Regler und Prozentwert. Der Regler ruft `cover.set_cover_tilt_position` auf; 0 % bedeutet geschlossen, 100 % offen. Beschattungen ohne Lamellen zeigen die Zeile nicht, eine Konfiguration ist nicht nötig.
+Meldet eine Beschattung die Lamellenfunktion „Lamellen auf eine Position stellen“ und einen Zahlenwert für `current_tilt_position`, erscheint im Beschattungs-Popup unter dem Positionsregler eine Zeile „Lamellen“ mit eigenem Regler. Anders als die Statuszeile zeigt die Zeile keinen Prozentwert, weil die Skala von der Integration abhängt. Der Regler ruft `cover.set_cover_tilt_position` auf; 0 % (links) bedeutet geschlossen, 100 % (rechts) offen. Beschattungen ohne Lamellen zeigen die Zeile nicht, eine Konfiguration ist nicht nötig.
 
 Die Statuszeile („98 % offen“) und „Alle auf“/„Alle zu“ beziehen sich weiter nur auf die Position. Cover, die Lamellen nur öffnen, schließen oder stoppen, aber keine Position setzen können, haben keine Lamellenbedienung. Einige Integrationen verwenden eine andere Skala, etwa negative Werte oder offen in der Mitte; dort kann die Anzeige des 0–100-Reglers abweichen. Geprüft wurde die Funktion mit einem Template Cover; Rückmeldungen von Nutzern echter Raffstoren stehen noch aus.
 
