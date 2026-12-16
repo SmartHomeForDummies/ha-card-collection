@@ -2,7 +2,6 @@
 
 [English](../room-tile-card.md) · [Deutsch](room-tile-card.md)
 
-Dokumentation für Version 0.13.0.
 
 Raumkachel mit Thermostat, Garagentor oder Sensorwert in der Mitte und vierzehn frei belegbaren Positionen für Licht, Beschattung, Gruppen, eigene Entitäten und Heizungsfunktionen. Enthält Warnungen für offene Fenster und Türen sowie einen visuellen Editor. Mushroom, UIX und button-card sind nicht erforderlich.
 
@@ -223,6 +222,55 @@ Szenenaktivität ist eine Näherung: zuletzt aktivierte Szene, deren Mitglieder 
 Leistung wird aus mW/W/kW/MW/GW in Watt summiert; ungültige oder nicht verfügbare Werte werden übersprungen. Slotoption `unit: auto` zeigt unter 100 W ganze Watt, darüber kW mit höchstens zwei Nachkommastellen; `W`/`kW` fixieren die Anzeige. Doppelte Messung derselben Last mit Labels vermeiden.
 
 Medien zählen `playing`, `buffering` und standardmäßig `on` als aktiv; `on_is_active: false` nimmt `on` aus. Pausierte Player haben eine eigene Farbe. Gruppen- und Einzelplayer können gleichzeitig erscheinen; Labels vermeiden Doppelungen. Sicherheitsmelder behandeln `on` als Alarm; Zustandstexte kommen aus HA.
+
+## Welche Entitäten gehören wohin?
+
+Die Karte ordnet Entitäten nach Domain und Geräteklasse zu. Raumgruppen (Licht, Schalter, Szenen, Leistung, Batterien, Medien, Melder) nehmen nur Entitäten auf, die im Bereich der Karte liegen, direkt oder über ihr Gerät. Labels und Ausschlüsse siehe [Labels](#labels).
+
+| Position oder Funktion | Quelle | Domain und Geräteklasse |
+| --- | --- | --- |
+| Mitte im Thermostat-Modus | `thermostats` | `climate` |
+| Mitte im Garagen-Modus | `door` | `cover` |
+| Mitte im Sensor-Modus | `temperature`, `humidity`, `sensor.entity` | `sensor`; beim Preset `co2` wird die Geräteklasse `carbon_dioxide` vorgeschlagen; Preset `power` summiert alle Leistungssensoren des Raums |
+| `room` | Bereich | – |
+| `window` | `windows` | `binary_sensor` mit `window`, `door` oder `opening`; `on` = offen |
+| `cover` | `covers` | `cover` |
+| `presence` | `motion` | `binary_sensor` mit `motion`, `occupancy` oder `presence` |
+| `light` | Raumgruppe | `light` |
+| `switch` | Raumgruppe | `switch` |
+| `scene` | Raumgruppe | `scene` mit Registryeintrag und Bereich |
+| `power` | Raumgruppe | `sensor` mit `power` |
+| `battery` | Raumgruppe | `sensor` mit `battery` und `%`; die Batterie eines Thermostats kommt aus `batteries` oder einem `battery`-Sensor am selben Gerät |
+| `media` | Raumgruppe | `media_player` |
+| `safety` | Raumgruppe | `binary_sensor` mit `smoke`, `moisture`, `gas`, `carbon_monoxide` oder `safety`; `on` = Alarm |
+| `mode`, `temp_down`, `temp_up` | `thermostats` | `climate`; nur im Thermostat-Modus |
+| `schedule` | `schedule`, `schedule_enabled` | Zeitplan und `automation` mit Heizungs-Label; nur im Thermostat-Modus |
+| `comfort`, `eco` | `comfort`, `eco` | `input_number` mit Heizungs-Label; nur im Thermostat-Modus |
+| `custom` | `entity` im Slot | beliebige Entität |
+
+Eine Entität, die in dieser Tabelle nicht vorkommt, erscheint nur als `custom`-Slot. Ein `binary_sensor` ohne passende Geräteklasse wird weder bei Fenstern noch bei Meldern angeboten; setze in Home Assistant die Geräteklasse.
+
+## Wann warnt die Karte?
+
+Eine Anzeige kennt die Stufen normal, Hinweis (orange) und Alarm (rot). Nicht jede Anzeige hat alle Stufen. Mit `0` schaltest du eine einstellbare Stufe ab. Farben lassen sich unter [Farben und Icons](#farben-und-icons) ändern.
+
+| Anzeige | Hinweis (orange) | Alarm (rot) | Einstellbar |
+| --- | --- | --- | --- |
+| Fenster und Türen | offen länger als `warn_after.window` (Standard 15 min) | offen länger als `alert_after.window` (30 min); blinkt bei laufender Heizung | ja; beide `0` = sofort rot |
+| Außentemperatur, Kälte (Schneeflocke) | draußen mindestens `outdoor.cold_diff` (10 K) kälter als der Raum und Fenster so lange offen wie die Orange-Zeit | Raum unter `outdoor.min_room_temp` (16 °C): sofort rot | ja; `0` = aus |
+| Außentemperatur, Hitze (Flamme) | draußen mindestens `outdoor.heat_diff` (3 K) wärmer als der Raum: sofort | – | ja; `0` = aus |
+| Lüftungsempfehlung `vent` | „Schließen“: nach 3 Minuten offen mindestens orange | – | `vent_aware`; bei „Lüften“ ruhen die Zeitstufen |
+| Beschattung | offen länger als `warn_after.cover` (Standard aus) | offen länger als `alert_after.cover` (Standard aus) | ja |
+| Garagentor | offen länger als `warn_after.door` (15 min) | offen länger als `alert_after.door` (30 min), blinkt | ja |
+| Batterien | unter 30 % | unter 15 % | ja, `colors.battery` |
+| Melder (`safety`) | – | Zustand `on` | nur Farben |
+| Sensor-Preset `temperature` | ab 24 °C (75 °F) | ab 27 °C (81 °F) | Farbbereiche |
+| Sensor-Preset `humidity` | ab 60 % | ab 70 % | Farbbereiche |
+| Sensor-Preset `co2` | ab 1000 ppm | ab 1400 ppm | Farbbereiche |
+| Sensor-Preset `power` | ab 80 % von `sensor.max` | ab 100 % von `sensor.max` | `sensor.max`, Farbbereiche |
+| Licht, Schalter, Szenen, Medien, Anwesenheit | nie | nie | nur Farben je Zustand |
+
+Die Werte der Tabelle sind die Standardwerte der Karte. Im Fahrenheit-System gelten die umgerechneten Standardwerte aus [Außentemperatur und Einheiten](#außentemperatur-und-einheiten).
 
 ## Anordnung der Symbole
 

@@ -2,7 +2,6 @@
 
 [English](room-tile-card.md) · [Deutsch](de/room-tile-card.md)
 
-Documentation for version 0.13.0.
 
 Room tile with a thermostat, garage door or sensor value in the center and fourteen assignable positions for lights, shading, groups, custom entities and heating functions. Includes window/door warnings and a visual editor. Mushroom, UIX and button-card are not required.
 
@@ -223,6 +222,55 @@ Scene activity is an approximation: the last activated scene whose members have 
 Power values in mW/W/kW/MW/GW are summed in watts; invalid or unavailable values are skipped. Slot `unit: auto` displays whole watts below 100 W and kW with up to two decimals above it; `W`/`kW` fix the display unit. Use labels to avoid counting the same load twice.
 
 Media counts `playing`, `buffering` and by default `on` as active; `on_is_active: false` excludes `on`. Paused players have their own color. Group and individual players may both appear; labels avoid duplicates. Safety detectors treat `on` as alarm; state texts come from HA.
+
+## Which entities appear where?
+
+The card assigns entities by domain and device class. Room groups (lights, switches, scenes, power, batteries, media, detectors) only include entities that belong to the card's area, directly or through their device. For labels and exclusions see [Labels](#labels).
+
+| Position or function | Source | Domain and device class |
+| --- | --- | --- |
+| Center in thermostat mode | `thermostats` | `climate` |
+| Center in garage mode | `door` | `cover` |
+| Center in sensor mode | `temperature`, `humidity`, `sensor.entity` | `sensor`; the `co2` preset suggests device class `carbon_dioxide`; the `power` preset sums all power sensors of the room |
+| `room` | Area | – |
+| `window` | `windows` | `binary_sensor` with `window`, `door` or `opening`; `on` = open |
+| `cover` | `covers` | `cover` |
+| `presence` | `motion` | `binary_sensor` with `motion`, `occupancy` or `presence` |
+| `light` | Room group | `light` |
+| `switch` | Room group | `switch` |
+| `scene` | Room group | `scene` with a registry entry and an area |
+| `power` | Room group | `sensor` with `power` |
+| `battery` | Room group | `sensor` with `battery` and `%`; a thermostat's battery comes from `batteries` or a `battery` sensor on the same device |
+| `media` | Room group | `media_player` |
+| `safety` | Room group | `binary_sensor` with `smoke`, `moisture`, `gas`, `carbon_monoxide` or `safety`; `on` = alarm |
+| `mode`, `temp_down`, `temp_up` | `thermostats` | `climate`; thermostat mode only |
+| `schedule` | `schedule`, `schedule_enabled` | Schedule and `automation` with the heating label; thermostat mode only |
+| `comfort`, `eco` | `comfort`, `eco` | `input_number` with the heating label; thermostat mode only |
+| `custom` | `entity` in the slot | any entity |
+
+An entity that is not listed in this table appears only as a `custom` slot. A `binary_sensor` without a matching device class is offered neither for windows nor for detectors; set the device class in Home Assistant.
+
+## When does the card warn?
+
+An indicator knows the levels normal, notice (orange) and alarm (red). Not every indicator has every level. Set a configurable level to `0` to switch it off. Colors can be changed under [Colors and icons](#colors-and-icons).
+
+| Indicator | Notice (orange) | Alarm (red) | Configurable |
+| --- | --- | --- | --- |
+| Windows and doors | open longer than `warn_after.window` (default 15 min) | open longer than `alert_after.window` (30 min); blinks while heating | yes; both `0` = immediately red |
+| Outdoor temperature, cold (snowflake) | outside at least `outdoor.cold_diff` (10 K) colder than the room and the window open for the orange time | room below `outdoor.min_room_temp` (16 °C): immediately red | yes; `0` = off |
+| Outdoor temperature, heat (flame) | outside at least `outdoor.heat_diff` (3 K) warmer than the room: immediately | – | yes; `0` = off |
+| Ventilation recommendation `vent` | "close": open for 3 minutes is at least orange | – | `vent_aware`; with "ventilate" the time levels rest |
+| Shading | open longer than `warn_after.cover` (off by default) | open longer than `alert_after.cover` (off by default) | yes |
+| Garage door | open longer than `warn_after.door` (15 min) | open longer than `alert_after.door` (30 min), blinks | yes |
+| Batteries | below 30 % | below 15 % | yes, `colors.battery` |
+| Detectors (`safety`) | – | state `on` | colors only |
+| Sensor preset `temperature` | from 24 °C (75 °F) | from 27 °C (81 °F) | color ranges |
+| Sensor preset `humidity` | from 60 % | from 70 % | color ranges |
+| Sensor preset `co2` | from 1000 ppm | from 1400 ppm | color ranges |
+| Sensor preset `power` | from 80 % of `sensor.max` | from 100 % of `sensor.max` | `sensor.max`, color ranges |
+| Lights, switches, scenes, media, presence | never | never | colors per state only |
+
+The values in the table are the card's defaults. In a Fahrenheit system the converted defaults from [Outdoor temperature and units](#outdoor-temperature-and-units) apply.
 
 ## Icon layout
 

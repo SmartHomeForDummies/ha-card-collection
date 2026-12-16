@@ -63,6 +63,12 @@ jobs:
           assert manifest.get("content_in_root") is False, "Expected dist-based package"
           assert (root / "LICENSE").is_file(), "Missing license"
 
+          for path in [root / "AGENTS.md", root / ".github" / "pull_request_template.md"]:
+              assert path.is_file() and path.stat().st_size, f"Missing or empty: {path}"
+          for name in ["karten-howto.md", "design-tokens.md", "design-tokens.css"]:
+              path = root / "docs" / "entwicklung" / name
+              assert path.is_file() and path.stat().st_size, f"Missing or empty: {path}"
+
           import_pattern = r"""(?:versionedUrl|new URL|import)\(\s*["'](\./[^"']+\.js)["']"""
           for file in dist.glob("*.js"):
               for target in re.findall(import_pattern, file.read_text()):
