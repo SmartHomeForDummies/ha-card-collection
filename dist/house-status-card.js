@@ -561,10 +561,6 @@ const toW = (st) => {
   return u === "mW" ? v / 1000 : v * (POWER_UNITS[u.toLowerCase()] ?? 1);
 };
 
-// Wechselrichter im Energiefluss: sprachneutrale Kurzbeschriftung unter dem Symbol (Symbol: inverterIcon in 07-helpers.js)
-I18N.de.f_inverter = "DC/AC";
-I18N.en.f_inverter = "DC/AC";
-
 class ShfdHouseStatusCard extends HTMLElement {
   static getConfigElement() { return document.createElement(EDITOR); }
   static getStubConfig() { return { type: "custom:" + TYPE }; }
