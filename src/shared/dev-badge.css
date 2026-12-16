@@ -1,7 +1,7 @@
 /* Entwicklungs-Badge: oben mittig auf der Karte. Sichtbar nur, wenn die Karte --hrc-dev setzt (Version mit -dev).
    Bewusste Ausnahme von "keine festen Farben": Der Marker soll in jedem Design und Theme gleich auffallen und lesbar sein.
    Er steckt nie in einem Release-Build (die Version endet dann nicht auf -dev).
-   .card: Room Tile Card (Container-Einheiten), ha-card: House Status Card (feste Schriftgröße). */
+   .card: Room Tile Card (Container-Einheiten), ha-card: House Status Card (feste Schriftgröße, ganz oben am Rand, damit die Kopfzeile frei bleibt). */
 .card::after,
 ha-card::after {
   content: var(--hrc-dev, none);
@@ -29,5 +29,6 @@ ha-card::after {
   font-size: calc(10 * 100cqw / 400);
 }
 ha-card::after {
+  top: 0;
   font-size: 10px;
 }

@@ -17,10 +17,11 @@ const STYLE = `
   .alarm.triggered { background: color-mix(in srgb, var(--hrc-alert) 26%, var(--hrc-surface)); }
   .alarm.triggered ha-icon:first-child, .alarm.triggered .as { color: var(--hrc-alert); }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; margin-bottom: 10px; border-radius: 16px; flex-wrap: wrap; background: var(--hrc-surface); transition: background .6s; }
-  .head.sun { background: linear-gradient(120deg, rgba(250,204,21,.20), var(--hrc-surface) 70%); }
+  /* Wetter-Verläufe: Sonne, Wolken und Regen aus Tokens. Ausnahme: Nacht (Indigo) hat kein Token und gilt nur hier (siehe Entscheidungsnotiz). */
+  .head.sun { background: linear-gradient(120deg, color-mix(in srgb, var(--hrc-light) 20%, transparent), var(--hrc-surface) 70%); }
   .head.night { background: linear-gradient(120deg, rgba(59,91,219,.28), var(--hrc-surface) 70%); }
-  .head.cloud { background: linear-gradient(120deg, rgba(148,163,184,.22), var(--hrc-surface) 70%); }
-  .head.wet { background: linear-gradient(120deg, rgba(56,117,200,.25), var(--hrc-surface) 70%); }
+  .head.cloud { background: linear-gradient(120deg, color-mix(in srgb, var(--hrc-text2) 22%, transparent), var(--hrc-surface) 70%); }
+  .head.wet { background: linear-gradient(120deg, color-mix(in srgb, var(--hrc-open) 25%, transparent), var(--hrc-surface) 70%); }
   .hd { display: flex; align-items: center; gap: 8px; cursor: pointer; min-width: 0; }
   .hd ha-icon { --mdc-icon-size: 28px; color: var(--hrc-text2); }
   .hd.wx ha-icon { color: var(--acc); } .hd.sol ha-icon { color: var(--hrc-light); }
