@@ -40,13 +40,12 @@ const fmtDuration = (min) => {
   if (m < 1440) return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
   return `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`;
 };
-// Wechselrichter-Symbol (Gerätekörper, Diagonale, links oben Gleichstrom, rechts unten Welle); hängt an currentColor, Größe höchstens 24 px
+// Wechselrichter-Symbol im Energiefluss: Gerätekörper mit Diagonale, links oben Gleichstrom, rechts unten Welle; hängt an currentColor, Größe höchstens 24 px
 const inverterIcon = (size, color) => {
   const s = Math.min(Number(size) || 24, 24);
   return `<svg class="inv" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;${color ? "color:" + color : ""}" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.5"/><path d="M5 19L19 5" stroke-width="1.3" opacity=".7"/><path d="M6.5 8.2h4.5"/><path d="M6.5 10.8h4.5" stroke-dasharray="1.5 1.5"/><path d="M12.5 16q1.6-3 3.2 0t3.2 0"/></svg>`;
 };
-// "mdi:current-ac" steht für den Wechselrichter im Energiefluss und wird durch das eigene Symbol ersetzt
-const icoPx = (name, size, color) => (name === "mdi:current-ac" ? inverterIcon(size, color) : `<ha-icon icon="${name}" style="--mdc-icon-size:${size}px;width:${size}px;height:${size}px;display:flex;color:${color}"></ha-icon>`);
+const icoPx = (name, size, color) => `<ha-icon icon="${name}" style="--mdc-icon-size:${size}px;width:${size}px;height:${size}px;display:flex;color:${color}"></ha-icon>`;
 // Batteriesymbol in 10-%-Schritten, optional mit Ladeblitz
 const batteryIcon = (v, charging = false) => {
   if (!isFinite(v)) return "mdi:battery-unknown";
@@ -84,7 +83,7 @@ const colorOf = (v) => {
 const kwhOf = (st) => { const v = parseFloat(st?.state); if (isNaN(v)) return null; const u = String(st.attributes?.unit_of_measurement || "kWh").toLowerCase(); return u === "wh" ? v / 1000 : u === "mwh" ? v * 1000 : v; };
 const entState = (h, id) => (id && h.states[id] && !["unknown", "unavailable"].includes(h.states[id].state) ? h.states[id] : null);
 const kwhTxt = (h, st) => { const v = kwhOf(st); return v == null ? (h.formatEntityState ? h.formatEntityState(st) : st.state) : numFmt(h, v, v < 100 ? 1 : 0) + " kWh"; };
-// Rollen des Energiergeräts (S-INV): Entitäts-ID endet auf die Rolle oder das Attribut sinv_role nennt sie
+// Rollen des Energiegeräts (S-INV): Entitäts-ID endet auf die Rolle oder das Attribut sinv_role nennt sie
 const ENERGY_ROLES = {
   solar_power: "power_solar", solar_today: "energy_solar_today", battery: "battery_soc", capacity: "capacity_battery",
   bat_charge: "power_battery_charge", bat_discharge: "power_battery_discharge", grid_import: "power_grid_import", grid_export: "power_grid_export",
@@ -92,7 +91,7 @@ const ENERGY_ROLES = {
   p_sh: "power_solar_to_house", p_sb: "power_solar_to_battery", p_bh: "power_battery_to_house", p_gb: "power_grid_to_battery", p_gh: "power_grid_to_house",
   inv_ac: "power_inverter_ac_output", status: "flow_status", t_import: "energy_grid_import_today", t_export: "energy_grid_export_today", t_charge: "energy_battery_charge_today", t_discharge: "energy_battery_discharge_today",
 };
-// Rollen eines Energiergeräts aus seinen Sensoren (IDs) bestimmen
+// Rollen eines Energiegeräts aus seinen Sensoren (IDs) bestimmen
 const detectEnergy = (h, ids) => {
   const m = {};
   for (const id of ids) {
