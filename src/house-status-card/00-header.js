@@ -25,3 +25,4 @@
               Vorlage (Editor-Auswahl, setzt nur die Schlüssel): tile_style, tile_fill, tile_tint, badge_style, radius, tile_gap, scale, autohide
               col_<kachel>_<zustand> (Farbe) · ico_<kachel>_<zustand> (Symbol)
 */
+
