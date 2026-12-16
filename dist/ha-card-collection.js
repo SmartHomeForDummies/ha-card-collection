@@ -22,4 +22,4 @@ await import(versionedUrl("./freshairiq-card-picker.js"));
 await import(versionedUrl("./shfd-markdown-table-card-picker.js"));
 await import(versionedUrl("./room-tile-card-picker.js"));
 await import(versionedUrl("./house-status-card-picker.js"));
-
+await import(versionedUrl("./shfd-freshairiq-room-card-next-picker.js"));
