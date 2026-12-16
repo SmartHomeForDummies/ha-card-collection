@@ -1,3 +1,5 @@
+/* Design-Tokens aus src/shared/design-tokens.css */
+const DESIGN_TOKENS_CSS = "/* SHFD Design-Tokens – gemeinsame Quelle\n   Der Build bettet diese Datei als DESIGN_TOKENS_CSS in jede Karte ein.\n   Enthalten sind nur Tokens, die Karten verwenden.\n   Die Namen sind eine Schnittstelle: Nutzer können sie per card-mod überschreiben.\n   Umbenennen oder Entfernen nur mit Ankündigung (siehe docs/entwicklung/karten-howto.md).\n   Das Design wählt das Host-Attribut design=\"theme|light|glass\". Ohne Attribut gilt dark. */\n\n:host {\n  --acc: #2dd4bf;\n  --hrc-bg-base: #0f172a;\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: #0f172a;\n  --hrc-surface: #1e293b;\n  --hrc-surface2: #334155;\n  --hrc-track: #1e293b;\n  --hrc-line: #1e293b;\n  --hrc-text: #f8fafc;\n  --hrc-text2: #94a3b8;\n  --hrc-text3: #cbd5e1;\n  --hrc-muted: #64748b;\n  --hrc-ok: #4ade80;\n  --hrc-warn: #f59e0b;\n  --hrc-alert: #ef4444;\n  --hrc-heat: #f97316;\n  --hrc-moving: #facc15;\n  --hrc-open: #38bdf8;\n  --hrc-light: #facc15;\n  --hrc-risk-cold: #4dd0e1;\n  --hrc-risk-heat: #ff7043;\n  --hrc-v-red: #ef9a9a;\n  --hrc-v-orange: #ffb74d;\n  --hrc-v-blue: #90caf9;\n  --hrc-v-yellow: #ffe082;\n  --hrc-v-green: #a5d6a7;\n  --hrc-v-cyan: #80deea;\n  --hrc-v-grey: #b0bec5;\n  --hrc-radius: 24px;\n  --hrc-border-w: 1px;\n  --hrc-border-c: color-mix(in srgb, var(--acc) 18%, transparent);\n  --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);\n  --hrc-shadow: 0 0 24px color-mix(in srgb, var(--acc) 8%, transparent);\n  --hrc-font: var(--paper-font-body1_-_font-family, Roboto, sans-serif);\n}\n\n:host([design=\"theme\"]) {\n  --hrc-bg-base: var(--ha-card-background, var(--card-background-color, #fff));\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: var(--card-background-color, #fff);\n  --hrc-surface: color-mix(in srgb, var(--primary-text-color, #888) 14%, transparent);\n  --hrc-surface2: var(--switch-unchecked-track-color, color-mix(in srgb, var(--primary-text-color, #888) 30%, transparent));\n  --hrc-track: color-mix(in srgb, var(--primary-text-color, #888) 22%, transparent);\n  --hrc-line: var(--divider-color, rgba(128, 128, 128, 0.3));\n  --hrc-text: var(--primary-text-color, #212121);\n  --hrc-text2: var(--secondary-text-color, #727272);\n  --hrc-text3: var(--primary-text-color, #212121);\n  --hrc-muted: color-mix(in srgb, var(--secondary-text-color, #727272) 80%, transparent);\n  --hrc-ok: var(--success-color, #43a047);\n  --hrc-warn: var(--warning-color, #ffa600);\n  --hrc-alert: var(--error-color, #db4437);\n  --hrc-heat: var(--state-climate-heat-color, #ff8c3a);\n  --hrc-moving: var(--warning-color, #ffa600);\n  --hrc-open: var(--info-color, #039be5);\n  --hrc-light: var(--state-light-active-color, #ffc107);\n  --hrc-risk-cold: var(--state-climate-cool-color, #039be5);\n  --hrc-risk-heat: var(--state-climate-heat-color, #ff8c3a);\n  --hrc-v-red: var(--error-color, #db4437);\n  --hrc-v-orange: var(--warning-color, #ffa600);\n  --hrc-v-blue: var(--info-color, #039be5);\n  --hrc-v-yellow: var(--warning-color, #ffa600);\n  --hrc-v-green: var(--success-color, #43a047);\n  --hrc-v-cyan: var(--state-climate-cool-color, #00bcd4);\n  --hrc-v-grey: var(--secondary-text-color, #727272);\n  --hrc-radius: var(--ha-card-border-radius, 12px);\n  --hrc-border-w: var(--ha-card-border-width, 1px);\n  --hrc-border-c: var(--ha-card-border-color, var(--divider-color, rgba(128, 128, 128, 0.3)));\n  --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);\n  --hrc-shadow: var(--ha-card-box-shadow, none);\n  --hrc-font: var(--primary-font-family, var(--paper-font-body1_-_font-family, Roboto, sans-serif));\n}\n\n:host([design=\"light\"]) {\n  --hrc-bg-base: #ffffff;\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: #ffffff;\n  --hrc-surface: #f1f5f9;\n  --hrc-surface2: #cbd5e1;\n  --hrc-track: #e2e8f0;\n  --hrc-line: #e2e8f0;\n  --hrc-text: #0f172a;\n  --hrc-text2: #64748b;\n  --hrc-text3: #334155;\n  --hrc-muted: #94a3b8;\n  --hrc-ok: #16a34a;\n  --hrc-warn: #d97706;\n  --hrc-alert: #dc2626;\n  --hrc-heat: #ea580c;\n  --hrc-moving: #ca8a04;\n  --hrc-open: #0284c7;\n  --hrc-light: #ca8a04;\n  --hrc-risk-cold: #0891b2;\n  --hrc-risk-heat: #ea580c;\n  --hrc-border-c: color-mix(in srgb, var(--acc) 22%, transparent);\n  --hrc-shadow: 0 1px 8px rgba(15, 23, 42, 0.08);\n}\n\n:host([design=\"glass\"]) {\n  --hrc-bg-base: #0f172a;\n  --hrc-bg: color-mix(in srgb, var(--hrc-bg-base) 70%, transparent);\n  --hrc-dlg-bg: rgba(15, 23, 42, 0.92);\n  --hrc-surface: rgba(255, 255, 255, 0.10);\n  --hrc-surface2: rgba(255, 255, 255, 0.22);\n  --hrc-track: rgba(255, 255, 255, 0.14);\n  --hrc-line: rgba(255, 255, 255, 0.14);\n  --hrc-text2: #cbd5e1;\n  --hrc-border-c: rgba(255, 255, 255, 0.18);\n  --hrc-blur: blur(12px);\n}";
 /* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.13.0
    Raumkachel mit Thermostat, Garagentor oder Sensor-Wert im Zentrum (eigenständig, ohne button-card)
 
@@ -32,6 +34,7 @@ const VERSION = '0.13.0';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
 
 // Standard-Labels je Sprache. Beide lassen sich pro Karte im Editor überschreiben (light_labels / heat_label).
 // Gibt es keines der Labels in der eigenen Sprache, gelten die der anderen.
@@ -98,6 +101,7 @@ const SLOT_ICON_KEYS = {
   comfort: ['icon_comfort'],
   eco: ['icon_eco'],
 };
+
 
 // Positionen (Slots) rund um den Ring: x/y in Prozent der Kartenbreite (y = Oberkante des Symbols)
 const SLOT_POS = {
@@ -201,6 +205,7 @@ const TEMP_SLOT_ICONS = { temp_down: 'mdi:minus', temp_up: 'mdi:plus', battery: 
 // Szene gilt als aktiv, wenn seit ihrer Aktivierung (plus Nachlaufzeit der Geräte) keine ihrer Entitäten mehr geändert wurde
 const SCENE_GRACE_MS = 10000;
 
+
 // Gruppen im Raum: Entitäten einer Domain im Bereich der Karte, ohne Labels alle, mit Labels nur die mit diesen Labels.
 // Eine Gruppe braucht nur einen Eintrag hier, ihre Darstellung (Symbol, Popup) steht in groupTile und _groupPopup.
 // Melder der Sicherheits-Gruppe (Geräteklassen von binary_sensor; „an“ = Alarm)
@@ -271,6 +276,7 @@ const DOMAIN_ICONS = {
   water_heater: 'mdi:water-boiler', siren: 'mdi:bullhorn', valve: 'mdi:valve',
 };
 const INACTIVE_STATES = ['off', 'closed', 'unavailable', 'unknown', 'idle', 'standby', 'locked', 'not_home', 'none', 'paused', 'disarmed', ''];
+
 // Standardfarben als Hex-Werte (Anzeige im Editor)
 const HEX = { ok: '#4ade80', warn: '#f59e0b', alert: '#ef4444', heat: '#f97316', moving: '#facc15', open: '#38bdf8', light: '#facc15', muted: '#64748b' };
 // Auf der Karte gelten CSS-Variablen: im dunklen Design feste Werte, im Theme-Design die Farben des Dashboards (siehe STYLE)
@@ -392,6 +398,7 @@ const windowRisk = (room, out, cfg, mins, delay, onlyLow = false, hass = null) =
   }
   return null;
 };
+
 // Standardwerte der Editor-Felder: sie werden angezeigt, aber nicht in die Konfiguration geschrieben (nur Abweichungen)
 const FORM_DEFAULTS = {
   mode: 'thermostat',
@@ -499,6 +506,7 @@ const toUser = (cfg) => {
   const rank = (k) => (USER_ORDER.includes(k) ? USER_ORDER.indexOf(k) : USER_ORDER.length);
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => rank(a) - rank(b)));
 };
+
 // Lüftungsempfehlung als Kontext für die Fensterwarnung (nur lesen, keine eigene Empfehlung):
 // „go“ = Lüften erwünscht, „stop“ = Schließen/Nicht lüften, sonst neutral (wie ohne Lüftungssensor).
 const VENT_GO = ['continue_ventilating', 'ventilate', 'ventilate_for_cooling', 'ventilate_indirectly', 'open_fully'];
@@ -638,6 +646,7 @@ const DOMAIN_STATES = {
   vacuum: ['cleaning', 'docked', 'idle', 'paused', 'returning', 'error'],
   sun: ['above_horizon', 'below_horizon'],
 };
+
 const colorOf = (c) => (typeof c === 'string' && c ? c : null);
 const findBattery = (hass, entityId) => {
   const ents = hass?.entities || {};
@@ -745,6 +754,7 @@ const langOf = (h) => {
 const resolveLang = (hass) => langOf(hass) ?? langOf(document.querySelector('home-assistant')?.hass) ?? 'en';
 const fmt = (v, lang) => (lang === 'de' ? v.toFixed(1).replace('.', ',') : v.toFixed(1));
 
+
 const I18N = {
   de: {
     heat: 'Heizen', off: 'Aus', auto: 'Auto', cool: 'Kühlen', dry: 'Entfeuchten', fan_only: 'Lüften', heat_cool: 'Heizen/Kühlen',
@@ -826,112 +836,12 @@ const I18N = {
   },
 };
 
+
 const STYLE = `
-  /* Design "dark" (Standard): eigenes dunkles Design */
+  ${DESIGN_TOKENS_CSS}
   :host {
     display: block;
     --acc: ${DEFAULT_ACCENT};
-    --hrc-bg-base: #0f172a;
-    --hrc-bg: var(--hrc-bg-base);
-    --hrc-dlg-bg: #0f172a;
-    --hrc-surface: #1e293b;
-    --hrc-surface2: #334155;
-    --hrc-track: #1e293b;
-    --hrc-line: #1e293b;
-    --hrc-text: #f8fafc;
-    --hrc-text2: #94a3b8;
-    --hrc-text3: #cbd5e1;
-    --hrc-muted: #64748b;
-    --hrc-ok: ${HEX.ok};
-    --hrc-warn: ${HEX.warn};
-    --hrc-alert: ${HEX.alert};
-    --hrc-heat: ${HEX.heat};
-    --hrc-moving: ${HEX.moving};
-    --hrc-open: ${HEX.open};
-    --hrc-light: ${HEX.light};
-    --hrc-risk-cold: ${RISK_COLORS.cold};
-    --hrc-risk-heat: ${RISK_COLORS.heat};
-    ${Object.entries(VENT_GROUPS).map(([g, c]) => `--hrc-v-${g}: ${c};`).join(' ')}
-    --hrc-radius: 24px;
-    --hrc-border-w: 1px;
-    --hrc-border-c: color-mix(in srgb, var(--acc) 18%, transparent);
-    --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);
-    --hrc-shadow: 0 0 24px color-mix(in srgb, var(--acc) 8%, transparent);
-    --hrc-font: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
-  }
-  /* Design "theme": übernimmt das Theme des Dashboards */
-  :host([mode="theme"]) {
-    --hrc-bg-base: var(--ha-card-background, var(--card-background-color, #fff));
-    --hrc-bg: var(--hrc-bg-base);
-    --hrc-dlg-bg: var(--card-background-color, #fff);
-    --hrc-surface: color-mix(in srgb, var(--primary-text-color, #888) 14%, transparent);
-    --hrc-surface2: var(--switch-unchecked-track-color, color-mix(in srgb, var(--primary-text-color, #888) 30%, transparent));
-    --hrc-track: color-mix(in srgb, var(--primary-text-color, #888) 22%, transparent);
-    --hrc-line: var(--divider-color, rgba(128,128,128,0.3));
-    --hrc-text: var(--primary-text-color, #212121);
-    --hrc-text2: var(--secondary-text-color, #727272);
-    --hrc-text3: var(--primary-text-color, #212121);
-    --hrc-muted: color-mix(in srgb, var(--secondary-text-color, #727272) 80%, transparent);
-    --hrc-ok: var(--success-color, #43a047);
-    --hrc-warn: var(--warning-color, #ffa600);
-    --hrc-alert: var(--error-color, #db4437);
-    --hrc-heat: var(--state-climate-heat-color, #ff8c3a);
-    --hrc-moving: var(--warning-color, #ffa600);
-    --hrc-open: var(--info-color, #039be5);
-    --hrc-light: var(--state-light-active-color, #ffc107);
-    --hrc-risk-cold: var(--state-climate-cool-color, #039be5);
-    --hrc-risk-heat: var(--state-climate-heat-color, #ff8c3a);
-    --hrc-v-red: var(--error-color, #db4437);
-    --hrc-v-orange: var(--warning-color, #ffa600);
-    --hrc-v-blue: var(--info-color, #039be5);
-    --hrc-v-yellow: var(--warning-color, #ffa600);
-    --hrc-v-green: var(--success-color, #43a047);
-    --hrc-v-cyan: var(--state-climate-cool-color, #00bcd4);
-    --hrc-v-grey: var(--secondary-text-color, #727272);
-    --hrc-radius: var(--ha-card-border-radius, 12px);
-    --hrc-border-w: var(--ha-card-border-width, 1px);
-    --hrc-border-c: var(--ha-card-border-color, var(--divider-color, rgba(128,128,128,0.3)));
-    --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);
-    --hrc-shadow: var(--ha-card-box-shadow, none);
-    --hrc-font: var(--primary-font-family, var(--paper-font-body1_-_font-family, Roboto, sans-serif));
-  }
-  /* Design "light": helle Flächen mit dunkler Schrift, unabhängig vom Theme */
-  :host([mode="light"]) {
-    --hrc-bg-base: #ffffff;
-    --hrc-bg: var(--hrc-bg-base);
-    --hrc-dlg-bg: #ffffff;
-    --hrc-surface: #f1f5f9;
-    --hrc-surface2: #cbd5e1;
-    --hrc-track: #e2e8f0;
-    --hrc-line: #e2e8f0;
-    --hrc-text: #0f172a;
-    --hrc-text2: #64748b;
-    --hrc-text3: #334155;
-    --hrc-muted: #94a3b8;
-    --hrc-ok: #16a34a;
-    --hrc-warn: #d97706;
-    --hrc-alert: #dc2626;
-    --hrc-heat: #ea580c;
-    --hrc-moving: #ca8a04;
-    --hrc-open: #0284c7;
-    --hrc-light: #ca8a04;
-    --hrc-risk-cold: #0891b2;
-    --hrc-risk-heat: #ea580c;
-    --hrc-border-c: color-mix(in srgb, var(--acc) 22%, transparent);
-    --hrc-shadow: 0 1px 8px rgba(15, 23, 42, 0.08);
-  }
-  /* Design "glass": dunkel, halbtransparent mit Weichzeichnung (Deckkraft und Weichzeichnung sind unter Kartenstil änderbar) */
-  :host([mode="glass"]) {
-    --hrc-bg-base: #0f172a;
-    --hrc-bg: color-mix(in srgb, var(--hrc-bg-base) 70%, transparent);
-    --hrc-dlg-bg: rgba(15, 23, 42, 0.92);
-    --hrc-surface: rgba(255, 255, 255, 0.10);
-    --hrc-surface2: rgba(255, 255, 255, 0.22);
-    --hrc-track: rgba(255, 255, 255, 0.14);
-    --hrc-line: rgba(255, 255, 255, 0.14);
-    --hrc-text2: #cbd5e1;
-    --hrc-border-c: rgba(255, 255, 255, 0.18);
-    --hrc-blur: blur(12px);
   }
   .card {
     position: relative; aspect-ratio: 1 / 1; overflow: hidden; box-sizing: border-box;
@@ -1200,6 +1110,7 @@ const roomStubConfig = (hass) => {
   return climate ? { ...empty, climate } : empty;
 };
 
+
 class RoomTileCard extends HTMLElement {
   constructor() {
     super();
@@ -1267,7 +1178,8 @@ class RoomTileCard extends HTMLElement {
     return s;
   }
 
-  // Design: dark (Standard), theme, light oder glass; unbekannte Werte gelten als dark. Das Attribut heißt weiterhin "mode".
+  // Design: dark (Standard), theme, light oder glass; unbekannte Werte gelten als dark.
+  // Das Design steht im Attribut "design". "mode" bleibt übergangsweise für bestehende card-mod-Selektoren gesetzt.
   _mode() {
     const d = this._config?.design;
     return ['theme', 'light', 'glass'].includes(d) ? d : 'dark';
@@ -1634,6 +1546,7 @@ class RoomTileCard extends HTMLElement {
     return { s, down, moving, closed, isOpen, level, color, label, sub, icon, fill };
   }
 
+
   // Service-Aufruf mit Fehlerbehandlung: Fehler landen in der Konsole und als Hinweis im Dashboard; onFail setzt die Anzeige zurück
   _call(domain, service, data, onFail) {
     const fail = (err) => {
@@ -1805,7 +1718,10 @@ class RoomTileCard extends HTMLElement {
 
   _update() {
     if (!this._config || !this._hass) return;
-    this.setAttribute('mode', this._mode());
+    const design = this._mode();
+    this.setAttribute('design', design);
+    // Übergangszeit: alte card-mod-Selektoren auf [mode] weiter bedienen
+    this.setAttribute('mode', design);
     this.style.setProperty('--acc', this._accent());
     this._applyCardStyle();
     const refs = this._refs();
@@ -1973,6 +1889,7 @@ class RoomTileCard extends HTMLElement {
     const weak = known.filter((x) => batteryHit(x.value, this._config)).length;
     return { ids, items, lowest, weak, min: lowest ? lowest.value : NaN };
   }
+
 
   // Popup einer Gruppe: Titel, Kopfzeile (Alle an/aus) und Zeilen
   _groupPopup(type, { t, st, fname, onOff }) {
@@ -2318,6 +2235,7 @@ class RoomTileCard extends HTMLElement {
     }
   }
 
+
   _render() {
     const v = this._config;
     const hass = this._hass;
@@ -2423,6 +2341,7 @@ class RoomTileCard extends HTMLElement {
       const myp = (50 + 46 * Math.sin(ang)).toFixed(2);
       marker = `<circle cx="${mxp}" cy="${myp}" r="${Math.max(2.5, RW * 0.75).toFixed(1)}" style="fill:${rc('marker', 'var(--hrc-text)')};stroke:var(--hrc-bg);stroke-width:1.2"/>`;
     }
+
 
     // ---------- Slot-Renderer (p = Positions-Style, s = Slot-Konfiguration, id = Slot-Name) ----------
     // Farbe eines Zustands: eigene Einstellung (state_colors) oder Standardfarbe der Funktion
@@ -2720,6 +2639,7 @@ class RoomTileCard extends HTMLElement {
       slotsHtml += r(`left:${pos.x}%;top:${Math.round((pos.y - lift) * 10) / 10}%`, s, id);
     });
 
+
     // Lüftungsempfehlung (optional, in jedem Modus): im Thermostat- und im Sensor-Modus unter dem Fenster-Symbol, im Garagen-Modus unter dem Status
     let vent = '';
     let ventInline = '';
@@ -2863,6 +2783,7 @@ class RoomTileCard extends HTMLElement {
     return document.createElement('shfd-room-tile-card-editor');
   }
 }
+
 
 // Hilfetext der Label-Felder der Gruppen: leer = alle Entitäten des Bereichs, mit Labels nur diese
 const groupHelp = (lang, what, tip = '') =>
@@ -3067,6 +2988,7 @@ const ED = {
     powerRangesHint: 'Die Grenzen gelten für die Summe in Watt (1 kW = 1000).',
     actions: { 'more-info': 'Details öffnen', toggle: 'Umschalten', none: 'Keine Aktion' },
   },
+
   en: {
     labels: {
       room_name: 'Room name', room_icon: 'Room icon', light_area: 'Area (room)',
@@ -3265,6 +3187,7 @@ const ED = {
   },
 };
 
+
 // „Darstellung zurücksetzen“ betrifft nur die Optik: Design, Akzent, Größen, Schrift, Symbolstil, Ring und Kartenstil.
 // Farbzuordnungen (Farbbereiche, Slot-Farben), Entitäten, Positionen, Icons und Slot-Einstellungen bleiben.
 const APPEARANCE_RESET_KEYS = [
@@ -3332,6 +3255,7 @@ const EDITOR_STYLE = `
   .slotname { font-weight: 500; margin: 8px 0 0; color: var(--primary-text-color); }
 `;
 
+
 // Zusätzliche Designs (Hell, Glas) und angepasster Hilfetext für die Auswahl "Design"
 ED.de.light = 'Hell';
 ED.de.glass = 'Glas';
@@ -3339,6 +3263,7 @@ ED.de.helpers.design = 'Dunkel = eigenes Design. Hell = helle Flächen mit dunkl
 ED.en.light = 'Light';
 ED.en.glass = 'Glass';
 ED.en.helpers.design = 'Dark = own design. Light = light surfaces with dark text. Glass = dark, semi-transparent with blur. Theme = colors, radius and border of the dashboard.';
+
 
 class RoomTileCardEditor extends HTMLElement {
   constructor() {
@@ -3569,6 +3494,7 @@ class RoomTileCardEditor extends HTMLElement {
   }
 
 
+
   // Das Slot-Formular enthält Slot-Eigenschaften und die Icon-Felder der festen Funktionen.
   // Die Icon-Felder gehören zur Karten-Konfiguration (icon_window usw.), alles andere zum Slot.
   _onSlot(val) {
@@ -3795,6 +3721,7 @@ class RoomTileCardEditor extends HTMLElement {
     return body;
   }
 
+
   // Farbzeile: Farbfeld, Hex-Eingabe und Knopf "Standard". Gespeichert wird Hex (#rrggbb); leer = Standardfarbe (onChange(null)).
   _colorRow(label, value, def, onChange) {
     const ed = this._ed();
@@ -3964,6 +3891,7 @@ class RoomTileCardEditor extends HTMLElement {
       });
     }
   }
+
 
   // Farben des Garagentors je Zustand
   _renderDoorColors() {
@@ -4172,6 +4100,7 @@ class RoomTileCardEditor extends HTMLElement {
   _inArea(areaId) {
     return entitiesInArea(this._hass, areaId);
   }
+
 
 
   _schemas() {
@@ -4557,6 +4486,7 @@ class RoomTileCardEditor extends HTMLElement {
     return [...new Set([c.climate, ...[].concat(c.climates || [])])].filter(Boolean);
   }
 
+
   // Je Thermostat ein Batterie-Feld (leer = automatisch gefunden). Alle Thermostate sind gleichwertig.
   _renderBatteries() {
     const hass = this._hass;
@@ -4739,6 +4669,7 @@ class RoomTileCardEditor extends HTMLElement {
     this._renderLeftovers();
   }
 }
+
 
 customElements.define('shfd-room-tile-card', RoomTileCard);
 customElements.define('shfd-room-tile-card-editor', RoomTileCardEditor);
