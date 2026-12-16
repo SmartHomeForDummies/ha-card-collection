@@ -1,4 +1,4 @@
-/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.11.0
+/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.13.0
    Raumkachel mit Thermostat, Garagentor oder Sensor-Wert im Zentrum (eigenständig, ohne button-card)
 
    Aufbau der Datei:
@@ -22,13 +22,13 @@
    slots: Belegung der 14 Plätze (type u. a. comfort / eco für die Sollwert-Pills, temp_down / temp_up für die Plus-/Minus-Tasten; je Slot type, entity, unit (Leistung: auto | W | kW), on_is_active (Medien: Zustand „an“ zählt als aktiv, Standard an), label, tap_action, hold_action, state_colors, ranges, color)
    colors: { ring, risk, door, vent: { states, ranges, base }, battery: { ranges, base }, temperature: { ranges, base }, humidity: { ranges, base }, sensor: { ranges, base } }
            ranges: [{ above, color }] (Batterie: [{ below, color }]), base = Grundfarbe; Farben immer als Hex. Standardfarben sind CSS-Variablen (--hrc-ok, ...), im Theme-Design die Farben des Dashboards.
-   icons: { window, window_open, light, ... } · appearance: { design, accent, icon_size, text_size, icon_style (none | circle | rounded), font (theme | sans | rounded | serif | mono | condensed | custom), font_custom, value_weight (300–700, Standard 600), ring_width (Standard 4, 0 = ohne Ring), center_scale (Standard 100 %), sub_row (Standard an), temp_buttons, radius, border_width, border_color, background, opacity, blur, shadow }
+   icons: { window, window_open, light, ... } · appearance: { design (dark | theme | light | glass), accent, icon_size, text_size, icon_style (none | circle | rounded), font (theme | sans | rounded | serif | mono | condensed | custom), font_custom, value_weight (300–700, Standard 600), ring_width (Standard 4, 0 = ohne Ring), center_scale (Standard 100 %), sub_row (Standard an), temp_buttons, radius, border_width, border_color, background, opacity, blur, shadow }
    Der Editor zeigt Standardwerte an, gespeichert werden nur Abweichungen. Veraltete flache Schlüssel (z. B. climate, card_radius) setzt die Karte nicht um: sie meldet Schlüssel und neuen Namen;
    der Editor übernimmt sie beim nächsten Ändern in die neue Struktur.
    Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch.
    Tastatur: Tab erreicht alle Symbole; Enter/Leertaste = Tippen, Umschalt + Enter/Leertaste = langer Druck; Escape schließt Popups. */
 
-const VERSION = '0.11.0';
+const VERSION = '0.13.0';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -769,7 +769,7 @@ const I18N = {
     media: 'Medien', no_media: 'Keine Mediaplayer in diesem Bereich.', no_media_labels: 'Keine Mediaplayer mit den Labels {l} in diesem Bereich.', media_pause_all: 'Alle pausieren', media_play: 'Wiedergabe', media_pause: 'Pause', media_prev: 'Zurück', media_next: 'Weiter', media_volume: 'Lautstärke',
     batteries: 'Batterien', no_batteries: 'Keine Batteriesensoren in diesem Bereich.', no_batteries_labels: 'Keine Batteriesensoren mit den Labels {l} in diesem Bereich.',
     power: 'Leistung', no_power: 'Keine Leistungssensoren in diesem Bereich.', no_power_labels: 'Keine Leistungssensoren mit den Labels {l} in diesem Bereich.', power_total: 'Summe',
-    no_covers: 'Keine Beschattung konfiguriert.',
+    no_covers: 'Keine Beschattung konfiguriert.', tilt: 'Lamellen',
     no_windows: 'Keine Fenster oder Türen konfiguriert.',
     no_motion: 'Keine Bewegungsmelder konfiguriert.',
     warmer: 'Wärmer', colder: 'Kälter', window_warn: 'Fenster/Tür offen – Heizung läuft', window_since: 'Fenster/Tür offen seit {t}', window_vent: 'Lüftungsempfehlung: {r}', risk_cold: 'Raum kühlt aus (außen {o}, {d} {k} kälter)', risk_heat: 'Raum überhitzt (außen {o}, {d} {k} wärmer)',
@@ -808,7 +808,7 @@ const I18N = {
     media: 'Media', no_media: 'No media players in this area.', no_media_labels: 'No media players with labels {l} in this area.', media_pause_all: 'Pause all', media_play: 'Play', media_pause: 'Pause', media_prev: 'Previous', media_next: 'Next', media_volume: 'Volume',
     batteries: 'Batteries', no_batteries: 'No battery sensors in this area.', no_batteries_labels: 'No battery sensors with labels {l} in this area.',
     power: 'Power', no_power: 'No power sensors in this area.', no_power_labels: 'No power sensors with labels {l} in this area.', power_total: 'Total',
-    no_covers: 'No shading configured.',
+    no_covers: 'No shading configured.', tilt: 'Slats',
     no_windows: 'No windows or doors configured.',
     no_motion: 'No motion sensors configured.',
     warmer: 'Warmer', colder: 'Colder', window_warn: 'Window/door open – heating active', window_since: 'Window/door open for {t}', window_vent: 'Ventilation recommendation: {r}', risk_cold: 'Room is cooling down (outside {o}, {d} {k} colder)', risk_heat: 'Room is overheating (outside {o}, {d} {k} warmer)',
@@ -895,6 +895,44 @@ const STYLE = `
     --hrc-shadow: var(--ha-card-box-shadow, none);
     --hrc-font: var(--primary-font-family, var(--paper-font-body1_-_font-family, Roboto, sans-serif));
   }
+  /* Design "light": helle Flächen mit dunkler Schrift, unabhängig vom Theme */
+  :host([mode="light"]) {
+    --hrc-bg-base: #ffffff;
+    --hrc-bg: var(--hrc-bg-base);
+    --hrc-dlg-bg: #ffffff;
+    --hrc-surface: #f1f5f9;
+    --hrc-surface2: #cbd5e1;
+    --hrc-track: #e2e8f0;
+    --hrc-line: #e2e8f0;
+    --hrc-text: #0f172a;
+    --hrc-text2: #64748b;
+    --hrc-text3: #334155;
+    --hrc-muted: #94a3b8;
+    --hrc-ok: #16a34a;
+    --hrc-warn: #d97706;
+    --hrc-alert: #dc2626;
+    --hrc-heat: #ea580c;
+    --hrc-moving: #ca8a04;
+    --hrc-open: #0284c7;
+    --hrc-light: #ca8a04;
+    --hrc-risk-cold: #0891b2;
+    --hrc-risk-heat: #ea580c;
+    --hrc-border-c: color-mix(in srgb, var(--acc) 22%, transparent);
+    --hrc-shadow: 0 1px 8px rgba(15, 23, 42, 0.08);
+  }
+  /* Design "glass": dunkel, halbtransparent mit Weichzeichnung (Deckkraft und Weichzeichnung sind unter Kartenstil änderbar) */
+  :host([mode="glass"]) {
+    --hrc-bg-base: #0f172a;
+    --hrc-bg: color-mix(in srgb, var(--hrc-bg-base) 70%, transparent);
+    --hrc-dlg-bg: rgba(15, 23, 42, 0.92);
+    --hrc-surface: rgba(255, 255, 255, 0.10);
+    --hrc-surface2: rgba(255, 255, 255, 0.22);
+    --hrc-track: rgba(255, 255, 255, 0.14);
+    --hrc-line: rgba(255, 255, 255, 0.14);
+    --hrc-text2: #cbd5e1;
+    --hrc-border-c: rgba(255, 255, 255, 0.18);
+    --hrc-blur: blur(12px);
+  }
   .card {
     position: relative; aspect-ratio: 1 / 1; overflow: hidden; box-sizing: border-box;
     container-type: inline-size;
@@ -967,6 +1005,8 @@ const STYLE = `
   .btn.arm { background: ${ALERT_COLOR}; color: #fff; }
   .btn:disabled { opacity: 0.4; cursor: default; }
   .rng { width: 100%; accent-color: var(--acc); margin: 2px 0 0; }
+  .tilt { width: 100%; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--hrc-text2); }
+  .tilt .rng { flex: 1; width: auto; min-width: 0; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
   .empty { padding: 8px 4px; color: var(--hrc-text2); font-size: 14px; }
   .row.med .n { min-width: 0; overflow: hidden; }
@@ -1227,8 +1267,10 @@ class RoomTileCard extends HTMLElement {
     return s;
   }
 
+  // Design: dark (Standard), theme, light oder glass; unbekannte Werte gelten als dark. Das Attribut heißt weiterhin "mode".
   _mode() {
-    return this._config?.design === 'theme' ? 'theme' : 'dark';
+    const d = this._config?.design;
+    return ['theme', 'light', 'glass'].includes(d) ? d : 'dark';
   }
 
   _accent() {
@@ -1395,7 +1437,7 @@ class RoomTileCard extends HTMLElement {
       }
     });
     ov.addEventListener('pointerdown', (e) => {
-      if (e.target.closest && e.target.closest('[data-pos], [data-vol]')) this._drag = true;
+      if (e.target.closest && e.target.closest('[data-pos], [data-vol], [data-tilt]')) this._drag = true;
     });
     ['pointerup', 'pointercancel'].forEach((ev) =>
       ov.addEventListener(ev, () => {
@@ -1405,6 +1447,12 @@ class RoomTileCard extends HTMLElement {
       })
     );
     ov.addEventListener('change', (e) => {
+      const tilt = e.target.closest && e.target.closest('[data-tilt]');
+      if (tilt) {
+        this._drag = false;
+        this._call('cover', 'set_cover_tilt_position', { entity_id: tilt.dataset.tilt, tilt_position: Number(tilt.value) });
+        return;
+      }
       const vol = e.target.closest && e.target.closest('[data-vol]');
       if (vol) {
         this._drag = false;
@@ -2109,6 +2157,11 @@ class RoomTileCard extends HTMLElement {
       const row = (id) => {
         const s = st[id];
         const pos = s.attributes.current_position;
+        const tilt = s.attributes.current_tilt_position;
+        const tiltRow =
+          ((Number(s.attributes.supported_features) || 0) & 128) && isNum(tilt)
+            ? `<div class="tilt"><span>${t('tilt')}</span><input class="rng" type="range" min="0" max="100" value="${Math.round(Number(tilt))}" data-tilt="${esc(id)}" aria-label="${esc(t('tilt') + ' ' + (s.attributes.friendly_name || id))}"></div>`
+            : '';
         const feat = s.attributes.supported_features || 0;
         let info = t('c_unknown');
         if (s.state === 'opening') info = t('opening');
@@ -2126,7 +2179,7 @@ class RoomTileCard extends HTMLElement {
             <button class="ib" data-pop="cover-open" data-id="${esc(id)}">${icoPx('mdi:arrow-up', 18, 'currentColor')}</button>
             <button class="ib" data-pop="cover-stop" data-id="${esc(id)}">${icoPx('mdi:stop', 18, 'currentColor')}</button>
             <button class="ib" data-pop="cover-close" data-id="${esc(id)}">${icoPx('mdi:arrow-down', 18, 'currentColor')}</button>
-          </div>${slider}</div>`;
+          </div>${slider}${tiltRow}</div>`;
       };
       body = this._ids('cover').map(row).join('') || `<div class="empty">${t('no_covers')}</div>`;
     } else if (kind === 'windows') {
@@ -3279,6 +3332,14 @@ const EDITOR_STYLE = `
   .slotname { font-weight: 500; margin: 8px 0 0; color: var(--primary-text-color); }
 `;
 
+// Zusätzliche Designs (Hell, Glas) und angepasster Hilfetext für die Auswahl "Design"
+ED.de.light = 'Hell';
+ED.de.glass = 'Glas';
+ED.de.helpers.design = 'Dunkel = eigenes Design. Hell = helle Flächen mit dunkler Schrift. Glas = dunkel, halbtransparent mit Weichzeichnung. Theme = Farben, Rundung und Rahmen des Dashboards.';
+ED.en.light = 'Light';
+ED.en.glass = 'Glass';
+ED.en.helpers.design = 'Dark = own design. Light = light surfaces with dark text. Glass = dark, semi-transparent with blur. Theme = colors, radius and border of the dashboard.';
+
 class RoomTileCardEditor extends HTMLElement {
   constructor() {
     super();
@@ -4335,6 +4396,8 @@ class RoomTileCardEditor extends HTMLElement {
             options: [
               { value: 'dark', label: ed.dark },
               { value: 'theme', label: ed.theme },
+              { value: 'light', label: ed.light },
+              { value: 'glass', label: ed.glass },
             ],
           },
         },

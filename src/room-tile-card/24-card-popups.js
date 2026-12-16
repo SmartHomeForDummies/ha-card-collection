@@ -181,6 +181,11 @@
       const row = (id) => {
         const s = st[id];
         const pos = s.attributes.current_position;
+        const tilt = s.attributes.current_tilt_position;
+        const tiltRow =
+          ((Number(s.attributes.supported_features) || 0) & 128) && isNum(tilt)
+            ? `<div class="tilt"><span>${t('tilt')}</span><input class="rng" type="range" min="0" max="100" value="${Math.round(Number(tilt))}" data-tilt="${esc(id)}" aria-label="${esc(t('tilt') + ' ' + (s.attributes.friendly_name || id))}"></div>`
+            : '';
         const feat = s.attributes.supported_features || 0;
         let info = t('c_unknown');
         if (s.state === 'opening') info = t('opening');
@@ -198,7 +203,7 @@
             <button class="ib" data-pop="cover-open" data-id="${esc(id)}">${icoPx('mdi:arrow-up', 18, 'currentColor')}</button>
             <button class="ib" data-pop="cover-stop" data-id="${esc(id)}">${icoPx('mdi:stop', 18, 'currentColor')}</button>
             <button class="ib" data-pop="cover-close" data-id="${esc(id)}">${icoPx('mdi:arrow-down', 18, 'currentColor')}</button>
-          </div>${slider}</div>`;
+          </div>${slider}${tiltRow}</div>`;
       };
       body = this._ids('cover').map(row).join('') || `<div class="empty">${t('no_covers')}</div>`;
     } else if (kind === 'windows') {

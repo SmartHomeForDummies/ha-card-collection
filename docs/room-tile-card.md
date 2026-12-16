@@ -2,9 +2,11 @@
 
 [English](room-tile-card.md) · [Deutsch](de/room-tile-card.md)
 
-Documentation for development version 0.11.0.
+Documentation for version 0.13.0.
 
 Room tile with a thermostat, garage door or sensor value in the center and fourteen assignable positions for lights, shading, groups, custom entities and heating functions. Includes window/door warnings and a visual editor. Mushroom, UIX and button-card are not required.
+
+Version 0.13.0 adds the `light` and `glass` designs and the slat control for covers that support tilt positions.
 
 ![SHFD Room Tile Card](images/room-tile-card.png)
 
@@ -132,7 +134,7 @@ Preview changes become permanent only after “Save” in the HA dialog. The edi
 
 ## Labels
 
-Label IDs on entities and their devices count; labels on areas do not. Device labels can only be used when Home Assistant provides them in `hass.devices`; if unavailable there, use entity labels. Actual availability still needs validation in real HA.
+Label IDs on entities and their devices count; labels on areas do not. Device labels are used when Home Assistant provides them in `hass.devices`; if unavailable there, use entity labels.
 
 | Field | Effect |
 | --- | --- |
@@ -165,12 +167,18 @@ The former global `labels_include` is removed: delete it from existing YAML and 
 | Option | Content |
 | --- | --- |
 | `windows` | List of `binary_sensor` entities with window/door/opening device classes |
-| `covers` | Shading entities; popup controls and position slider |
+| `covers` | Shading entities; popup controls, position slider and, for covers with a slat position, a slat slider |
 | `motion` | Motion, occupancy or presence entities |
 | `vent` | Entity with a ventilation recommendation or numeric value |
 | `vent_aware` | Default `true`; a “ventilate” recommendation suspends time warnings, while “close” uses a short 3-minute warning period |
 
 `warn_after` and `alert_after` contain minutes for `door`, `window` and `cover`. Defaults: door/window 15/30 minutes, covers 0/0 (time levels off). An individual `0` disables that level. With both window levels at `0`, open is immediately red. In thermostat mode, warning blinking depends on the heating situation; in sensor mode, the red time level can blink without heating information. Reduced-motion preferences suppress animations.
+
+### Slats
+
+If a shading entity supports setting the slat position and reports a numeric `current_tilt_position`, the shading popup shows a “Slats” row below the position slider with its own slider. Unlike the status line, the row has no percentage display, because the scale depends on the integration. The slider calls `cover.set_cover_tilt_position`; 0 % (left) means closed and 100 % (right) open. Shading entities without slats do not show the row, and no configuration is needed.
+
+The status line (“98 % open”) and “All open”/“All close” still refer to the position only. Covers that can only open, close or stop their slats but cannot set a position have no slat control. Some integrations use a different scale, such as negative values or open in the middle; the 0–100 slider can then be inaccurate. The feature has been tested with a template cover; feedback from real venetian blind users is still pending.
 
 ### Outdoor temperature and units
 
@@ -266,7 +274,7 @@ All fields below are under `appearance`.
 
 | Key | Values / default |
 | --- | --- |
-| `design` | `dark` (default) or `theme` |
+| `design` | `dark` (default), `theme`, `light` or `glass` |
 | `accent` | Accent color; teal or theme primary color |
 | `icon_size`, `text_size` | 20–52 px (34) and 8–18 px (11) |
 | `icon_style` | `none` (default), `circle`, `rounded`; backgrounds for position icons including room |
@@ -302,7 +310,7 @@ appearance:
 
 ## Keyboard
 
-Tab navigates icons and popup controls. Enter/Space taps; Shift+Enter/Space performs a hold. Escape closes the popup and returns focus. Actual focus behavior for 0.10.0 still needs validation in a real browser/HA.
+Tab navigates icons and popup controls. Enter/Space taps; Shift+Enter/Space performs a hold. Escape closes the popup and returns focus.
 
 ## Migration, troubleshooting and validation
 
@@ -314,6 +322,7 @@ Tab navigates icons and popup controls. Enter/Space taps; Shift+Enter/Space perf
 - Missing plus/minus: check `appearance.temp_buttons`, thermostat mode and assigned positions.
 - Wrong power sum: filter overlapping measurements with `power_labels`.
 - Missing battery: explicitly assign its sensor in `batteries`.
+- Missing slat row in the shading popup: in the developer tools, check that the cover provides `current_tilt_position` as a number and supports setting the slat position (`supported_features` including the value 128). A cover that only opens, closes or stops its slats shows no row.
 - After updates, replace all matching files, change the resource version and reload completely; do not additionally register `room-tile-card.js`.
 
-Validation of the corrected development build: syntax check, 43 targeted behavior checks, 2128 simulated configurations with both card/editor builds and 192 popup builds without detected errors. These were Node/DOM-stub tests, not real browser or HA tests. Layout, light theme, mobile view, HA selectors and actual device-label availability still need real-system validation. See [0.10.0 release notes](releases/v0.10.0.md).
+Validation: syntax check, 43 targeted behavior checks, 2128 simulated configurations with both card/editor builds and 192 popup builds without detected errors. These were Node/DOM-stub tests, not real browser or HA tests. The light design and mobile layout were checked on a real installation. The only open validation point is feedback from real venetian blind users for the slat control; it has been tested with a template cover so far.

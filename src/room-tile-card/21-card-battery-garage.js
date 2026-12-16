@@ -83,7 +83,7 @@
       }
     });
     ov.addEventListener('pointerdown', (e) => {
-      if (e.target.closest && e.target.closest('[data-pos], [data-vol]')) this._drag = true;
+      if (e.target.closest && e.target.closest('[data-pos], [data-vol], [data-tilt]')) this._drag = true;
     });
     ['pointerup', 'pointercancel'].forEach((ev) =>
       ov.addEventListener(ev, () => {
@@ -93,6 +93,12 @@
       })
     );
     ov.addEventListener('change', (e) => {
+      const tilt = e.target.closest && e.target.closest('[data-tilt]');
+      if (tilt) {
+        this._drag = false;
+        this._call('cover', 'set_cover_tilt_position', { entity_id: tilt.dataset.tilt, tilt_position: Number(tilt.value) });
+        return;
+      }
       const vol = e.target.closest && e.target.closest('[data-vol]');
       if (vol) {
         this._drag = false;

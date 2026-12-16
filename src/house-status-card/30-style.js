@@ -133,8 +133,9 @@ const STYLE = `
   .flow .src span { white-space: nowrap; }
   .sbar { display: flex; width: 64px; height: 4px; border-radius: 2px; overflow: hidden; background: var(--hrc-surface2); margin: 3px 0 2px; }
   .sbar i { display: block; height: 100%; }
-  .nd.wr { border: 1.5px solid var(--hrc-line); border-radius: 14px; padding: 6px 8px; gap: 2px; max-width: 100%; box-sizing: border-box; min-width: 0; }
-  .nd.wr .nl { color: var(--hrc-text); font-weight: 500; font-size: 10px; overflow-wrap: anywhere; max-width: 100%; }
+  .nd.wr { padding: 0; gap: 1px; max-width: 100%; box-sizing: border-box; min-width: 0; }
+  .nd.wr .inv { color: var(--hrc-text2); }
+  .nd.wr .nl { color: var(--hrc-text2); font-weight: 500; font-size: 9.5px; letter-spacing: .06em; white-space: nowrap; max-width: 100%; }
   .lossf .ar { opacity: .6; margin: 0 auto; } .lossf .ar line { animation-duration: 3s; } .lossf .pl { font-weight: 500; opacity: .9; } .lossf .pl.pc { font-size: 9px; opacity: .75; }
   .lossi { justify-self: start; margin-left: 2px; opacity: .8; }
   .vc { position: relative; display: flex; justify-content: center; align-items: center; height: 44px; width: 100%; }

@@ -5,7 +5,7 @@
     const h = this._hass, c = this._cfg;
     const data = this._collect(), issues = this._issues(data), hd = this._header(), flow = this._flow(), apps = this._appliances();
     const sev = issues.some((i) => i.sev === "alert") ? "alert" : issues.length ? "warn" : "";
-    const sig = JSON.stringify([hd, flow, apps, CATS.map((k) => data[k].map((i) => [i.id, i.active, i.value, i.bri, i.pos, i.state, i.lt, i.title, i.running, Math.floor(Date.parse(i.since) / 60000)])), issues.map((i) => i.t), this._popup, this._armed, h.language, c])
+    const sig = JSON.stringify([hd, flow, apps, CATS.map((k) => data[k].map((i) => [i.id, i.active, i.value, i.bri, i.pos, i.cat === "covers" ? h.states[i.id]?.attributes?.current_tilt_position ?? null : null, i.state, i.lt, i.title, i.running, Math.floor(Date.parse(i.since) / 60000)])), issues.map((i) => i.t), this._popup, this._armed, h.language, c])
       + Math.floor(Date.now() / 30000);
     if (sig === this._sig) return;
     this._sig = sig;
@@ -148,6 +148,7 @@
     const el = e.target.closest?.(".rng");
     if (!el) return;
     if (el.dataset.vol) this._call("media_player", "volume_set", { entity_id: el.dataset.vol, volume_level: Number(el.value) / 100 });
+    else if (el.dataset.tilt) this._call("cover", "set_cover_tilt_position", { entity_id: el.dataset.tilt, tilt_position: Number(el.value) });
     else this._call("cover", "set_cover_position", { entity_id: el.dataset.pos, position: Number(el.value) });
     this._drag = false;
   }

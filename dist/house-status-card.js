@@ -1,4 +1,4 @@
-/* SHFD House Status Card (shfd-house-status-card) | ha-card-collection | 1.0.0
+/* SHFD House Status Card (shfd-house-status-card) | ha-card-collection | 1.0.1
    Hausstatus: Kopfzeile (Wetter, Energie), Geräte im Haus, bis zu 20 Kacheln im frei belegbaren Raster, aufklappbare Details und Popups.
    Füllt sich automatisch aus Bereichen, Geräteklassen und Labels (wie die Room Tile Card). Konfiguration nur über den Karteneditor.
 
@@ -25,7 +25,8 @@
               Vorlage (Editor-Auswahl, setzt nur die Schlüssel): tile_style, tile_fill, tile_tint, badge_style, radius, tile_gap, scale, autohide
               col_<kachel>_<zustand> (Farbe) · ico_<kachel>_<zustand> (Symbol)
 */
-const VERSION = "1.0.0";
+
+const VERSION = "1.0.1";
 const TYPE = "shfd-house-status-card";
 const EDITOR = TYPE + "-editor";
 const BASE_CATS = ["windows", "doors", "covers", "lights", "batteries", "smoke", "water", "garage", "locks", "presence", "motion"];
@@ -248,8 +249,8 @@ const I18N = {
     no_consumers: "Aktuell kein Verbraucher aktiv", app_left: "noch {t}", app_end: "fertig {t}", app_fault: "Störung", app_paused: "Pausiert", app_done: "Fertig", app_done_since: "seit {t}",
     app_starts_in: "Start in {t}", app_waiting: "Wartet auf Start", app_interrupted: "Unterbrochen", app_action: "Aktion erforderlich", forecast_v: "Prognose {v}", offline: "Offline",
     off_for: "seit {t}", all_reachable: "Alle Geräte verfügbar.", dev_off1: "Gerät „{n}“ nicht erreichbar", dev_offn: "{n} Geräte nicht erreichbar", f_house: "Haus", f_grid: "Netz",
-    f_import: "Bezug", f_export: "Einspeisung", ft_today: "Heute", f_loss: "Verlust {v} · {p} %", f_inverter: "Wechselrichter", f_autarky: "Autarkie", f_avg: "Ø Verbrauch", now_c: "Jetzt", today_c: "Heute", f_selfuse: "Eigenverbrauch", ft_charged: "Geladen", ft_discharged: "Entladen", since: "seit {t}", unknown: "Unbekannt", detected: "Erkannt", no_room: "Ohne Raum", opening: "öffnet", closing: "schließt",
-    door_opening: "Öffnet", door_closing: "Schließt", door_confirm: "Nochmal tippen", all_on: "Alle an", all_off: "Alle aus", all_up: "Alle auf", all_down: "Alle zu", all_extend: "Alle ausfahren", all_retract: "Alle einfahren", extended: "Ausgefahren", retracted: "Eingefahren", extending: "fährt aus", retracting: "fährt ein", pct_extended: "{n} % ausgefahren", awning_storm: "Markise „{n}“ bei Sturmböen ausgefahren", up: "Auf", down: "Zu",
+    f_import: "Bezug", f_export: "Einspeisung", ft_today: "Heute", f_loss: "Verlust {v} · {p} %", f_inverter: "DC/AC", f_autarky: "Autarkie", f_avg: "Ø Verbrauch", now_c: "Jetzt", today_c: "Heute", f_selfuse: "Eigenverbrauch", ft_charged: "Geladen", ft_discharged: "Entladen", since: "seit {t}", unknown: "Unbekannt", detected: "Erkannt", no_room: "Ohne Raum", opening: "öffnet", closing: "schließt",
+    door_opening: "Öffnet", door_closing: "Schließt", door_confirm: "Nochmal tippen", all_on: "Alle an", all_off: "Alle aus", all_up: "Alle auf", all_down: "Alle zu", all_extend: "Alle ausfahren", all_retract: "Alle einfahren", extended: "Ausgefahren", retracted: "Eingefahren", extending: "fährt aus", retracting: "fährt ein", pct_extended: "{n} % ausgefahren", awning_storm: "Markise „{n}“ bei Sturmböen ausgefahren", up: "Auf", down: "Zu", tilt: "Lamellen",
     stop: "Stopp", lock: "Verriegeln", unlock: "Entriegeln", tap_again: "Nochmal tippen", open_for: "Offen seit {t}", closed_s: "Geschlossen", locked_s: "Verriegelt",
     unlocked_s: "Entriegelt", motion_now: "Bewegung", clear: "Ruhig", charging: "lädt {p}", discharging: "entlädt {p}", pct_open: "{n} % offen", off_since: "Aus seit {t}",
     last_motion: "Zuletzt vor {t}", offline_title: "Geräteverfügbarkeit", compass: "N NNO NO ONO O OSO SO SSO S SSW SW WSW W WNW NW NNW", ok_short: "OK", m_co2: "CO₂ {v} ppm",
@@ -279,9 +280,9 @@ const I18N = {
     t_idle: "Ready", t_off: "Off", t_actual: "Now", t_target: "Target", win_open: "Window open", total: "Total", no_consumers: "No consumer active right now", app_left: "{t} left",
     app_end: "done {t}", app_fault: "Fault", app_paused: "Paused", app_done: "Done", app_done_since: "for {t}", app_starts_in: "Starts in {t}", app_waiting: "Waiting to start",
     app_interrupted: "Interrupted", app_action: "Action required", forecast_v: "Forecast {v}", offline: "Offline", off_for: "for {t}", all_reachable: "All devices available.",
-    dev_off1: "Device “{n}” unreachable", dev_offn: "{n} devices unreachable", f_house: "Home", f_grid: "Grid", f_import: "Import", f_export: "Export", ft_today: "Today", f_loss: "Loss {v} · {p} %", f_inverter: "Inverter", f_autarky: "Self-sufficiency", f_avg: "Ø consumption", now_c: "Now", today_c: "Today", f_selfuse: "Self-consumption", ft_charged: "Charged", ft_discharged: "Discharged", since: "for {t}", unknown: "Unknown",
+    dev_off1: "Device “{n}” unreachable", dev_offn: "{n} devices unreachable", f_house: "Home", f_grid: "Grid", f_import: "Import", f_export: "Export", ft_today: "Today", f_loss: "Loss {v} · {p} %", f_inverter: "DC/AC", f_autarky: "Self-sufficiency", f_avg: "Ø consumption", now_c: "Now", today_c: "Today", f_selfuse: "Self-consumption", ft_charged: "Charged", ft_discharged: "Discharged", since: "for {t}", unknown: "Unknown",
     detected: "Detected", no_room: "No room", opening: "opening", closing: "closing", door_opening: "Opening", door_closing: "Closing", door_confirm: "Tap again", all_on: "All on",
-    all_off: "All off", all_up: "All open", all_down: "All close", all_extend: "Extend all", all_retract: "Retract all", extended: "Extended", retracted: "Retracted", extending: "extending", retracting: "retracting", pct_extended: "{n} % extended", awning_storm: "Awning “{n}” extended in storm gusts", up: "Open", down: "Close", stop: "Stop", lock: "Lock", unlock: "Unlock", tap_again: "Tap again", open_for: "Open for {t}",
+    all_off: "All off", all_up: "All open", all_down: "All close", all_extend: "Extend all", all_retract: "Retract all", extended: "Extended", retracted: "Retracted", extending: "extending", retracting: "retracting", pct_extended: "{n} % extended", awning_storm: "Awning “{n}” extended in storm gusts", up: "Open", down: "Close", tilt: "Slats", stop: "Stop", lock: "Lock", unlock: "Unlock", tap_again: "Tap again", open_for: "Open for {t}",
     closed_s: "Closed", locked_s: "Locked", unlocked_s: "Unlocked", motion_now: "Motion", clear: "Clear", charging: "charging {p}", discharging: "discharging {p}", pct_open: "{n} % open",
     off_since: "Off for {t}", last_motion: "{t} ago", offline_title: "Device availability", compass: "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW", ok_short: "OK",
     m_co2: "CO₂ {v} ppm", m_pm: "PM2.5 {v} µg/m³",
@@ -486,6 +487,11 @@ const fmtDuration = (min) => {
   if (m < 1440) return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
   return `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`;
 };
+// Wechselrichter-Symbol im Energiefluss: Gerätekörper mit Diagonale, links oben Gleichstrom, rechts unten Welle; hängt an currentColor, Größe höchstens 24 px
+const inverterIcon = (size, color) => {
+  const s = Math.min(Number(size) || 24, 24);
+  return `<svg class="inv" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;${color ? "color:" + color : ""}" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.5"/><path d="M5 19L19 5" stroke-width="1.3" opacity=".7"/><path d="M6.5 8.2h4.5"/><path d="M6.5 10.8h4.5" stroke-dasharray="1.5 1.5"/><path d="M12.5 16q1.6-3 3.2 0t3.2 0"/></svg>`;
+};
 const icoPx = (name, size, color) => `<ha-icon icon="${name}" style="--mdc-icon-size:${size}px;width:${size}px;height:${size}px;display:flex;color:${color}"></ha-icon>`;
 // Batteriesymbol in 10-%-Schritten, optional mit Ladeblitz
 const batteryIcon = (v, charging = false) => {
@@ -569,18 +575,21 @@ class ShfdHouseStatusCard extends HTMLElement {
     this.shadowRoot.addEventListener("click", (e) => this._click(e));
     this.shadowRoot.addEventListener("change", (e) => this._change(e));
     this.shadowRoot.addEventListener("pointerdown", (e) => { if (e.target.closest?.(".rng")) this._drag = true; });
-    this._onUp = () => { if (this._drag) { this._drag = false; this._sig = ""; this._render(); } };
+    // Kein Neuaufbau beim Loslassen: sonst wird das Range-Input vor dem change-Event ersetzt und der Dienst nie aufgerufen
+    this._onUp = () => { if (this._drag) { this._drag = false; this._sig = ""; } };
   }
 
   connectedCallback() {
     document.addEventListener("keydown", this._onKey);
     window.addEventListener("pointerup", this._onUp);
+    window.addEventListener("pointercancel", this._onUp);
     this._timer = setInterval(() => this._render(), 30000);
   }
   disconnectedCallback() {
     clearTimeout(this._thr); this._thr = null;
     document.removeEventListener("keydown", this._onKey);
     window.removeEventListener("pointerup", this._onUp);
+    window.removeEventListener("pointercancel", this._onUp);
     clearInterval(this._timer);
   }
 
@@ -1244,7 +1253,7 @@ class ShfdHouseStatusCard extends HTMLElement {
       // Solar -> Wechselrichter -> Haus; die Batterie hängt am Wechselrichter. AC-Ausgang negativ = Netzbezug in den Wechselrichter
       const acOn = Math.abs(e.ac) >= ACT, fromGrid = e.ac <= -ACT, acCol = fromGrid ? "var(--hrc-open)" : "var(--hrc-light)";
       const active = (e.solar || 0) >= ACT || acOn || Math.abs(e.bat || 0) >= ACT;
-      cells.wr = `<div class="nd wr"${e.acId ? ` data-more="${esc(e.acId)}"` : ""}>${icoPx("mdi:current-ac", 28, active ? "var(--hrc-light)" : "")}<div class="nl">${esc(tr(h, "f_inverter"))}</div></div>`;
+      cells.wr = `<div class="nd wr"${e.acId ? ` data-more="${esc(e.acId)}"` : ""}>${inverterIcon(24, active ? "var(--hrc-light)" : "")}<div class="nl">${esc(tr(h, "f_inverter"))}</div></div>`;
       // Oben rechts: Autarkie und Eigenverbrauch heute aus den Tageszählern (nur mit vorhandenen Werten)
       const sTd = kwhOf(entState(h, c.solar_today)), hTd = kwhOf(entState(h, c.house_today)), iTd = kwhOf(entState(h, m.t_import)), eTd = kwhOf(entState(h, m.t_export));
       const kpi = (label, pct, col) => `<div class="nl">${esc(label)} ${pct} %</div><div class="bar nb"><i style="width:${Math.max(2, pct)}%;background:${col}"></i></div>`;
@@ -1495,7 +1504,12 @@ class ShfdHouseStatusCard extends HTMLElement {
         if (aw && i.storm) info += " · " + t("storm", { v: i.stormText });
         const id = esc(i.id), b = (act, ic) => `<button class="ib" data-act="${act}" data-id="${id}">${icoPx(ic, 18, "currentColor")}</button>`;
         const sl = i.pos != null && i.canPos ? `<input class="rng" type="range" min="0" max="100" value="${Math.round(i.pos)}" data-pos="${id}" aria-label="${esc(i.name)}">` : "";
-        return `<div class="row">${name(i, esc(info))}<div class="ibs">${b("cover-open", aw ? "mdi:unfold-more-horizontal" : "mdi:arrow-up")}${b("cover-stop", "mdi:stop")}${b("cover-close", aw ? "mdi:unfold-less-horizontal" : "mdi:arrow-down")}</div>${sl}</div>`;
+        // Lamellen: nur bei Beschattung (nicht Markisen) und nur, wenn der Cover die Lamellenposition setzen kann und einen Zahlenwert meldet
+        const at = h.states[i.id]?.attributes || {}, tilt = at.current_tilt_position;
+        const tl = !aw && ((Number(at.supported_features) || 0) & 128) && typeof tilt === "number"
+          ? `<div class="tilt" style="width:100%;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--hrc-text2)"><span>${t("tilt")}</span><input class="rng" type="range" min="0" max="100" value="${Math.round(tilt)}" data-tilt="${id}" aria-label="${esc(t("tilt") + " " + i.name)}" style="flex:1;width:auto;min-width:0"></div>`
+          : "";
+        return `<div class="row">${name(i, esc(info))}<div class="ibs">${b("cover-open", aw ? "mdi:unfold-more-horizontal" : "mdi:arrow-up")}${b("cover-stop", "mdi:stop")}${b("cover-close", aw ? "mdi:unfold-less-horizontal" : "mdi:arrow-down")}</div>${sl}${tl}</div>`;
       };
     } else if (cat === "windows" || cat === "doors") {
       rowFn = (i) => {
@@ -1606,7 +1620,7 @@ class ShfdHouseStatusCard extends HTMLElement {
     const h = this._hass, c = this._cfg;
     const data = this._collect(), issues = this._issues(data), hd = this._header(), flow = this._flow(), apps = this._appliances();
     const sev = issues.some((i) => i.sev === "alert") ? "alert" : issues.length ? "warn" : "";
-    const sig = JSON.stringify([hd, flow, apps, CATS.map((k) => data[k].map((i) => [i.id, i.active, i.value, i.bri, i.pos, i.state, i.lt, i.title, i.running, Math.floor(Date.parse(i.since) / 60000)])), issues.map((i) => i.t), this._popup, this._armed, h.language, c])
+    const sig = JSON.stringify([hd, flow, apps, CATS.map((k) => data[k].map((i) => [i.id, i.active, i.value, i.bri, i.pos, i.cat === "covers" ? h.states[i.id]?.attributes?.current_tilt_position ?? null : null, i.state, i.lt, i.title, i.running, Math.floor(Date.parse(i.since) / 60000)])), issues.map((i) => i.t), this._popup, this._armed, h.language, c])
       + Math.floor(Date.now() / 30000);
     if (sig === this._sig) return;
     this._sig = sig;
@@ -1749,6 +1763,7 @@ class ShfdHouseStatusCard extends HTMLElement {
     const el = e.target.closest?.(".rng");
     if (!el) return;
     if (el.dataset.vol) this._call("media_player", "volume_set", { entity_id: el.dataset.vol, volume_level: Number(el.value) / 100 });
+    else if (el.dataset.tilt) this._call("cover", "set_cover_tilt_position", { entity_id: el.dataset.tilt, tilt_position: Number(el.value) });
     else this._call("cover", "set_cover_position", { entity_id: el.dataset.pos, position: Number(el.value) });
     this._drag = false;
   }
@@ -1889,8 +1904,9 @@ const STYLE = `
   .flow .src span { white-space: nowrap; }
   .sbar { display: flex; width: 64px; height: 4px; border-radius: 2px; overflow: hidden; background: var(--hrc-surface2); margin: 3px 0 2px; }
   .sbar i { display: block; height: 100%; }
-  .nd.wr { border: 1.5px solid var(--hrc-line); border-radius: 14px; padding: 6px 8px; gap: 2px; max-width: 100%; box-sizing: border-box; min-width: 0; }
-  .nd.wr .nl { color: var(--hrc-text); font-weight: 500; font-size: 10px; overflow-wrap: anywhere; max-width: 100%; }
+  .nd.wr { padding: 0; gap: 1px; max-width: 100%; box-sizing: border-box; min-width: 0; }
+  .nd.wr .inv { color: var(--hrc-text2); }
+  .nd.wr .nl { color: var(--hrc-text2); font-weight: 500; font-size: 9.5px; letter-spacing: .06em; white-space: nowrap; max-width: 100%; }
   .lossf .ar { opacity: .6; margin: 0 auto; } .lossf .ar line { animation-duration: 3s; } .lossf .pl { font-weight: 500; opacity: .9; } .lossf .pl.pc { font-size: 9px; opacity: .75; }
   .lossi { justify-self: start; margin-left: 2px; opacity: .8; }
   .vc { position: relative; display: flex; justify-content: center; align-items: center; height: 44px; width: 100%; }

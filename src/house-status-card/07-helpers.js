@@ -40,6 +40,11 @@ const fmtDuration = (min) => {
   if (m < 1440) return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
   return `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`;
 };
+// Wechselrichter-Symbol im Energiefluss: Gerätekörper mit Diagonale, links oben Gleichstrom, rechts unten Welle; hängt an currentColor, Größe höchstens 24 px
+const inverterIcon = (size, color) => {
+  const s = Math.min(Number(size) || 24, 24);
+  return `<svg class="inv" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="display:block;${color ? "color:" + color : ""}" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4.5"/><path d="M5 19L19 5" stroke-width="1.3" opacity=".7"/><path d="M6.5 8.2h4.5"/><path d="M6.5 10.8h4.5" stroke-dasharray="1.5 1.5"/><path d="M12.5 16q1.6-3 3.2 0t3.2 0"/></svg>`;
+};
 const icoPx = (name, size, color) => `<ha-icon icon="${name}" style="--mdc-icon-size:${size}px;width:${size}px;height:${size}px;display:flex;color:${color}"></ha-icon>`;
 // Batteriesymbol in 10-%-Schritten, optional mit Ladeblitz
 const batteryIcon = (v, charging = false) => {
