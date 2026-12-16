@@ -46,6 +46,54 @@ Verfügbare Kacheln: Fenster, Türen, Beschattung, Markisen, Licht, Batterien, R
 - Geräteverfügbarkeit: `offline_after` und `offline_exclude_integrations`.
 - Farben und Symbole je Zustand: `col_<kachel>_<zustand>`, `ico_<kachel>_<zustand>`.
 
+### Welche Entitäten gehören zu welcher Kachel?
+
+Die Karte ordnet Entitäten nach Domain und Geräteklasse zu. Ein `binary_sensor` ohne Geräteklasse erscheint in keiner Kachel; setze in Home Assistant die passende Geräteklasse. Die Filter `rooms`, `rooms_exclude`, `labels_exclude` und die Label-Filter je Kachel gelten für jede Kachel.
+
+| Kachel | Domain | Geräteklasse und Bedingung |
+| --- | --- | --- |
+| Fenster | `binary_sensor` | `window`, `opening`; `on` = offen |
+| Türen | `binary_sensor` | `door`; `on` = offen |
+| Beschattung | `cover` | ohne Geräteklasse oder `shutter`, `blind`, `shade`, `curtain`, `damper`; offen oder Position über 0 = aktiv |
+| Markisen | `cover` | `awning`; ausgefahren = aktiv |
+| Garage | `cover`, `binary_sensor` | `cover` mit `garage` oder `gate`; `binary_sensor` mit `garage_door` (nur lesend) |
+| Schlösser | `lock`, `binary_sensor` | `lock`-Entität; `binary_sensor` mit `lock` (nur lesend). Entriegelt, offen, öffnend, entriegelnd oder klemmend = aktiv |
+| Licht | `light` | `on` = aktiv |
+| Batterien | `binary_sensor`, `sensor` | `binary_sensor` mit `battery`: `on` = schwach. `sensor` mit `battery`: Wert unter `battery_threshold` |
+| Rauchmelder | `binary_sensor` | `smoke`, `carbon_monoxide`, `gas`, `safety`; `on` = Alarm |
+| Wassermelder | `binary_sensor` | `moisture`; `on` = Alarm |
+| Bewegung | `binary_sensor` | `motion`, `occupancy`, `presence`, `moving`; `on` = Bewegung |
+| Anwesenheit | `person` | `home` = aktiv |
+| Schalter | `switch` | `on` = aktiv |
+| Medien | `media_player` | Wiedergabe = aktiv |
+| Thermostate | `climate` | heizt oder kühlt (laut `hvac_action`, sonst Vergleich von Ist- und Solltemperatur) |
+| Stromverbrauch | `sensor` | `power`; ab `power_min` (Standard 10 W). Sensoren des Energiebereichs und `power_exclude` sind ausgenommen |
+| Raumklima | FreshAirIQ, `sensor` | FreshAirIQ-Entität des Raums; sonst `sensor` mit `carbon_dioxide`, `pm25` oder `humidity` im Raum (`air_fallback`) |
+| Automationen, Skripte | `automation`, `script` | läuft oder zuletzt innerhalb von `recent_hours` ausgeführt = aktiv; Zustand `unavailable` = fehlerhaft |
+| Geräteverfügbarkeit | Geräte | alle Entitäten des Geräts `unavailable` seit mindestens `offline_after` |
+
+### Wann zeigt eine Kachel Hinweis oder Alarm?
+
+Eine Kachel kennt die Zustände ruhig, aktiv, Hinweis (gelb) und Alarm (rot). Nicht jede Kachel hat alle Stufen. Mit `0` schaltest du eine einstellbare Stufe ab.
+
+| Kachel | Hinweis | Alarm | Einstellbar |
+| --- | --- | --- | --- |
+| Fenster | offen länger als `windows_warn_after` (Standard 15 min) | offen länger als `windows_alert_after` (30 min) | ja |
+| Türen | offen länger als `doors_warn_after` (10 min) | offen länger als `doors_alert_after` (30 min) | ja; Innentüren mit `doors_quiet_labels` sind ausgenommen |
+| Garage | offen länger als `garage_warn_after` (10 min) | offen länger als `garage_alert_after` (30 min) | ja |
+| Schlösser | entriegelt | nie | nein |
+| Rauch- und Wassermelder | Melder nicht erreichbar | Melder löst aus | nein |
+| Batterien | unter `battery_threshold` (20 %), oder ein `binary_sensor` meldet „schwach“ | unter `battery_critical` (15 %) | ja |
+| Stromverbrauch | Summe ab `power_warn` (3000 W) | Summe ab `power_alert` (Standard aus) | ja |
+| Raumklima | CO₂ ab `air_co2_warn` (1000 ppm), PM2,5 ab `air_pm_warn` (15), Feuchte ab `air_hum_warn` (60 %); FreshAirIQ: Schimmelrisiko „erhöht“, Empfehlung „Fenster schließen“ oder „Sensor prüfen“ | CO₂ ab `air_co2_alert` (2000 ppm), PM2,5 ab `air_pm_alert` (35), Feuchte ab `air_hum_alert` (70 %); FreshAirIQ: Schimmelrisiko „hoch“ oder „sehr hoch“ | ja; Feuchte nur ohne FreshAirIQ |
+| Thermostate | heizt, während im selben Raum ein Fenster offen ist | nie | nein |
+| Markisen | ausgefahren bei Sturmböen ab `storm_gust` (50 km/h) | nie | ja |
+| Automationen, Skripte | nie | Entität fehlerhaft (`unavailable`) | nein |
+| Geräteverfügbarkeit | offline seit mindestens `offline_after` (15 min) | offline seit mehr als 24 Stunden | Hinweis ja, 24 Stunden fest |
+| Licht, Beschattung, Schalter, Medien, Anwesenheit, Bewegung | nie | nie | nur „aktiv“ |
+
+Die Zusammenfassung unter den Kacheln zählt zwei Fälle als Hinweis, bei denen die Kachel selbst rot wird: kritische Batterien und Geräte, die länger als 24 Stunden offline sind.
+
 ## Energie
 
 Wähle ein `energy_device`, damit Sensoren und Pfade automatisch erkannt werden, oder ordne sie von Hand zu: `solar_power`, `inverter_ac`, `solar_today`, `solar_forecast`, `battery`, `battery_power`, `battery_capacity`, `grid_power`, `grid_import`, `grid_export`, `house_power`, `house_today`. Mit `battery_power_invert` und `grid_power_invert` drehst du das Vorzeichen um, falls dein Sensor es umgekehrt liefert. Schalte `energy_flow` ein, um die Flussansicht zu zeigen.
@@ -90,3 +138,4 @@ Der Editor hat die Bereiche **Räume und Filter**, **Layout**, **Kachel-Einstell
 - **Pfeile zeigen in die falsche Richtung:** Nutze `battery_power_invert` oder `grid_power_invert`.
 - **Kein Verlust, Ø Verbrauch oder Eigenverbrauch:** Diese Werte erscheinen nur oberhalb der Grenzen aus der Tabelle und nach etwa einer Stunde des Tages.
 - **Eine Quelle fehlt im Jetzt-Balken:** Ihr Anteil liegt unter `share_min_pct`.
+- **Ein Sensor erscheint in keiner Kachel:** Prüfe Domain und Geräteklasse in der Tabelle „Welche Entitäten gehören zu welcher Kachel?“. Ein `binary_sensor` ohne Geräteklasse wird nicht zugeordnet.
