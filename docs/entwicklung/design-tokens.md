@@ -2,12 +2,12 @@
 
 Design-Tokens sind die gemeinsamen Werte für Farben, Form und Schrift. Sie sorgen dafür, dass Karten gleich aussehen und sich gleich anfühlen, ohne dass jede Karte eigene Werte erfindet.
 
-Die Quelle ist [design-tokens.css](../../src/shared/design-tokens.css). Der Build bettet diese Datei in jede Karte ein. Solange eine Karte noch nicht migriert ist, definiert sie die Tokens selbst. Die Werte unten bilden den Stand der Room Tile Card ab.
+Die Quelle ist [design-tokens.css](../../src/shared/design-tokens.css). Der Build bettet diese Datei in jede migrierte Karte ein. Solange eine Karte noch nicht migriert ist, definiert sie die Tokens selbst. Die Werte unten gelten für die Room Tile Card und die House Status Card.
 
 ## Regeln
 
 - Tokens werden zentral definiert, nicht pro Komponente neu erfunden.
-- Komponenten verwenden Tokens, keine festen Hex-Werte.
+- Komponenten verwenden Tokens, keine festen Hex-Werte. Ausnahmen stehen im Abschnitt "Bewusste Ausnahmen".
 - Jedes Token hat eine Bedeutung, nicht nur einen Wert.
 - Ein Token wird nur geändert, wenn sich die Bedeutung ändert.
 - Neue Tokens brauchen einen Anwendungsfall in mindestens zwei Karten.
@@ -20,7 +20,7 @@ Die Namen mit `--hrc-` und das Host-Attribut `design` sind eine Schnittstelle. N
 
 ## Design wählen
 
-Das Design steht als Attribut `design` am Host der Karte: `theme`, `light` oder `glass`. Ohne Attribut gilt das dunkle Standarddesign.
+Das Design steht als Attribut `design` am Host der Karte: `theme`, `light` oder `glass`. Ohne Attribut gilt das dunkle Standarddesign. Unbekannte Werte in der Konfiguration gelten als `dark`, in beiden Karten.
 
 ## Farben
 
@@ -30,7 +30,7 @@ Das Design steht als Attribut `design` am Host der Karte: `theme`, `light` oder 
 | --- | --- |
 | `--acc` | Akzentfarbe für aktive Elemente, Fokus und Hervorhebungen |
 
-Standard: `#2dd4bf`. Die Karte überschreibt den Wert mit der gewählten Akzentfarbe, im Theme-Design ist es die Primärfarbe des Themes.
+Standard: `#2dd4bf`. Die Karte überschreibt den Wert mit der gewählten Akzentfarbe. Im Theme-Design setzt die Karte ohne eigene Akzentfarbe die Primärfarbe des Themes (`var(--primary-color)`) im Code, nicht in der CSS-Datei.
 
 ### Flächen und Text
 
@@ -50,6 +50,10 @@ Das Glas-Design übernimmt alle Werte des dunklen Designs, außer den hier genan
 | `--hrc-text3` | `#cbd5e1` | `#334155` | wie dunkel | Tertiärtext |
 | `--hrc-muted` | `#64748b` | `#94a3b8` | wie dunkel | Inaktiv, gedämpft |
 
+### Glas
+
+Das Glas-Design ist in beiden Karten gleich: Der Kartenhintergrund ist zu 70 % durchsichtig, die Weichzeichnung `--hrc-blur` wirkt auf der Karte selbst (`backdrop-filter`). Popups bleiben deckend. Auf einem einfarbigen dunklen Dashboard sieht Glas deshalb fast wie das dunkle Design aus. Die Wirkung zeigt sich vor Bildern, Verläufen oder hellen Hintergründen.
+
 ### Zustände
 
 | Token | Dunkel | Hell | Bedeutung |
@@ -61,6 +65,8 @@ Das Glas-Design übernimmt alle Werte des dunklen Designs, außer den hier genan
 | `--hrc-moving` | `#facc15` | `#ca8a04` | Bewegung, Aktivität |
 | `--hrc-open` | `#38bdf8` | `#0284c7` | Offen, geöffnet |
 | `--hrc-light` | `#facc15` | `#ca8a04` | Licht an |
+
+Im hellen Design sind `--hrc-heat`, `--hrc-moving` und `--hrc-light` dunkler, damit Sonne, Wärme und Licht auf Weiß lesbar bleiben. Das gilt für beide Karten.
 
 Zustandsfarben dürfen nie allein eine Information tragen. Icon, Text oder Markierung ergänzen sie.
 
@@ -135,6 +141,21 @@ Im Theme-Design werden die Tokens aus Home Assistant abgeleitet:
 | `--hrc-shadow` | `var(--ha-card-box-shadow, none)` |
 | `--hrc-font` | `var(--primary-font-family)` |
 
+## Bewusste Ausnahmen
+
+Diese festen Farben stehen außerhalb der Tokens. Eine Ausnahme wird zum Token, sobald eine zweite Karte sie braucht.
+
+| Ausnahme | Wo | Grund |
+| --- | --- | --- |
+| Dev-Badge (Amber, Schwarz) | beide Karten, nur in Entwicklungsständen | Soll in jedem Design gleich auffallen und lesbar sein |
+| Popup-Überlagerung `rgba(0,0,0,0.6)` und Popup-Schatten | beide Karten | Abdunkeln des Dashboards, unabhängig vom Design |
+| `#fff` am Schalterknopf und am Scharf-Knopf | beide Karten | Weißer Griff und Schrift auf Farbfläche |
+| Nacht-Verlauf (Indigo) im Wetter-Kopf | House Status Card | Kein passendes Token, nur diese Karte |
+| Mondleuchten (`rgba(200, 215, 255, 0.5)`) | House Status Card | Wie Nacht-Verlauf |
+| Lade-Schimmer der Batterieleiste (`rgba(255, 255, 255, 0.5)`) | House Status Card | Helles Highlight auf farbiger Leiste |
+
+Die übrigen Wetter-Verläufe der House Status Card nutzen Tokens: Sonne `--hrc-light`, Wolken `--hrc-text2`, Regen `--hrc-open`.
+
 ## Geplant
 
 Diese Gruppen sind als Ziel gedacht, stehen aber nicht in der CSS-Datei, weil keine Karte sie verwendet. Sie kommen erst dazu, wenn mindestens zwei Karten sie nutzen.
@@ -170,8 +191,8 @@ Die Room Tile Card skaliert Abstände und Schrift mit der Kartenbreite (Containe
 
 - Alle Farben in `dark`, `theme`, `light` und `glass` prüfen.
 - Kontrast für Text mindestens 4,5:1, für große Elemente mindestens 3:1.
-- Keine festen Hex-Werte in Komponenten, außer in der Token-Definition und im Dev-Badge (`src/shared/dev-badge.css`, nur in Entwicklungsständen).
-- Die Hex-Konstanten im Code (`HEX`, `RISK_COLORS`, `VENT_GROUPS`) stimmen mit dem dunklen Standarddesign in der CSS-Datei überein: `node scripts/check-tokens.mjs`. Der Build-Check führt ihn aus.
+- Keine festen Hex-Werte in Komponenten, außer in der Token-Definition, im Dev-Badge (`src/shared/dev-badge.css`, nur in Entwicklungsständen) und in den dokumentierten Ausnahmen.
+- Die Hex-Konstanten im Code stimmen mit der CSS-Datei überein: `HEX`, `RISK_COLORS` und `VENT_GROUPS` mit dem dunklen Standarddesign, `PALETTE` (House Status Card) je Design für `dark`, `light` und `glass`; das Theme-Design ist ausgenommen, weil dort Home-Assistant-Variablen gelten. Prüfung: `node scripts/check-tokens.mjs`. Der Lauf "Build dashboard bundles" führt sie nach dem Bau aus, die Karten-Checks bei Pull Requests.
 - Keine Tokens ohne Verwendung.
 - Neue Tokens dokumentieren und in mindestens zwei Karten einsetzen.
 - Reduced Motion testen.
