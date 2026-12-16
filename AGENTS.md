@@ -70,7 +70,7 @@ So lassen sich lokal geladene Entwicklungsstände eindeutig erkennen:
 
 ## Allgemeine Änderungen und Design-Tokens
 
-Eine Token- oder Prinzipienänderung ist keine normale Kartenländerung. Im selben PR oder in klar verknüpften PRs müssen aktualisiert werden:
+Eine Token- oder Prinzipienänderung ist keine normale Kartenänderung. Im selben PR oder in klar verknüpften PRs müssen aktualisiert werden:
 
 - `docs/entwicklung/design-tokens.md`
 - `src/shared/design-tokens.css`
