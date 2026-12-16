@@ -65,7 +65,8 @@ class RoomTileCard extends HTMLElement {
     return s;
   }
 
-  // Design: dark (Standard), theme, light oder glass; unbekannte Werte gelten als dark. Das Attribut heißt weiterhin "mode".
+  // Design: dark (Standard), theme, light oder glass; unbekannte Werte gelten als dark.
+  // Das Design steht im Attribut "design". "mode" bleibt übergangsweise für bestehende card-mod-Selektoren gesetzt.
   _mode() {
     const d = this._config?.design;
     return ['theme', 'light', 'glass'].includes(d) ? d : 'dark';
@@ -149,4 +150,3 @@ class RoomTileCard extends HTMLElement {
       this._act(hold || el.dataset.tap, hold ? el.dataset.holdEntity || el.dataset.entity : el.dataset.entity);
     });
   }
-
