@@ -59,11 +59,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in scripts/build-*.mjs; do
-            name="${file#scripts/build-}"
-            name="${name%.mjs}"
-            echo "Checking dist/$name.js"
-            node --input-type=module --check < "dist/$name.js"
+          for file in dist/*.js; do
+            echo "Checking $file"
+            node --input-type=module --check < "$file"
           done
           node scripts/check-i18n.mjs
           node scripts/check-tokens.mjs
