@@ -27,13 +27,26 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Release gate (no -dev version on main)
+        if: github.base_ref == 'main' || github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          if grep -nE "^const VERSION = '[^']*-dev" src/room-tile-card/00-header.js; then
+            echo "::error file=src/room-tile-card/00-header.js::VERSION ends with -dev. Remove -dev before merging to main."
+            exit 1
+          fi
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Build Room Tile Card from source modules
         shell: bash
-        run: node scripts/build-room-tile-card.mjs "$RUNNER_TEMP/room-tile-card.built.js"
+        run: |
+          set -euo pipefail
+          # Die Build-ID gehoert zum Commit des Bauens; fuer den Vergleich wird die ID aus dist uebernommen
+          BUILD_ID="$(grep -oE '^const BUILD_ID = "[0-9a-zA-Z]+"' dist/room-tile-card.js | head -n1 | sed -E 's/.*"(.*)"/\1/' || true)"
+          export BUILD_ID
+          node scripts/build-room-tile-card.mjs "$RUNNER_TEMP/room-tile-card.built.js"
       - name: Compare build with dist/room-tile-card.js
         shell: bash
         run: |

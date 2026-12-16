@@ -1,4 +1,6 @@
-/* Entwicklungs-Badge: oben mittig auf der Karte. Sichtbar nur, wenn die Karte --hrc-dev setzt (Version mit -dev). */
+/* Entwicklungs-Badge: oben mittig auf der Karte. Sichtbar nur, wenn die Karte --hrc-dev setzt (Version mit -dev).
+   Bewusste Ausnahme von "keine festen Farben": Der Marker soll in jedem Design und Theme gleich auffallen und lesbar sein.
+   Er steckt nie in einem Release-Build (die Version endet dann nicht auf -dev). */
 .card::after {
   content: var(--hrc-dev, none);
   position: absolute;
@@ -11,9 +13,9 @@
   padding: 0.15em 0.7em;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--hrc-text);
-  color: var(--hrc-bg-base);
-  box-shadow: 0 0 0 1px var(--hrc-warn);
+  background: #ffb300;
+  color: #000;
+  box-shadow: 0 0 0 1px #000;
   font-size: calc(10 * 100cqw / 400);
   font-weight: 600;
   letter-spacing: 0.04em;
