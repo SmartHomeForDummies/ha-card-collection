@@ -65,9 +65,11 @@ jobs:
 
           for path in [root / "AGENTS.md", root / ".github" / "pull_request_template.md"]:
               assert path.is_file() and path.stat().st_size, f"Missing or empty: {path}"
-          for name in ["karten-howto.md", "design-tokens.md", "design-tokens.css"]:
+          for name in ["karten-howto.md", "design-tokens.md"]:
               path = root / "docs" / "entwicklung" / name
               assert path.is_file() and path.stat().st_size, f"Missing or empty: {path}"
+          tokens = root / "src" / "shared" / "design-tokens.css"
+          assert tokens.is_file() and tokens.stat().st_size, f"Missing or empty: {tokens}"
 
           import_pattern = r"""(?:versionedUrl|new URL|import)\(\s*["'](\./[^"']+\.js)["']"""
           for file in dist.glob("*.js"):

@@ -10,7 +10,7 @@ Vor jeder Änderung lesen:
 
 - `docs/entwicklung/karten-howto.md`
 - `docs/entwicklung/design-tokens.md`
-- `docs/entwicklung/design-tokens.css`
+- `src/shared/design-tokens.css`
 
 Bei Widersprüchen gilt die How-To. Design-Tokens sind die technische Quelle für Farben, Abstände, Radien und Zustände.
 
@@ -58,7 +58,7 @@ Bei Widersprüchen gilt die How-To. Design-Tokens sind die technische Quelle fü
 Eine Token- oder Prinzipienänderung ist keine normale Kartenänderung. Im selben PR oder in klar verknüpften PRs müssen aktualisiert werden:
 
 - `docs/entwicklung/design-tokens.md`
-- `docs/entwicklung/design-tokens.css`
+- `src/shared/design-tokens.css`
 - `docs/entwicklung/karten-howto.md`, wenn sich eine Regel ändert
 - betroffene Karten
 - visuelle Tests und Screenshots

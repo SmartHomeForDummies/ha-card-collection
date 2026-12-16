@@ -6,7 +6,7 @@ Diese Seite ist der Einstieg in die verbindlichen Entwicklungsgrundlagen. GitHub
 
 - [How-To: Neue Karten entwickeln](karten-howto.md)
 - [Design-Tokens](design-tokens.md)
-- [Design-Tokens als CSS](design-tokens.css)
+- [Design-Tokens als CSS](../../src/shared/design-tokens.css)
 - [Entscheidungen](entscheidungen/README.md)
 - [AGENTS.md](../../AGENTS.md)
 - [PR-Vorlage](../../.github/pull_request_template.md)
