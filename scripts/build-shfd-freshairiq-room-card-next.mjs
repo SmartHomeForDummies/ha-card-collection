@@ -1,10 +1,22 @@
 import {readdirSync,readFileSync,writeFileSync} from "node:fs";
-
 const dir = "src/shfd-freshairiq-room-card-next/";
+const sharedDir = "src/shared/";
 const out = process.argv[2] || "dist/shfd-freshairiq-room-card-next.js";
+const read = (file) => readFileSync(file, "utf8");
+const tokensFile = sharedDir + "design-tokens.css";
+const tokens = read(tokensFile).trim();
+if (!tokens) throw new Error(`Empty design tokens: ${tokensFile}`);
+const badge = read(sharedDir + "dev-badge.css").trim();
+const buildId = (process.env.BUILD_ID || process.env.GITHUB_SHA || "local").slice(0, 7);
+if (!/^[0-9a-z]+$/i.test(buildId)) throw new Error(`Invalid build id: ${buildId}`);
 const files = readdirSync(dir).filter(f => f.endsWith(".js")).sort();
-const sha = (process.env.GITHUB_SHA || "local").slice(0, 7);
-const badge = `ha-card::after{content:"DEV ${sha}";position:absolute;top:8px;right:8px;z-index:2;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font:600 10px/1.4 sans-serif;letter-spacing:.04em;pointer-events:none}`;
-const prelude = `function buildInfo(version){return{id:"${sha}",version,full:version+"+${sha}",dev:version.includes("-dev")}};\nconst DEV_BADGE_CSS=${JSON.stringify(badge)};\n`;
-writeFileSync(out, prelude + files.map(f => readFileSync(dir + f, "utf8")).join(""));
-console.log("built", out, "from", files.length, "files at", sha);
+const bundle = [
+  `/* Design-Tokens aus ${tokensFile} */`,
+  `const BUILD_ID = ${JSON.stringify(buildId)};`,
+  `const DESIGN_TOKENS_CSS = ${JSON.stringify(tokens)};`,
+  `const DEV_BADGE_CSS = ${JSON.stringify(badge)};`,
+  read(sharedDir + "build-info.js"),
+  ...files.map(f => read(dir + f)),
+].join("\n");
+writeFileSync(out, bundle);
+console.log("built", out, "from", files.length, "files + shared, build", buildId);
