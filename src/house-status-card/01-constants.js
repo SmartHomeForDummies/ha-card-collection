@@ -1,4 +1,4 @@
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const TYPE = "shfd-house-status-card";
 const EDITOR = TYPE + "-editor";
 const BASE_CATS = ["windows", "doors", "covers", "lights", "batteries", "smoke", "water", "garage", "locks", "presence", "motion"];
