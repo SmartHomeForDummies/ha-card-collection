@@ -1,6 +1,16 @@
 /* Design-Tokens aus src/shared/design-tokens.css */
+const BUILD_ID = "e44c909";
 const DESIGN_TOKENS_CSS = "/* SHFD Design-Tokens – gemeinsame Quelle\n   Der Build bettet diese Datei als DESIGN_TOKENS_CSS in jede Karte ein.\n   Enthalten sind nur Tokens, die Karten verwenden.\n   Die Namen sind eine Schnittstelle: Nutzer können sie per card-mod überschreiben.\n   Umbenennen oder Entfernen nur mit Ankündigung (siehe docs/entwicklung/karten-howto.md).\n   Das Design wählt das Host-Attribut design=\"theme|light|glass\". Ohne Attribut gilt dark. */\n\n:host {\n  --acc: #2dd4bf;\n  --hrc-bg-base: #0f172a;\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: #0f172a;\n  --hrc-surface: #1e293b;\n  --hrc-surface2: #334155;\n  --hrc-track: #1e293b;\n  --hrc-line: #1e293b;\n  --hrc-text: #f8fafc;\n  --hrc-text2: #94a3b8;\n  --hrc-text3: #cbd5e1;\n  --hrc-muted: #64748b;\n  --hrc-ok: #4ade80;\n  --hrc-warn: #f59e0b;\n  --hrc-alert: #ef4444;\n  --hrc-heat: #f97316;\n  --hrc-moving: #facc15;\n  --hrc-open: #38bdf8;\n  --hrc-light: #facc15;\n  --hrc-risk-cold: #4dd0e1;\n  --hrc-risk-heat: #ff7043;\n  --hrc-v-red: #ef9a9a;\n  --hrc-v-orange: #ffb74d;\n  --hrc-v-blue: #90caf9;\n  --hrc-v-yellow: #ffe082;\n  --hrc-v-green: #a5d6a7;\n  --hrc-v-cyan: #80deea;\n  --hrc-v-grey: #b0bec5;\n  --hrc-radius: 24px;\n  --hrc-border-w: 1px;\n  --hrc-border-c: color-mix(in srgb, var(--acc) 18%, transparent);\n  --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);\n  --hrc-shadow: 0 0 24px color-mix(in srgb, var(--acc) 8%, transparent);\n  --hrc-font: var(--paper-font-body1_-_font-family, Roboto, sans-serif);\n}\n\n:host([design=\"theme\"]) {\n  --hrc-bg-base: var(--ha-card-background, var(--card-background-color, #fff));\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: var(--card-background-color, #fff);\n  --hrc-surface: color-mix(in srgb, var(--primary-text-color, #888) 14%, transparent);\n  --hrc-surface2: var(--switch-unchecked-track-color, color-mix(in srgb, var(--primary-text-color, #888) 30%, transparent));\n  --hrc-track: color-mix(in srgb, var(--primary-text-color, #888) 22%, transparent);\n  --hrc-line: var(--divider-color, rgba(128, 128, 128, 0.3));\n  --hrc-text: var(--primary-text-color, #212121);\n  --hrc-text2: var(--secondary-text-color, #727272);\n  --hrc-text3: var(--primary-text-color, #212121);\n  --hrc-muted: color-mix(in srgb, var(--secondary-text-color, #727272) 80%, transparent);\n  --hrc-ok: var(--success-color, #43a047);\n  --hrc-warn: var(--warning-color, #ffa600);\n  --hrc-alert: var(--error-color, #db4437);\n  --hrc-heat: var(--state-climate-heat-color, #ff8c3a);\n  --hrc-moving: var(--warning-color, #ffa600);\n  --hrc-open: var(--info-color, #039be5);\n  --hrc-light: var(--state-light-active-color, #ffc107);\n  --hrc-risk-cold: var(--state-climate-cool-color, #039be5);\n  --hrc-risk-heat: var(--state-climate-heat-color, #ff8c3a);\n  --hrc-v-red: var(--error-color, #db4437);\n  --hrc-v-orange: var(--warning-color, #ffa600);\n  --hrc-v-blue: var(--info-color, #039be5);\n  --hrc-v-yellow: var(--warning-color, #ffa600);\n  --hrc-v-green: var(--success-color, #43a047);\n  --hrc-v-cyan: var(--state-climate-cool-color, #00bcd4);\n  --hrc-v-grey: var(--secondary-text-color, #727272);\n  --hrc-radius: var(--ha-card-border-radius, 12px);\n  --hrc-border-w: var(--ha-card-border-width, 1px);\n  --hrc-border-c: var(--ha-card-border-color, var(--divider-color, rgba(128, 128, 128, 0.3)));\n  --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);\n  --hrc-shadow: var(--ha-card-box-shadow, none);\n  --hrc-font: var(--primary-font-family, var(--paper-font-body1_-_font-family, Roboto, sans-serif));\n}\n\n:host([design=\"light\"]) {\n  --hrc-bg-base: #ffffff;\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: #ffffff;\n  --hrc-surface: #f1f5f9;\n  --hrc-surface2: #cbd5e1;\n  --hrc-track: #e2e8f0;\n  --hrc-line: #e2e8f0;\n  --hrc-text: #0f172a;\n  --hrc-text2: #64748b;\n  --hrc-text3: #334155;\n  --hrc-muted: #94a3b8;\n  --hrc-ok: #16a34a;\n  --hrc-warn: #d97706;\n  --hrc-alert: #dc2626;\n  --hrc-heat: #ea580c;\n  --hrc-moving: #ca8a04;\n  --hrc-open: #0284c7;\n  --hrc-light: #ca8a04;\n  --hrc-risk-cold: #0891b2;\n  --hrc-risk-heat: #ea580c;\n  --hrc-border-c: color-mix(in srgb, var(--acc) 22%, transparent);\n  --hrc-shadow: 0 1px 8px rgba(15, 23, 42, 0.08);\n}\n\n:host([design=\"glass\"]) {\n  --hrc-bg-base: #0f172a;\n  --hrc-bg: color-mix(in srgb, var(--hrc-bg-base) 70%, transparent);\n  --hrc-dlg-bg: rgba(15, 23, 42, 0.92);\n  --hrc-surface: rgba(255, 255, 255, 0.10);\n  --hrc-surface2: rgba(255, 255, 255, 0.22);\n  --hrc-track: rgba(255, 255, 255, 0.14);\n  --hrc-line: rgba(255, 255, 255, 0.14);\n  --hrc-text2: #cbd5e1;\n  --hrc-border-c: rgba(255, 255, 255, 0.18);\n  --hrc-blur: blur(12px);\n}";
-/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.13.0
+const DEV_BADGE_CSS = "/* Entwicklungs-Badge: oben mittig auf der Karte. Sichtbar nur, wenn die Karte --hrc-dev setzt (Version mit -dev). */\n.card::after {\n  content: var(--hrc-dev, none);\n  position: absolute;\n  top: 1%;\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 1;\n  max-width: 50%;\n  box-sizing: border-box;\n  padding: 0.15em 0.7em;\n  overflow: hidden;\n  border-radius: 999px;\n  background: var(--hrc-text);\n  color: var(--hrc-bg-base);\n  box-shadow: 0 0 0 1px var(--hrc-warn);\n  font-size: calc(10 * 100cqw / 400);\n  font-weight: 600;\n  letter-spacing: 0.04em;\n  line-height: 1.3;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  pointer-events: none;\n}";
+// Build-Kennung: BUILD_ID setzt der Build. Endet die Version auf -dev, hängt buildInfo die Kennung als +<commit> an.
+// Nur solche Entwicklungsstände zeigen das Badge. Release-Versionen ohne -dev bleiben unverändert.
+const buildInfo = (version) => {
+  const v = String(version);
+  const dev = /-dev(?:[.+]|$)/.test(v);
+  return { dev, id: BUILD_ID, full: dev ? `${v}+${BUILD_ID}` : v };
+};
+
+/* SHFD Room Tile Card (shfd-room-tile-card) | ha-card-collection | 0.13.1-dev
    Raumkachel mit Thermostat, Garagentor oder Sensor-Wert im Zentrum (eigenständig, ohne button-card)
 
    Aufbau der Datei:
@@ -30,7 +40,10 @@ const DESIGN_TOKENS_CSS = "/* SHFD Design-Tokens – gemeinsame Quelle\n   Der B
    Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch.
    Tastatur: Tab erreicht alle Symbole; Enter/Leertaste = Tippen, Umschalt + Enter/Leertaste = langer Druck; Escape schließt Popups. */
 
-const VERSION = '0.13.0';
+// Endet die Version auf -dev, hängt der Build die Commit-ID an (+<commit>) und die Karte zeigt oben mittig ein Badge.
+// Zum Release das -dev entfernen.
+const VERSION = '0.13.1-dev';
+const BUILD = buildInfo(VERSION);
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1116,7 +1129,7 @@ class RoomTileCard extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML =
-      `<style>${STYLE}</style><div class="card" id="card"></div><div class="overlay" id="overlay" hidden></div>`;
+      `<style>${STYLE}${DEV_BADGE_CSS}</style><div class="card" id="card"></div><div class="overlay" id="overlay" hidden></div>`;
     this._bind();
     this._bindOverlay();
   }
@@ -1145,6 +1158,11 @@ class RoomTileCard extends HTMLElement {
 
   // Für die Anzeige "offen seit" ist ein Takt nötig, auch wenn sich der Zustand nicht ändert
   connectedCallback() {
+    // Entwicklungsstand (Version mit -dev): Badge-Text für das CSS und Build-Kennung als Attribut
+    if (BUILD.dev) {
+      this.style.setProperty('--hrc-dev', JSON.stringify(`DEV ${BUILD.id}`));
+      this.setAttribute('data-build', BUILD.full);
+    }
     clearInterval(this._tick);
     this._tick = setInterval(() => {
       if (this._hass && this._config && (this._config.mode === 'garage' || this._timed())) {
@@ -4673,4 +4691,4 @@ class RoomTileCardEditor extends HTMLElement {
 
 customElements.define('shfd-room-tile-card', RoomTileCard);
 customElements.define('shfd-room-tile-card-editor', RoomTileCardEditor);
-console.info(I18N[resolveLang()].log_loaded.replace('{v}', VERSION));
+console.info(I18N[resolveLang()].log_loaded.replace('{v}', BUILD.full));
