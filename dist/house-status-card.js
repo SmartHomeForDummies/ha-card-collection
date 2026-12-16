@@ -1,4 +1,16 @@
-/* SHFD House Status Card (shfd-house-status-card) | ha-card-collection | 1.0.1
+/* Design-Tokens aus src/shared/design-tokens.css */
+const BUILD_ID = "75d8ef7";
+const DESIGN_TOKENS_CSS = "/* SHFD Design-Tokens – gemeinsame Quelle\n   Der Build bettet diese Datei als DESIGN_TOKENS_CSS in jede Karte ein.\n   Enthalten sind nur Tokens, die Karten verwenden.\n   Die Namen sind eine Schnittstelle: Nutzer können sie per card-mod überschreiben.\n   Umbenennen oder Entfernen nur mit Ankündigung (siehe docs/entwicklung/karten-howto.md).\n   Das Design wählt das Host-Attribut design=\"theme|light|glass\". Ohne Attribut gilt dark. */\n\n:host {\n  --acc: #2dd4bf;\n  --hrc-bg-base: #0f172a;\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: #0f172a;\n  --hrc-surface: #1e293b;\n  --hrc-surface2: #334155;\n  --hrc-track: #1e293b;\n  --hrc-line: #1e293b;\n  --hrc-text: #f8fafc;\n  --hrc-text2: #94a3b8;\n  --hrc-text3: #cbd5e1;\n  --hrc-muted: #64748b;\n  --hrc-ok: #4ade80;\n  --hrc-warn: #f59e0b;\n  --hrc-alert: #ef4444;\n  --hrc-heat: #f97316;\n  --hrc-moving: #facc15;\n  --hrc-open: #38bdf8;\n  --hrc-light: #facc15;\n  --hrc-risk-cold: #4dd0e1;\n  --hrc-risk-heat: #ff7043;\n  --hrc-v-red: #ef9a9a;\n  --hrc-v-orange: #ffb74d;\n  --hrc-v-blue: #90caf9;\n  --hrc-v-yellow: #ffe082;\n  --hrc-v-green: #a5d6a7;\n  --hrc-v-cyan: #80deea;\n  --hrc-v-grey: #b0bec5;\n  --hrc-radius: 24px;\n  --hrc-border-w: 1px;\n  --hrc-border-c: color-mix(in srgb, var(--acc) 18%, transparent);\n  --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);\n  --hrc-shadow: 0 0 24px color-mix(in srgb, var(--acc) 8%, transparent);\n  --hrc-font: var(--paper-font-body1_-_font-family, Roboto, sans-serif);\n}\n\n:host([design=\"theme\"]) {\n  --hrc-bg-base: var(--ha-card-background, var(--card-background-color, #fff));\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: var(--card-background-color, #fff);\n  --hrc-surface: color-mix(in srgb, var(--primary-text-color, #888) 14%, transparent);\n  --hrc-surface2: var(--switch-unchecked-track-color, color-mix(in srgb, var(--primary-text-color, #888) 30%, transparent));\n  --hrc-track: color-mix(in srgb, var(--primary-text-color, #888) 22%, transparent);\n  --hrc-line: var(--divider-color, rgba(128, 128, 128, 0.3));\n  --hrc-text: var(--primary-text-color, #212121);\n  --hrc-text2: var(--secondary-text-color, #727272);\n  --hrc-text3: var(--primary-text-color, #212121);\n  --hrc-muted: color-mix(in srgb, var(--secondary-text-color, #727272) 80%, transparent);\n  --hrc-ok: var(--success-color, #43a047);\n  --hrc-warn: var(--warning-color, #ffa600);\n  --hrc-alert: var(--error-color, #db4437);\n  --hrc-heat: var(--state-climate-heat-color, #ff8c3a);\n  --hrc-moving: var(--warning-color, #ffa600);\n  --hrc-open: var(--info-color, #039be5);\n  --hrc-light: var(--state-light-active-color, #ffc107);\n  --hrc-risk-cold: var(--state-climate-cool-color, #039be5);\n  --hrc-risk-heat: var(--state-climate-heat-color, #ff8c3a);\n  --hrc-v-red: var(--error-color, #db4437);\n  --hrc-v-orange: var(--warning-color, #ffa600);\n  --hrc-v-blue: var(--info-color, #039be5);\n  --hrc-v-yellow: var(--warning-color, #ffa600);\n  --hrc-v-green: var(--success-color, #43a047);\n  --hrc-v-cyan: var(--state-climate-cool-color, #00bcd4);\n  --hrc-v-grey: var(--secondary-text-color, #727272);\n  --hrc-radius: var(--ha-card-border-radius, 12px);\n  --hrc-border-w: var(--ha-card-border-width, 1px);\n  --hrc-border-c: var(--ha-card-border-color, var(--divider-color, rgba(128, 128, 128, 0.3)));\n  --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);\n  --hrc-shadow: var(--ha-card-box-shadow, none);\n  --hrc-font: var(--primary-font-family, var(--paper-font-body1_-_font-family, Roboto, sans-serif));\n}\n\n:host([design=\"light\"]) {\n  --hrc-bg-base: #ffffff;\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: #ffffff;\n  --hrc-surface: #f1f5f9;\n  --hrc-surface2: #cbd5e1;\n  --hrc-track: #e2e8f0;\n  --hrc-line: #e2e8f0;\n  --hrc-text: #0f172a;\n  --hrc-text2: #64748b;\n  --hrc-text3: #334155;\n  --hrc-muted: #94a3b8;\n  --hrc-ok: #16a34a;\n  --hrc-warn: #d97706;\n  --hrc-alert: #dc2626;\n  --hrc-heat: #ea580c;\n  --hrc-moving: #ca8a04;\n  --hrc-open: #0284c7;\n  --hrc-light: #ca8a04;\n  --hrc-risk-cold: #0891b2;\n  --hrc-risk-heat: #ea580c;\n  --hrc-border-c: color-mix(in srgb, var(--acc) 22%, transparent);\n  --hrc-shadow: 0 1px 8px rgba(15, 23, 42, 0.08);\n}\n\n:host([design=\"glass\"]) {\n  --hrc-bg-base: #0f172a;\n  --hrc-bg: color-mix(in srgb, var(--hrc-bg-base) 70%, transparent);\n  --hrc-dlg-bg: rgba(15, 23, 42, 0.92);\n  --hrc-surface: rgba(255, 255, 255, 0.10);\n  --hrc-surface2: rgba(255, 255, 255, 0.22);\n  --hrc-track: rgba(255, 255, 255, 0.14);\n  --hrc-line: rgba(255, 255, 255, 0.14);\n  --hrc-text2: #cbd5e1;\n  --hrc-border-c: rgba(255, 255, 255, 0.18);\n  --hrc-blur: blur(12px);\n}";
+const DEV_BADGE_CSS = "/* Entwicklungs-Badge: oben mittig auf der Karte. Sichtbar nur, wenn die Karte --hrc-dev setzt (Version mit -dev).\n   Bewusste Ausnahme von \"keine festen Farben\": Der Marker soll in jedem Design und Theme gleich auffallen und lesbar sein.\n   Er steckt nie in einem Release-Build (die Version endet dann nicht auf -dev).\n   .card: Room Tile Card (Container-Einheiten), ha-card: House Status Card (feste Schriftgröße). */\n.card::after,\nha-card::after {\n  content: var(--hrc-dev, none);\n  position: absolute;\n  top: 1%;\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 1;\n  max-width: 50%;\n  box-sizing: border-box;\n  padding: 0.15em 0.7em;\n  overflow: hidden;\n  border-radius: 999px;\n  background: #ffb300;\n  color: #000;\n  box-shadow: 0 0 0 1px #000;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n  line-height: 1.3;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  pointer-events: none;\n}\n.card::after {\n  font-size: calc(10 * 100cqw / 400);\n}\nha-card::after {\n  font-size: 10px;\n}";
+// Build-Kennung: BUILD_ID setzt der Build. Endet die Version auf -dev, hängt buildInfo die Kennung als +<commit> an.
+// Nur solche Entwicklungsstände zeigen das Badge. Release-Versionen ohne -dev bleiben unverändert.
+const buildInfo = (version) => {
+  const v = String(version);
+  const dev = /-dev(?:[.+]|$)/.test(v);
+  return { dev, id: BUILD_ID, full: dev ? `${v}+${BUILD_ID}` : v };
+};
+
+/* SHFD House Status Card (shfd-house-status-card) | ha-card-collection | 1.1.0-dev
    Hausstatus: Kopfzeile (Wetter, Energie), Geräte im Haus, bis zu 20 Kacheln im frei belegbaren Raster, aufklappbare Details und Popups.
    Füllt sich automatisch aus Bereichen, Geräteklassen und Labels (wie die Room Tile Card). Konfiguration nur über den Karteneditor.
 
@@ -26,7 +38,11 @@
               col_<kachel>_<zustand> (Farbe) · ico_<kachel>_<zustand> (Symbol)
 */
 
-const VERSION = "1.0.1";
+
+// Endet die Version auf -dev, hängt der Build die Commit-ID an (+<commit>) und die Karte zeigt oben mittig ein Badge.
+// Zum Release das -dev entfernen.
+const VERSION = "1.1.0-dev";
+const BUILD = buildInfo(VERSION);
 const TYPE = "shfd-house-status-card";
 const EDITOR = TYPE + "-editor";
 const BASE_CATS = ["windows", "doors", "covers", "lights", "batteries", "smoke", "water", "garage", "locks", "presence", "motion"];
@@ -53,6 +69,7 @@ const PRESETS = {
   panel: { scale: 130, tile_fill: "tint", tile_tint: 22, autohide: QUIET_CATS },
 };
 const PRESET_NAMES = ["standard", "minimal", "contrast", "soft", "panel"];
+
 // Aktive Vorlage = die Vorlage, deren Werte mit der aktuellen Konfiguration übereinstimmen; sonst „custom“
 const activePreset = (cfg) => {
   const val = (src, k) => (src[k] !== undefined ? src[k] : DEFAULTS[k]);
@@ -80,6 +97,7 @@ const orderOf = (raw) => { const seen = new Set(), out = arr(raw).filter((k) => 
 const DEFAULTS = { update_interval: 1, tile_style: "standard", tile_fill: "icon", tile_tint: 18, badge_style: "number", radius: 16, tile_gap: 8, scale: 100, autohide: [], air_co2_warn: 1000, air_co2_alert: 2000, air_pm_warn: 15, air_pm_alert: 35, air_hum_warn: 60, air_hum_alert: 70, air_fallback: true, name_mode: "full", power_min: 10, power_warn: 3000, power_alert: 0, recent_hours: 24, offline_after: 15, columns: 3, expanded: false, battery_threshold: 20, battery_critical: 15, windows_warn_after: 15, windows_alert_after: 30, doors_warn_after: 10, doors_alert_after: 30, garage_warn_after: 10, garage_alert_after: 30, flow_min_power: 20, loss_min_solar: 50, loss_max_pct: 30, loss_warn_pct: 10, share_min_pct: 5, soc_alert: 20, soc_warn: 40, design: "dark", calm: false, energy_flow: false, sun_arc: true, sun_times: true, sun_night: true, storm_gust: 50, heavy_rain: 10, image_size: "cover", image_position: "center", image_dim: 30 };
 const POSITIONS = ["top left", "top", "top right", "left", "center", "right", "bottom left", "bottom", "bottom right"];
 const STATION_KEYS = ["st_temp", "st_feels", "st_dewpoint", "st_humidity", "st_pressure", "st_wind", "st_gust", "st_max_gust", "st_wind_dir", "st_rain_rate", "st_rain_event", "st_rain_hour", "st_rain_day", "st_rain_week", "st_rain_month", "st_rain_year", "st_uv", "st_solar", "st_lux", "st_in_temp", "st_in_humidity", "st_in_dewpoint"];
+
 // Automatische Zuordnung: Reihenfolge zählt (spezielle Namen zuerst), jede Entität wird nur einmal vergeben
 const STATION_RULES = [
   ["st_in_temp", /indoor_temperature$/], ["st_in_humidity", /indoor_humidity$/], ["st_in_dewpoint", /indoor_dewpoint$/],
@@ -116,6 +134,7 @@ const STATION_FILTER = {
   st_rain_rate: P_RATE, st_rain_event: P_RAIN, st_rain_hour: P_RAIN, st_rain_day: P_RAIN, st_rain_week: P_RAIN, st_rain_month: P_RAIN, st_rain_year: P_RAIN,
   st_uv: (st, id) => _u(st).includes("uv") || /(^|_)uv/.test(id), st_solar: (st) => _dc(st) === "irradiance" || ["w/m²", "w/m2"].includes(_u(st)), st_lux: (st) => _dc(st) === "illuminance" || ["lx", "lux"].includes(_u(st)),
 };
+
 const TILE_STATES = { windows: ["ok", "active", "warn", "alert"], doors: ["ok", "active", "warn", "alert"], covers: ["idle", "active"], lights: ["idle", "active"], batteries: ["ok", "warn", "alert"], smoke: ["ok", "warn", "alert"], water: ["ok", "warn", "alert"], garage: ["ok", "active", "warn", "alert"], locks: ["ok", "warn"], presence: ["idle", "active"], motion: ["idle", "active"], switches: ["idle", "active"], media: ["idle", "active"], awnings: ["idle", "active", "warn"], thermostats: ["idle", "active", "warn"], power: ["idle", "active", "warn", "alert"], air: ["ok", "active", "warn", "alert"], automations: ["idle", "active", "alert"], scripts: ["idle", "active", "alert"], offline: ["ok", "warn", "alert"] };
 const TILE_ACTIVE = { lights: "var(--hrc-light)", switches: "var(--hrc-light)", presence: "var(--hrc-ok)", media: "var(--hrc-open)", awnings: "var(--hrc-light)", thermostats: "var(--hrc-heat)", power: "var(--hrc-light)", automations: "var(--hrc-open)", scripts: "var(--hrc-open)" };
 const TILE_ICONS = {
@@ -222,6 +241,7 @@ const resolveAppliance = (h, list, dev, cfg) => {
 };
 const IMAGE_RE = /^\/(local|media|api\/image)\/[A-Za-z0-9._\/-]+$/;
 
+
 // Texte der Karte (Kacheln, Popups, Kopfzeile, Wetter); fehlt ein Schlüssel in der Sprache, gilt Englisch
 const I18N = {
   de: {
@@ -288,6 +308,7 @@ const I18N = {
     m_co2: "CO₂ {v} ppm", m_pm: "PM2.5 {v} µg/m³",
   },
 };
+
 
 // Texte des Editors (Felder, Hinweise, Auswahllisten, Beschriftung der Farb- und Symbolfelder je Kachel und Zustand: sl_<kachel>_<zustand>)
 const ED = {
@@ -445,6 +466,7 @@ const ED = {
   },
 };
 
+
 // Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch (ohne hass: Sprache des Home-Assistant-Frontends)
 const langOf = (h) => {
   const l = h?.locale?.language ?? h?.language;
@@ -561,6 +583,7 @@ const toW = (st) => {
   const u = String(st.attributes?.unit_of_measurement || "W").trim();
   return u === "mW" ? v / 1000 : v * (POWER_UNITS[u.toLowerCase()] ?? 1);
 };
+
 
 class ShfdHouseStatusCard extends HTMLElement {
   static getConfigElement() { return document.createElement(EDITOR); }
@@ -951,6 +974,7 @@ class ShfdHouseStatusCard extends HTMLElement {
     return `<div class="alarm ${cls}" data-more="${esc(id)}" role="button" tabindex="0"><ha-icon icon="${icon}"></ha-icon><div class="al"><div class="an">${esc(st.attributes?.friendly_name || id)}</div><div class="as">${esc(text)}${sub ? " · " + esc(sub) : ""}</div></div><ha-icon icon="mdi:chevron-right"></ha-icon></div>`;
   }
 
+
   _header() {
     const h = this._hass, c = this._cfg, t = (k, v) => tr(h, k, v);
     const map = this._stationMap(), sv = (k) => this._sv(k, map);
@@ -1282,6 +1306,7 @@ class ShfdHouseStatusCard extends HTMLElement {
       <div class="c1 r3">${cells.bat}</div><div class="c2 r3">${cells.ba}</div><div class="c3 r3">${cells.house}</div><div class="c4 r3">${cells.ga}</div><div class="c5 r3">${cells.grid}</div>${foot}</div>`;
   }
 
+
   // Zustand der Kachel: ok | idle | active | warn | alert | none
   // Geräte im Haus (Waschmaschine, Trockner …): nur sichtbar, solange sie laufen oder eine Störung melden
   _appliances() {
@@ -1427,6 +1452,7 @@ class ShfdHouseStatusCard extends HTMLElement {
     const area = this._areaName(i);
     return `<div class="drow ${i.error ? "err" : ""} ${i.active ? "act" : ""}"><span class="rn" data-more="${esc(i.id)}">${esc(i.name)}${area ? `<small>${esc(area)}</small>` : ""}</span><span class="rr">${esc(this._rowRight(cat, i))}</span>${this._pb(cat, i)}</div>`;
   }
+
 
   _popupHtml(data) {
     if (this._popup === "weather") return this._weatherPopup();
@@ -1613,6 +1639,7 @@ class ShfdHouseStatusCard extends HTMLElement {
     return this._dialog(`${esc(room)}${room ? " · " : ""}${esc(catTitle(h, cat))}`, head, body);
   }
 
+
   _render() {
     if (!this._cfg || !this._hass) return;
     if (this._drag) return;
@@ -1768,6 +1795,7 @@ class ShfdHouseStatusCard extends HTMLElement {
     this._drag = false;
   }
 }
+
 
 const STYLE = `
   :host {
@@ -1990,6 +2018,7 @@ const STYLE = `
   .bs-dot .tile.st-ok .bdg, .bs-dot .tile.st-idle .bdg, .bs-dot .tile.st-none .bdg { display: none; }
 `;
 
+
 class ShfdHouseStatusCardEditor extends HTMLElement {
   setConfig(config) { this._config = { ...config }; this._draw(); }
   set hass(hass) { this._hass = hass; if (this._form) this._form.hass = hass; else this._draw(); }
@@ -2026,6 +2055,7 @@ class ShfdHouseStatusCardEditor extends HTMLElement {
     const h = this._hass, d = h.devices?.[dev], ro = resolveAppliance(h, this._devEntities(dev), dev, this._config);
     return applianceIcon(d?.name_by_user || d?.name || "", !!ro.temp);
   }
+
 
   // Je Gerät eine Gruppe mit den Rollen der Karte; angeboten werden nur passende Entitäten dieses Geräts (optional alle)
   _applianceSchema() {
@@ -2215,6 +2245,7 @@ class ShfdHouseStatusCardEditor extends HTMLElement {
       }),
     ];
   }
+
 
   _rgb(css) {
     const parse = (v) => {
@@ -2430,6 +2461,7 @@ class ShfdHouseStatusCardEditor extends HTMLElement {
     this._form.computeHelper = (s) => this._help(s);
   }
 }
+
 
 if (!customElements.get(TYPE)) customElements.define(TYPE, ShfdHouseStatusCard);
 if (!customElements.get(EDITOR)) customElements.define(EDITOR, ShfdHouseStatusCardEditor);
