@@ -74,7 +74,7 @@ Eine Abweichung von dieser Reihenfolge wird begründet und dokumentiert.
 - **Typografie:** Wenige Größen und Gewichte. Große Werte sind tabellarisch ausgerichtet, lange Namen werden gekürzt und im Popup vollständig gezeigt.
 - **Farben:** Farbe unterstützt den Zustand, trägt ihn aber nie allein. Kontrast mindestens 4,5:1 für Text, 3:1 für große Elemente und grafische Zustände.
 - **Bewegung:** Animationen sind kurz, erklären eine Änderung und lenken nicht ab. Reduced Motion schaltet sie ab.
-- **Themes:** Jede Ansicht wird in `dark`, `theme`, `light` und `glass` geprüft. Keine festen Farben, die im Theme brechen.
+- **Themes:** Jede Ansicht wird in `dark`, `theme`, `light` und `glass` geprüft. Keine festen Farben, die im Theme brechen. Einzige Ausnahme: das Dev-Badge (siehe Versionierung und Release).
 - **Responsive:** Die Karte funktioniert ab 320 px Breite ohne horizontales Scrollen. Inhalte passen sich der Containerbreite an.
 - **Zustände:** Laden, leer, unbekannt, nicht verfügbar und Fehler sehen unterschiedlich aus und haben einen verständlichen Text.
 - **Interaktion:** Tippen und langer Druck sind über Karten hinweg gleich belegt. Destruktive Aktionen brauchen eine Bestätigung oder eine klare Rückmeldung.
@@ -112,7 +112,7 @@ Eine Karte besteht aus diesen Teilen:
 Regeln:
 
 - Nur `ha-card-collection.js` wird als Ressource registriert. Karten-, Editor- und Picker-Dateien werden nicht zusätzlich geladen.
-- `src/` ist die Quelle der Wahrheit. `dist/` wird gebaut, nicht von Hand gepflegt.
+- `src/` ist die Quelle der Wahrheit. `dist/` wird gebaut, nicht von Hand gepflegt. Den Bau übernimmt `build.yml` bei jedem Push mit Änderungen in `src/`; die Action committet `dist/` als Bot.
 - Dateinamen und YAML-Schlüssel sind englisch und sprachunabhängig.
 - Eine Karte bekommt einen eindeutigen Präfix `shfd-` und einen eigenen Custom-Element-Namen.
 
@@ -148,6 +148,7 @@ Wiederkehrende Logik gehört in gemeinsame Bausteine, sobald sie in mehr als ein
 | Sprache | `t()`-Helfer, Sprachtabellen, Fallback DE/EN |
 | Einheiten | Temperatur, Leistung, Energie, Druck, Umrechnung und Formatierung |
 | Design | CSS-Variablen, Farben, Radien, Schatten, Reduced Motion |
+| Build | `src/shared/build-info.js` und `src/shared/dev-badge.css`: Build-Kennung und Entwicklungs-Badge |
 | Editor | Feldtypen, Labels, Hilfetexte, Migration alter Schlüssel |
 | Zustände | Verfügbarkeit, Warnstufen, Zeitstufen, Formatierung von Dauer |
 | Doku | gemeinsame Tabellenstruktur und Formulierungen |
@@ -424,6 +425,7 @@ Regeln für Änderungen:
 | Datum | Änderung | Grund |
 | --- | --- | --- |
 | 2026-12-16 | Erste Fassung | Einheitliches Grundkonzept für neue Karten |
+| 2026-12-16 | Entwicklungsstände (`-dev`, Build-Kennung, Badge) ergänzt; Dev-Badge als einzige Ausnahme von „keine festen Farben“ | Lokale Entwicklungsstände eindeutig erkennen, ohne dass das Branding in Releases landet |
 
 ## Versionierung und Release
 
@@ -432,7 +434,20 @@ Regeln für Änderungen:
 - Die Version steht in der Karte, in `dist`, in der Doku und im Release-Text.
 - Release-Text in `docs/releases/v<version>.md`, deutsch und bei Bedarf englisch.
 - Änderungen an öffentlichen YAML-Schlüsseln brauchen einen Migrationhinweis.
-- Vor dem Release: alle zusammengehörigen Dateien bauen, Version erhöhen, Ressourcen-Cache im Dashboard leeren, vollständig neu laden.
+- Vor dem Release: `-dev` aus der Version entfernen, alle zusammengehörigen Dateien bauen, Version erhöhen, Ressourcen-Cache im Dashboard leeren, vollständig neu laden.
+
+### Entwicklungsstände
+
+So lassen sich lokal geladene Entwicklungsstände eindeutig erkennen:
+
+- Solange eine Karte in Entwicklung ist, endet ihre `VERSION` in `src/<karte>/00-header.js` auf `-dev`, z. B. `0.13.1-dev`.
+- Der Build hängt die Kennung des Quell-Commits an: `0.13.1-dev+5229d22` (7 Zeichen, bei lokalem Build `+local`). Sie steht im Attribut `data-build` der Karte und in der Konsolenmeldung beim Laden.
+- Nur Karten mit `-dev` zeigen oben mittig auf der Karte ein Badge „DEV <commit>“. Im Picker und im Editor gibt es kein Badge.
+- Das Badge hat feste Farben (Amber, Schwarz), damit es in jedem Design und Theme gleich auffällt und lesbar ist. Das ist die einzige Ausnahme von „keine festen Farben“. Es steckt nie in einem Release, weil die Version dann nicht auf `-dev` endet.
+- Die Kennung stammt vom Commit, der den Build auslöst. `dist/` zeigt deshalb die Kennung des Commits vor dem Bot-Commit von `build.yml`.
+- Technik: `src/shared/build-info.js`, `src/shared/dev-badge.css` und das Build-Skript, das `BUILD_ID` setzt. Der Build-Check vergleicht `dist/` mit einem frischen Build und übernimmt dafür die `BUILD_ID` aus `dist/`.
+- Release-Check: Der Check „Room Tile Card build check“ schlägt bei Pull Requests nach `main` und bei Pushes auf `main` fehl, solange die `VERSION` auf `-dev` endet.
+- Ablauf vor dem Merge: `-dev` entfernen, den Bot-Commit mit dem neuen `dist/` abwarten, dann mergen.
 
 ## Tests und Prüfung
 
@@ -482,4 +497,5 @@ Für die Zusammenarbeit gelten diese Regeln:
 - [ ] Vorschaubild und Release-Text
 - [ ] Tests und Prüfung in Home Assistant
 - [ ] Prinzipien bei Bedarf aktualisiert
+- [ ] Keine `-dev`-Version im Release
 - [ ] Commit und Veröffentlichung freigegeben
