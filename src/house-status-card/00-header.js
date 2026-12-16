@@ -1,4 +1,4 @@
-/* SHFD House Status Card (shfd-house-status-card) | ha-card-collection | 1.0.1
+/* SHFD House Status Card (shfd-house-status-card) | ha-card-collection | 1.1.0-dev
    Hausstatus: Kopfzeile (Wetter, Energie), Geräte im Haus, bis zu 20 Kacheln im frei belegbaren Raster, aufklappbare Details und Popups.
    Füllt sich automatisch aus Bereichen, Geräteklassen und Labels (wie die Room Tile Card). Konfiguration nur über den Karteneditor.
 

@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "src/house-status-card/**"
+      - "src/shared/**"
       - "scripts/build-house-status-card.mjs"
       - "scripts/check-i18n.mjs"
       - "dist/house-status-card.js"
@@ -11,6 +12,7 @@ on:
   pull_request:
     paths:
       - "src/house-status-card/**"
+      - "src/shared/**"
       - "scripts/build-house-status-card.mjs"
       - "scripts/check-i18n.mjs"
       - "dist/house-status-card.js"
@@ -27,13 +29,26 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Release gate (no -dev version on main)
+        if: github.base_ref == 'main' || github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          if grep -nE '^const VERSION = "[^"]*-dev' src/house-status-card/01-constants.js; then
+            echo "::error file=src/house-status-card/01-constants.js::VERSION ends with -dev. Remove -dev before merging to main."
+            exit 1
+          fi
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Build House Status Card from source modules
         shell: bash
-        run: node scripts/build-house-status-card.mjs "$RUNNER_TEMP/house-status-card.built.js"
+        run: |
+          set -euo pipefail
+          # Die Build-ID gehoert zum Commit des Bauens; fuer den Vergleich wird die ID aus dist uebernommen
+          BUILD_ID="$(grep -oE '^const BUILD_ID = "[0-9a-zA-Z]+"' dist/house-status-card.js | head -n1 | sed -E 's/.*"(.*)"/\1/' || true)"
+          export BUILD_ID
+          node scripts/build-house-status-card.mjs "$RUNNER_TEMP/house-status-card.built.js"
       - name: Compare build with dist/house-status-card.js
         shell: bash
         run: |
@@ -49,5 +64,4 @@ jobs:
         shell: bash
         run: node --input-type=module --check < "$RUNNER_TEMP/house-status-card.built.js"
       - name: Check language tables
-        shell: bash
         run: node scripts/check-i18n.mjs
