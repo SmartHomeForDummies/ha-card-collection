@@ -99,7 +99,7 @@ Diese Farben gelten in allen Designs außer Theme gleich.
 
 ### Von der Karte gesetzt
 
-Diese Werte kommen aus der Konfiguration und überschreiben die Standardwerte: `--hrc-radius`, `--hrc-border-w`, `--hrc-border-c`, `--hrc-bg-base`, `--hrc-dlg-bg`, `--hrc-bg`, `--hrc-blur`, `--hrc-shadow`, `--hrc-font` sowie `--hrc-img`, `--hrc-img-size` und `--hrc-img-pos` für das Hintergrundbild.
+Diese Werte kommen aus der Konfiguration und überschreiben die Standardwerte: `--hrc-radius`, `--hrc-border-w`, `--hrc-border-c`, `--hrc-bg-base`, `--hrc-dlg-bg`, `--hrc-bg`, `--hrc-blur`, `--hrc-shadow`, `--hrc-font` sowie `--hrc-img`, `--hrc-img-size` und `--hrc-img-pos` für das Hintergrundbild. In Entwicklungsständen (Version mit `-dev`) setzt die Karte außerdem `--hrc-dev` mit dem Text des Dev-Badges.
 
 ## Theme-Design
 
@@ -170,7 +170,8 @@ Die Room Tile Card skaliert Abstände und Schrift mit der Kartenbreite (Containe
 
 - Alle Farben in `dark`, `theme`, `light` und `glass` prüfen.
 - Kontrast für Text mindestens 4,5:1, für große Elemente mindestens 3:1.
-- Keine festen Hex-Werte in Komponenten, außer in der Token-Definition.
+- Keine festen Hex-Werte in Komponenten, außer in der Token-Definition und im Dev-Badge (`src/shared/dev-badge.css`, nur in Entwicklungsständen).
+- Die Hex-Konstanten im Code (`HEX`, `RISK_COLORS`, `VENT_GROUPS`) stimmen mit dem dunklen Standarddesign in der CSS-Datei überein: `node scripts/check-tokens.mjs`. Der Build-Check führt ihn aus.
 - Keine Tokens ohne Verwendung.
 - Neue Tokens dokumentieren und in mindestens zwei Karten einsetzen.
 - Reduced Motion testen.

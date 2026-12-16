@@ -4,15 +4,19 @@ on:
   push:
     paths:
       - "src/room-tile-card/**"
+      - "src/shared/**"
       - "scripts/build-room-tile-card.mjs"
       - "scripts/check-i18n.mjs"
+      - "scripts/check-tokens.mjs"
       - "dist/room-tile-card.js"
       - ".github/workflows/room-tile-card-build-check.yml"
   pull_request:
     paths:
       - "src/room-tile-card/**"
+      - "src/shared/**"
       - "scripts/build-room-tile-card.mjs"
       - "scripts/check-i18n.mjs"
+      - "scripts/check-tokens.mjs"
       - "dist/room-tile-card.js"
       - ".github/workflows/room-tile-card-build-check.yml"
   workflow_dispatch:
@@ -64,3 +68,6 @@ jobs:
       - name: Check language tables
         shell: bash
         run: node scripts/check-i18n.mjs
+      - name: Check design tokens
+        shell: bash
+        run: node scripts/check-tokens.mjs
