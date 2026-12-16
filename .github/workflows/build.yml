@@ -6,6 +6,7 @@ on:
     paths:
       - 'src/**'
       - 'scripts/build-*.mjs'
+      - 'scripts/check-*.mjs'
       - '.github/workflows/build.yml'
 
 permissions:
@@ -46,10 +47,23 @@ jobs:
           set -euo pipefail
           if git diff --quiet -- dist; then
             echo "No bundle changes"
-            exit 0
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -f dist
+            git commit -m "chore: build dashboard bundles"
+            git push
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f dist
-          git commit -m "chore: build dashboard bundles [skip ci]"
-          git push
+
+      - name: Verify bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in scripts/build-*.mjs; do
+            name="${file#scripts/build-}"
+            name="${name%.mjs}"
+            echo "Checking dist/$name.js"
+            node --input-type=module --check < "dist/$name.js"
+          done
+          node scripts/check-i18n.mjs
+          node scripts/check-tokens.mjs

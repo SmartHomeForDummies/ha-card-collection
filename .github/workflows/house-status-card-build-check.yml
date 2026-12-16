@@ -1,15 +1,6 @@
 name: House Status Card build check
 
 on:
-  push:
-    paths:
-      - "src/house-status-card/**"
-      - "src/shared/**"
-      - "scripts/build-house-status-card.mjs"
-      - "scripts/check-i18n.mjs"
-      - "scripts/check-tokens.mjs"
-      - "dist/house-status-card.js"
-      - ".github/workflows/house-status-card-build-check.yml"
   pull_request:
     paths:
       - "src/house-status-card/**"
