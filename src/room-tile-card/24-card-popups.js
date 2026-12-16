@@ -184,7 +184,7 @@
         const tilt = s.attributes.current_tilt_position;
         const tiltRow =
           ((Number(s.attributes.supported_features) || 0) & 128) && isNum(tilt)
-            ? `<div class="tilt"><span>${t('tilt')}</span><input class="rng" type="range" min="0" max="100" value="${Math.round(Number(tilt))}" data-tilt="${esc(id)}" aria-label="${esc(t('tilt') + ' ' + (s.attributes.friendly_name || id))}"><span class="tv">${Math.round(Number(tilt))} %</span></div>`
+            ? `<div class="tilt"><span>${t('tilt')}</span><input class="rng" type="range" min="0" max="100" value="${Math.round(Number(tilt))}" data-tilt="${esc(id)}" aria-label="${esc(t('tilt') + ' ' + (s.attributes.friendly_name || id))}"></div>`
             : '';
         const feat = s.attributes.supported_features || 0;
         let info = t('c_unknown');

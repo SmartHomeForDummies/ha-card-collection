@@ -77,7 +77,7 @@
         // Lamellen: nur bei Beschattung (nicht Markisen) und nur, wenn der Cover die Lamellenposition setzen kann und einen Zahlenwert meldet
         const at = h.states[i.id]?.attributes || {}, tilt = at.current_tilt_position;
         const tl = !aw && ((Number(at.supported_features) || 0) & 128) && typeof tilt === "number"
-          ? `<div class="tilt" style="width:100%;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--hrc-text2)"><span>${t("tilt")}</span><input class="rng" type="range" min="0" max="100" value="${Math.round(tilt)}" data-tilt="${id}" aria-label="${esc(t("tilt") + " " + i.name)}" style="flex:1;width:auto;min-width:0"><span class="tv" style="min-width:40px;text-align:right;font-variant-numeric:tabular-nums">${Math.round(tilt)} %</span></div>`
+          ? `<div class="tilt" style="width:100%;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--hrc-text2)"><span>${t("tilt")}</span><input class="rng" type="range" min="0" max="100" value="${Math.round(tilt)}" data-tilt="${id}" aria-label="${esc(t("tilt") + " " + i.name)}" style="flex:1;width:auto;min-width:0"></div>`
           : "";
         return `<div class="row">${name(i, esc(info))}<div class="ibs">${b("cover-open", aw ? "mdi:unfold-more-horizontal" : "mdi:arrow-up")}${b("cover-stop", "mdi:stop")}${b("cover-close", aw ? "mdi:unfold-less-horizontal" : "mdi:arrow-down")}</div>${sl}${tl}</div>`;
       };
