@@ -1,40 +1,9 @@
 const STYLE = `
+  ${DESIGN_TOKENS_CSS}
   :host {
     display: block;
-    --acc: #2dd4bf;
-    --hrc-bg: #0f172a; --hrc-dlg-bg: #0f172a; --hrc-surface: #1e293b; --hrc-surface2: #334155; --hrc-line: #1e293b;
-    --hrc-text: #f8fafc; --hrc-text2: #94a3b8; --hrc-text3: #cbd5e1; --hrc-muted: #64748b;
-    --hrc-ok: #4ade80; --hrc-warn: #f59e0b; --hrc-alert: #ef4444; --hrc-heat: #f97316; --hrc-moving: #facc15; --hrc-open: #38bdf8; --hrc-light: #facc15;
-    --hrc-radius: 24px; --hrc-border-w: 1px; --hrc-border-c: color-mix(in srgb, var(--acc) 18%, transparent);
-    --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c); --hrc-shadow: 0 0 24px color-mix(in srgb, var(--acc) 8%, transparent);
-    --hrc-font: var(--paper-font-body1_-_font-family, Roboto, sans-serif);
   }
-  :host([design="theme"]) {
-    --acc: var(--primary-color, #2dd4bf);
-    --hrc-bg: var(--ha-card-background, var(--card-background-color, #fff)); --hrc-dlg-bg: var(--card-background-color, #fff);
-    --hrc-surface: color-mix(in srgb, var(--primary-text-color, #888) 14%, transparent);
-    --hrc-surface2: var(--switch-unchecked-track-color, color-mix(in srgb, var(--primary-text-color, #888) 30%, transparent));
-    --hrc-line: var(--divider-color, rgba(128,128,128,0.3));
-    --hrc-text: var(--primary-text-color, #212121); --hrc-text2: var(--secondary-text-color, #727272); --hrc-text3: var(--primary-text-color, #212121);
-    --hrc-muted: color-mix(in srgb, var(--secondary-text-color, #727272) 80%, transparent);
-    --hrc-ok: var(--success-color, #43a047); --hrc-warn: var(--warning-color, #ffa600); --hrc-alert: var(--error-color, #db4437);
-    --hrc-heat: var(--state-climate-heat-color, #ff8c3a); --hrc-moving: var(--warning-color, #ffa600); --hrc-open: var(--info-color, #039be5); --hrc-light: var(--state-light-active-color, #ffc107);
-    --hrc-radius: var(--ha-card-border-radius, 12px); --hrc-border-w: var(--ha-card-border-width, 1px);
-    --hrc-border-c: var(--ha-card-border-color, var(--divider-color, rgba(128,128,128,0.3)));
-    --hrc-shadow: var(--ha-card-box-shadow, none);
-    --hrc-font: var(--primary-font-family, var(--paper-font-body1_-_font-family, Roboto, sans-serif));
-  }
-  :host([design="light"]) {
-    --hrc-bg: #ffffff; --hrc-dlg-bg: #ffffff; --hrc-surface: #f1f5f9; --hrc-surface2: #cbd5e1; --hrc-line: #e2e8f0;
-    --hrc-text: #0f172a; --hrc-text2: #64748b; --hrc-text3: #334155; --hrc-muted: #94a3b8;
-    --hrc-ok: #16a34a; --hrc-warn: #d97706; --hrc-alert: #dc2626; --hrc-open: #0284c7;
-    --hrc-border-c: color-mix(in srgb, var(--acc) 22%, transparent); --hrc-shadow: 0 1px 8px rgba(15,23,42,.08);
-  }
-  :host([design="glass"]) {
-    --hrc-bg: #0f172a; --hrc-dlg-bg: rgba(15,23,42,.92); --hrc-surface: rgba(255,255,255,.10); --hrc-surface2: rgba(255,255,255,.22); --hrc-line: rgba(255,255,255,.14);
-    --hrc-text2: #cbd5e1; --hrc-border-c: rgba(255,255,255,.18);
-  }
-  ha-card { position: relative; overflow: hidden; background: var(--hrc-bg); color: var(--hrc-text); border-radius: var(--hrc-radius); border: var(--hrc-border); box-shadow: var(--hrc-shadow); font-family: var(--hrc-font); }
+  ha-card { position: relative; overflow: hidden; background: var(--hrc-bg); color: var(--hrc-text); border-radius: var(--hrc-radius); border: var(--hrc-border); box-shadow: var(--hrc-shadow); font-family: var(--hrc-font); -webkit-backdrop-filter: var(--hrc-blur, none); backdrop-filter: var(--hrc-blur, none); }
   .bg, .dim { position: absolute; inset: 0; background-repeat: no-repeat; pointer-events: none; }
   .in { position: relative; padding: 14px; }
   :host([design="glass"]) .tile, :host([design="glass"]) .sum, :host([design="glass"]) .head { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
@@ -217,5 +186,6 @@ const STYLE = `
   .bs-none .bdg { display: none; }
   .bs-dot .tile .bdg { font-size: 0; padding: 0; width: 10px; height: 10px; top: 10px; right: 10px; background: var(--tc); }
   .bs-dot .tile.st-ok .bdg, .bs-dot .tile.st-idle .bdg, .bs-dot .tile.st-none .bdg { display: none; }
+  ${DEV_BADGE_CSS}
 `;
 
