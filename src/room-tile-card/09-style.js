@@ -179,7 +179,6 @@ const STYLE = `
   .rng { width: 100%; accent-color: var(--acc); margin: 2px 0 0; }
   .tilt { width: 100%; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--hrc-text2); }
   .tilt .rng { flex: 1; width: auto; min-width: 0; }
-  .tilt .tv { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
   .empty { padding: 8px 4px; color: var(--hrc-text2); font-size: 14px; }
   .row.med .n { min-width: 0; overflow: hidden; }

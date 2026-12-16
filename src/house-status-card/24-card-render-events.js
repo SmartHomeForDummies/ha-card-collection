@@ -1,7 +1,6 @@
   _render() {
     if (!this._cfg || !this._hass) return;
     if (this._drag) return;
-    this._bindTilt();
     this._lastRender = Date.now();
     const h = this._hass, c = this._cfg;
     const data = this._collect(), issues = this._issues(data), hd = this._header(), flow = this._flow(), apps = this._appliances();
@@ -143,16 +142,6 @@
       this.shadowRoot.querySelector(".details")?.classList.toggle("open", this._expanded);
       this.shadowRoot.querySelector(".chev")?.classList.toggle("open", this._expanded);
     }
-  }
-
-  // Lamellen-Regler: Prozentwert beim Ziehen live anzeigen (der Listener wird einmal am Shadow-Root gebunden)
-  _bindTilt() {
-    if (this._tiltBound) return;
-    this._tiltBound = true;
-    this.shadowRoot.addEventListener("input", (e) => {
-      const el = e.target.closest?.("[data-tilt]"), tv = el?.parentElement?.querySelector(".tv");
-      if (tv) tv.textContent = el.value + " %";
-    });
   }
 
   _change(e) {

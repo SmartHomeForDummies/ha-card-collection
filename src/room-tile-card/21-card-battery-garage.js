@@ -92,11 +92,6 @@
         }, 300);
       })
     );
-    ov.addEventListener('input', (e) => {
-      const tl = e.target.closest && e.target.closest('[data-tilt]');
-      const tv = tl && tl.parentElement.querySelector('.tv');
-      if (tv) tv.textContent = `${tl.value} %`;
-    });
     ov.addEventListener('change', (e) => {
       const tilt = e.target.closest && e.target.closest('[data-tilt]');
       if (tilt) {
