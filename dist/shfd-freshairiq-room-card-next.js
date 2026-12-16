@@ -1,5 +1,15 @@
-function buildInfo(version){return{id:"e059b84",version,full:version+"+e059b84",dev:version.includes("-dev")}};
-const DEV_BADGE_CSS="ha-card::after{content:\"DEV e059b84\";position:absolute;top:8px;right:8px;z-index:2;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font:600 10px/1.4 sans-serif;letter-spacing:.04em;pointer-events:none}";
+/* Design-Tokens aus src/shared/design-tokens.css */
+const BUILD_ID = "13957ca";
+const DESIGN_TOKENS_CSS = "/* SHFD Design-Tokens – gemeinsame Quelle\n   Der Build bettet diese Datei als DESIGN_TOKENS_CSS in jede Karte ein.\n   Enthalten sind nur Tokens, die Karten verwenden.\n   Die Namen sind eine Schnittstelle: Nutzer können sie per card-mod überschreiben.\n   Umbenennen oder Entfernen nur mit Ankündigung (siehe docs/entwicklung/karten-howto.md).\n   Das Design wählt das Host-Attribut design=\"theme|light|glass\". Ohne Attribut gilt dark. */\n\n:host {\n  --acc: #2dd4bf;\n  --hrc-bg-base: #0f172a;\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: #0f172a;\n  --hrc-surface: #1e293b;\n  --hrc-surface2: #334155;\n  --hrc-track: #1e293b;\n  --hrc-line: #1e293b;\n  --hrc-text: #f8fafc;\n  --hrc-text2: #94a3b8;\n  --hrc-text3: #cbd5e1;\n  --hrc-muted: #64748b;\n  --hrc-ok: #4ade80;\n  --hrc-warn: #f59e0b;\n  --hrc-alert: #ef4444;\n  --hrc-heat: #f97316;\n  --hrc-moving: #facc15;\n  --hrc-open: #38bdf8;\n  --hrc-light: #facc15;\n  --hrc-risk-cold: #4dd0e1;\n  --hrc-risk-heat: #ff7043;\n  --hrc-v-red: #ef9a9a;\n  --hrc-v-orange: #ffb74d;\n  --hrc-v-blue: #90caf9;\n  --hrc-v-yellow: #ffe082;\n  --hrc-v-green: #a5d6a7;\n  --hrc-v-cyan: #80deea;\n  --hrc-v-grey: #b0bec5;\n  --hrc-radius: 24px;\n  --hrc-border-w: 1px;\n  --hrc-border-c: color-mix(in srgb, var(--acc) 18%, transparent);\n  --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);\n  --hrc-shadow: 0 0 24px color-mix(in srgb, var(--acc) 8%, transparent);\n  --hrc-font: var(--paper-font-body1_-_font-family, Roboto, sans-serif);\n}\n\n:host([design=\"theme\"]) {\n  --hrc-bg-base: var(--ha-card-background, var(--card-background-color, #fff));\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: var(--card-background-color, #fff);\n  --hrc-surface: color-mix(in srgb, var(--primary-text-color, #888) 14%, transparent);\n  --hrc-surface2: var(--switch-unchecked-track-color, color-mix(in srgb, var(--primary-text-color, #888) 30%, transparent));\n  --hrc-track: color-mix(in srgb, var(--primary-text-color, #888) 22%, transparent);\n  --hrc-line: var(--divider-color, rgba(128, 128, 128, 0.3));\n  --hrc-text: var(--primary-text-color, #212121);\n  --hrc-text2: var(--secondary-text-color, #727272);\n  --hrc-text3: var(--primary-text-color, #212121);\n  --hrc-muted: color-mix(in srgb, var(--secondary-text-color, #727272) 80%, transparent);\n  --hrc-ok: var(--success-color, #43a047);\n  --hrc-warn: var(--warning-color, #ffa600);\n  --hrc-alert: var(--error-color, #db4437);\n  --hrc-heat: var(--state-climate-heat-color, #ff8c3a);\n  --hrc-moving: var(--warning-color, #ffa600);\n  --hrc-open: var(--info-color, #039be5);\n  --hrc-light: var(--state-light-active-color, #ffc107);\n  --hrc-risk-cold: var(--state-climate-cool-color, #039be5);\n  --hrc-risk-heat: var(--state-climate-heat-color, #ff8c3a);\n  --hrc-v-red: var(--error-color, #db4437);\n  --hrc-v-orange: var(--warning-color, #ffa600);\n  --hrc-v-blue: var(--info-color, #039be5);\n  --hrc-v-yellow: var(--warning-color, #ffa600);\n  --hrc-v-green: var(--success-color, #43a047);\n  --hrc-v-cyan: var(--state-climate-cool-color, #00bcd4);\n  --hrc-v-grey: var(--secondary-text-color, #727272);\n  --hrc-radius: var(--ha-card-border-radius, 12px);\n  --hrc-border-w: var(--ha-card-border-width, 1px);\n  --hrc-border-c: var(--ha-card-border-color, var(--divider-color, rgba(128, 128, 128, 0.3)));\n  --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);\n  --hrc-shadow: var(--ha-card-box-shadow, none);\n  --hrc-font: var(--primary-font-family, var(--paper-font-body1_-_font-family, Roboto, sans-serif));\n}\n\n:host([design=\"light\"]) {\n  --hrc-bg-base: #ffffff;\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: #ffffff;\n  --hrc-surface: #f1f5f9;\n  --hrc-surface2: #cbd5e1;\n  --hrc-track: #e2e8f0;\n  --hrc-line: #e2e8f0;\n  --hrc-text: #0f172a;\n  --hrc-text2: #64748b;\n  --hrc-text3: #334155;\n  --hrc-muted: #94a3b8;\n  --hrc-ok: #16a34a;\n  --hrc-warn: #d97706;\n  --hrc-alert: #dc2626;\n  --hrc-heat: #ea580c;\n  --hrc-moving: #ca8a04;\n  --hrc-open: #0284c7;\n  --hrc-light: #ca8a04;\n  --hrc-risk-cold: #0891b2;\n  --hrc-risk-heat: #ea580c;\n  --hrc-border-c: color-mix(in srgb, var(--acc) 22%, transparent);\n  --hrc-shadow: 0 1px 8px rgba(15, 23, 42, 0.08);\n}\n\n:host([design=\"glass\"]) {\n  --hrc-bg-base: #0f172a;\n  --hrc-bg: color-mix(in srgb, var(--hrc-bg-base) 70%, transparent);\n  --hrc-dlg-bg: rgba(15, 23, 42, 0.92);\n  --hrc-surface: rgba(255, 255, 255, 0.10);\n  --hrc-surface2: rgba(255, 255, 255, 0.22);\n  --hrc-track: rgba(255, 255, 255, 0.14);\n  --hrc-line: rgba(255, 255, 255, 0.14);\n  --hrc-text2: #cbd5e1;\n  --hrc-border-c: rgba(255, 255, 255, 0.18);\n  --hrc-blur: blur(12px);\n}";
+const DEV_BADGE_CSS = "/* Entwicklungs-Badge: oben mittig auf der Karte. Sichtbar nur, wenn die Karte --hrc-dev setzt (Version mit -dev).\n   Bewusste Ausnahme von \"keine festen Farben\": Der Marker soll in jedem Design und Theme gleich auffallen und lesbar sein.\n   Er steckt nie in einem Release-Build (die Version endet dann nicht auf -dev).\n   .card: Room Tile Card (Container-Einheiten), ha-card: House Status Card (feste Schriftgröße, ganz oben am Rand, damit die Kopfzeile frei bleibt). */\n.card::after,\nha-card::after {\n  content: var(--hrc-dev, none);\n  position: absolute;\n  top: 1%;\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 1;\n  max-width: 50%;\n  box-sizing: border-box;\n  padding: 0.15em 0.7em;\n  overflow: hidden;\n  border-radius: 999px;\n  background: #ffb300;\n  color: #000;\n  box-shadow: 0 0 0 1px #000;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n  line-height: 1.3;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  pointer-events: none;\n}\n.card::after {\n  font-size: calc(10 * 100cqw / 400);\n}\nha-card::after {\n  top: 0;\n  font-size: 10px;\n}";
+// Build-Kennung: BUILD_ID setzt der Build. Endet die Version auf -dev, hängt buildInfo die Kennung als +<commit> an.
+// Nur solche Entwicklungsstände zeigen das Badge. Release-Versionen ohne -dev bleiben unverändert.
+const buildInfo = (version) => {
+  const v = String(version);
+  const dev = /-dev(?:[.+]|$)/.test(v);
+  return { dev, id: BUILD_ID, full: dev ? `${v}+${BUILD_ID}` : v };
+};
+
 // SHFD FreshAirIQ Raumkarte (Next) | ha-card-collection | 0.10.0-dev
 // Innen und Außen mit getrennten Messwert-, Farb- und Kacheleinstellungen.
 const VERSION='0.10.0-dev';
@@ -13,6 +23,7 @@ const LOCALIZED=[];
 function localize(target,keys){for(const k of keys)if(typeof target[k]==='string')LOCALIZED.push([target,k,target[k]]);}
 function applyLanguage(){for(const[o,k,de]of LOCALIZED)o[k]=tr(de);}
 function setLang(h){const l=langOf(h);if(!l||l===LANG)return false;LANG=l;applyLanguage();return true;}
+
 const OUTDOOR_TYPES=Object.freeze({
  humidity:{name:'Relative Feuchte',label:'Relative Feuchte',unit:'%',kind:'relative_humidity'},
  absolute_humidity:{name:'Absolute Feuchte',label:'Abs. Feuchte',unit:'g/m³',kind:'absolute_humidity'},
@@ -94,6 +105,7 @@ const missing=s=>!s||['unknown','unavailable',''].includes(s.state);
 const numeric=v=>{if(v==null||typeof v==='boolean'||typeof v==='string'&&v.trim()==='')return null;const n=Number(v);return Number.isFinite(n)?n:null;};
 const absent=v=>v==null||typeof v==='string'&&(v.trim()===''||['unknown','unavailable'].includes(norm(v)))||Array.isArray(v)&&!v.length;
 const isObj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+
 function sideConfig(config,outdoor=false){const s=config?.[outdoor?'outdoor':'indoor'];return isObj(s)?s:{};}
 function colorRule(config,kind){const c=sideConfig(config).colors?.[kind];return isObj(c)?c:{};}
 function pruneConfig(c){
@@ -134,6 +146,7 @@ function rangeIssues(rows){
  if(bases===0)issues.push(tr('Ein Grundbereich fehlt. Bitte einen Grundbereich hinzufügen.'));if(bases>1)issues.push(tr('Es darf nur einen Grundbereich geben.'));if(!rows.length)issues.push(tr('Keine Farbbereiche definiert.'));return [...new Set(issues)];
 }
 function resetSide(config,kind){const rule=sideConfig(config).colors?.[kind];if(isObj(rule)){delete rule.states;delete rule.ranges;}}
+
 
 const CLIMATE_LABEL_MODES = [
  ['auto','Automatisch'],['room_name','Immer Raumname'],
@@ -229,6 +242,7 @@ function climateSideCss(config) {
 function detailsAllowed(config,room,outdoor){return outdoor?!!room.weather_entity&&room.show_weather!==false:climateRoomDetails(config,room).show;}
 function ink(color,host){const span=el('span');span.style.color=color;span.style.display='none';host.shadowRoot.append(span);const resolved=getComputedStyle(span).color;span.remove();const ctx=inkContext();if(!ctx)return'#17202a';ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,1,1);ctx.fillStyle=resolved;ctx.fillRect(0,0,1,1);const rgb=[...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#000000':'#FFFFFF';}
 
+
 // Per-instance appearance. No overrides means the original responsive CSS and
 // theme border/shadow remain untouched. Colors and layout never change data.
 const CLIMATE_SHADOW_PRESETS = Object.freeze({
@@ -304,6 +318,7 @@ function climateAppearanceCss(value) {
   return rules.join('\n');
 }
 
+
 const CARD_CSS=`
 :host{display:block}*{box-sizing:border-box}ha-card{display:block;position:relative;padding:0;overflow:hidden;background:var(--ha-card-background,var(--card-background-color));color:var(--primary-text-color);border-radius:var(--ha-card-border-radius,16px)}
 .title{margin:0;padding:16px 16px 12px;text-align:center;font-size:var(--title-size,20px);color:var(--title-color,var(--primary-text-color));font-weight:600;line-height:1.35;overflow-wrap:anywhere}
@@ -326,6 +341,7 @@ for(const m of Object.values(OUTDOOR_SENSOR_FILTERS))localize(m,['info']);
 for(const m of CLIMATE_LABEL_MODES)localize(m,[1]);
 for(const m of Object.values(CLIMATE_TILE_LIMITS))localize(m,['label','automatic']);
 for(const m of Object.values(CLIMATE_SHADOW_PRESETS))localize(m,['label']);
+
 class SHFDFreshAirIQRoomCard extends HTMLElement{
  constructor(){super();this.attachShadow({mode:'open'});this._ink=new Map();this._weatherToken=0;}
  connectedCallback(){if(this._config){this._ink.clear();this._render();}}
@@ -359,6 +375,7 @@ class SHFDFreshAirIQRoomCard extends HTMLElement{
  _locale(){return this._hass?.locale?.language||(isDe()?'de':'en');}
  _formatValue(raw,unit='',digits=1){const value=numeric(raw);if(value===null)return'–';let f;try{f=new Intl.NumberFormat(this._locale(),{minimumFractionDigits:digits,maximumFractionDigits:digits});}catch{f=new Intl.NumberFormat(isDe()?'de':'en',{minimumFractionDigits:digits,maximumFractionDigits:digits});}return`${f.format(value)}${unit?' '+unit:''}`;}
  _roomValue(room,key){const d=ROOM_MEASURES.find(m=>m.entity===key);if(!d)return{value:null,unit:'',entityId:null,available:false};const{attribute,unit=''}=d,isNumber=!d.states,id=room[key],unavailable=entityId=>({value:null,unit,entityId:entityId||null,available:false});if(id){const s=this._state(id);if(!missing(s)){const value=isNumber?numeric(s.state):s.state;return{value,unit:s.attributes.unit_of_measurement||unit,entityId:id,available:value!==null};}if(key==='recommendation_entity'&&s&&s.state!=='unavailable'){const value=this._payload(room).action;if(!absent(value))return{value,unit:'',entityId:id,available:true};}return unavailable(id);}const source=this._state(room.recommendation_entity);if(!source||source.state==='unavailable'||!attribute)return unavailable(room.recommendation_entity);const raw=this._payload(room)[attribute],value=isNumber?numeric(raw):raw;const linked=key==='recommendation_entity'?null:this._detailEntity(attribute,room,this._payload(room));return{value,unit,entityId:linked||room.recommendation_entity||null,available:isNumber?value!==null:!absent(value)};}
+
  _color(kind,value){
   const category=colorRule(this._config,kind);
   if(category.enabled===false)return null;
@@ -402,6 +419,7 @@ class SHFDFreshAirIQRoomCard extends HTMLElement{
   return cell;
  }
  _detailText(def,room,p,usable){const[id,,,type,unit,predicate]=def;if(predicate&&(!usable||!predicate(p)))return{skip:true};let value=usable?p[id]:null;const own=OWN_SENSOR_KEYS[id];if(own&&room[own]){const d=this._roomValue(room,own);value=d.available?d.value:null;}if(absent(value))return{text:null};if(type==='currency')return{text:numeric(value)===null?null:this._formatValue(value,unit||'',3)};if(type==='number'||type==='integer')return{text:numeric(value)===null?null:this._formatValue(value,unit||'',type==='integer'?0:1)};if(type==='boolean')return{text:value===true?tr('Ja'):value===false?tr('Nein'):null};if(type==='entities')return{text:Array.isArray(value)?value.map(id=>this._state(id)?.attributes?.friendly_name||id).join('\n'):null};if(type==='date'){const d=new Date(value);if(!Number.isFinite(d.getTime()))return{text:null};try{return{text:new Intl.DateTimeFormat(this._locale(),{dateStyle:'short',timeStyle:'short'}).format(d)};}catch{return{text:d.toLocaleString(this.locale)};}}if(type==='duration'){const n=numeric(value);if(n===null||n<0)return{text:null};const m=Math.round(n),d=Math.floor(m/1440),h=Math.floor(m%1440/60),r=m%60;return{text:d?`${d} d ${h} h`:h?`${h} h ${r} min`:`${r} min`};}const maps={opening:{closed:tr('Geschlossen'),open:tr('Geöffnet'),tilted:tr('Gekippt'),cross:tr('Querlüftung')},quality:{stale:tr('Veraltet / zeitlich versetzt'),excellent:tr('Sehr gut'),held:tr('Gehaltene Messwerte'),insufficient:tr('Unzureichend'),ok:tr('In Ordnung')},learning:{base_estimate:tr('Basisschätzung')},risk:RISKS,action:ACTIONS};return{text:maps[type]?.[norm(value)]||String(value)};}
+
  _roomName(room,payload=this._payload(room)) {
   const text=v=>typeof v==='string'?v.trim():'';
   return text(room.name)||text(payload.name)||tr('Raum');
@@ -440,7 +458,9 @@ class SHFDFreshAirIQRoomCard extends HTMLElement{
  async _mountWeather(){const host=this.shadowRoot.querySelector('[data-weather-host]');if(!host||!host.closest('details')?.open||!this.isConnected)return;const outdoor=this._config.outdoor;if(!outdoor?.weather_entity||outdoor.show_weather===false)return;const config={type:'weather-forecast',entity:outdoor.weather_entity,show_current:true,show_forecast:outdoor.show_forecast!==false,forecast_type:['daily','hourly','twice_daily'].includes(outdoor.forecast_type)?outdoor.forecast_type:'daily'},signature=JSON.stringify(config);if(this._weatherCard&&signature===this._weatherSignature){this._weatherCard.hass=this._hass;if(this._weatherCard.parentNode!==host)host.replaceChildren(this._weatherCard);return;}const token=++this._weatherToken;host.replaceChildren(el('div','',tr('Wetterkarte wird geladen …')));try{if(typeof window.loadCardHelpers!=='function')throw Error(tr('Home-Assistant-Kartenhelfer nicht verfügbar. Bitte Seite vollständig neu laden.'));const helpers=await window.loadCardHelpers();if(token!==this._weatherToken||!this.isConnected)return;if(typeof helpers.createCardElement!=='function')throw Error(tr('Wetterkarte konnte nicht erstellt werden.'));const card=helpers.createCardElement(config);card.hass=this._hass;this._weatherCard=card;this._weatherSignature=signature;const current=this.shadowRoot.querySelector('[data-weather-host]');if(current&&current.closest('details')?.open)current.replaceChildren(card);}catch(error){if(token===this._weatherToken){const current=this.shadowRoot.querySelector('[data-weather-host]');if(current)current.replaceChildren(el('div','warning',tr('Wetterkarte')+': '+error.message));}}}
  _render(){if(!this._config)return;this._renderLang=isDe();this._weatherToken++;const opened=new Set([...this.shadowRoot.querySelectorAll('details[open]')].map(d=>d.dataset.path)),card=el('ha-card');if(this._config.title){const title=el('h2','title',this._config.title),size=Number(this._config.title_font_size);if(Number.isFinite(size)&&size>=10&&size<=72)title.style.setProperty('--title-size',`${size}px`);if(validColor(this._config.title_color))title.style.setProperty('--title-color',this._config.title_color);card.append(title);}if(this._config.outdoor)card.append(this._room(this._config.outdoor,true,false,'outdoor'));if(sideConfig(this._config).show_header!==false&&(this._config.rooms||[]).length){const header=el('div','grid header indoor-grid');for(const m of INDOOR_COLUMNS)header.append(el('div','',climateColumnLabel(this._config,m.entity,m.label)));card.append(header);}(this._config.rooms||[]).forEach((r,i)=>card.append(this._room(r,false,false,`rooms/${i}`)));if(!this._config.outdoor&&!this._config.rooms?.length)card.append(el('div','empty',tr('Bitte im Editor einen Raum hinzufügen.')));const actionBackground=this._actionScopeRoom()?null:this._actionBackground();if(actionBackground)this._paintCard(card,actionBackground);this.shadowRoot.replaceChildren(el('style','',CARD_CSS+(this._appearanceCss?'\n'+this._appearanceCss:'')),card);for(const d of this.shadowRoot.querySelectorAll('details'))d.open=opened.has(d.dataset.path);this._mountWeather();}
 }
+
 const EDITOR_CSS=`.appearance-controls{min-width:0}.dependent-controls{min-width:0;border:0;padding:0;margin:0}.dependent-controls:disabled{opacity:.5}.field-row{display:flex;gap:8px;align-items:center}.field-row input{flex:1;min-width:0}.field-row button{flex:none}.color-row{grid-template-columns:44px minmax(0,1fr) auto}.field-error{font-size:12px;line-height:1.45;color:var(--error-color,#db4437);margin:6px 0}.field-error[hidden]{display:none}.value-status{margin:5px 0}.editor-validation-error{padding:10px;color:var(--error-color,#db4437)}.section-panel>summary{overflow-wrap:anywhere}legend{font-weight:500}.appearance-controls:disabled{opacity:.5}.appearance-shadow-example{display:block;white-space:normal;overflow-wrap:anywhere;font-size:12px;margin:8px 0}:host{display:block}*{box-sizing:border-box}label{display:block;margin:10px 0}input[type=text],input[type=number],select{width:100%;display:block;padding:9px;background:var(--secondary-background-color);color:var(--primary-text-color);border:1px solid var(--divider-color);border-radius:6px;font:inherit}fieldset{min-width:0;margin:14px 0;border:1px solid var(--divider-color);border-radius:8px}button{margin:5px;padding:8px;cursor:pointer}.check{display:flex;gap:8px;align-items:center}.check input{flex:none}.color-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center}input[type=color]{width:44px;height:38px;padding:0;border:0;background:none}.rule{display:grid;grid-template-columns:minmax(70px,1fr) minmax(100px,2fr) auto;gap:6px;align-items:center}.help{font-size:12px;color:var(--secondary-text-color);line-height:1.5}.error{font-size:12px;color:var(--error-color,#db4437);line-height:1.5}summary{cursor:pointer;font-weight:600;padding:10px 0}.section-panel{border-bottom:1px solid var(--divider-color);padding-bottom:8px}.color-controls{margin:0;padding:0;border:0}.color-controls:disabled{opacity:.45}.color-controls:disabled button{cursor:default}.tint-row{display:grid;grid-template-columns:minmax(0,1fr) 85px 20px;gap:10px;align-items:center}.tint-row input[type=range]{width:100%;accent-color:var(--primary-color)}`;
+
 class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
  constructor(){super();this.attachShadow({mode:'open'});this._open=new Set();}
  set hass(h){this._hass=h;setLang(h);if(this._config&&this._renderLang!==isDe()){this._render();return;}this._suggestions();this._refreshSummaries();}
@@ -478,6 +498,7 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
   const current=path.split('.').reduce((v,k)=>v?.[k],this._side(outdoor));
   return this._numberControl(parent,title,current,{min,max,automatic,shared:true},(value,input)=>this._setSide(outdoor,path,value,input));
  }
+
  _ranges(parent,kind,target){
   const current=target?.current??(()=>rangesFor(this._config,kind)),rows=current(),notice=el('div','error');notice.setAttribute('role','status');if(!Array.isArray(rows)){notice.textContent=tr('Farbbereiche sind keine Liste. Bitte Standardwerte wiederherstellen.');parent.append(notice);return;}
   notice.textContent=rangeIssues(rows).join(' ');parent.append(notice,el('p','help',tr('Der Grundbereich gilt für alle Werte unterhalb der ersten Grenze. Ab einer Grenze (inklusive) gilt deren Farbe; jede Grenze nur einmal. Leere Farbe = neutrale Kachel.')));const save=target?.save??(next=>{this._colorRule(kind).ranges=next;});
@@ -524,6 +545,7 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
   add.disabled=effective.length>=MAX_OUTDOOR_COLUMNS;
   this._button(panel,tr('Spalten zurücksetzen'),()=>{delete out.columns;this._emit();this._render();});
  }
+
  _outdoorColumn(parent,out,own,col,index,count) {
   const cur=()=>outdoorColumns(out)[index]||col,mut=()=>own()[index],typeOf=c=>OUTDOOR_TYPES[c.type]?c.type:'custom';
   const enabled=()=>cur().colors?.enabled===true;
@@ -592,6 +614,7 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
   tint.append(el('p','help',tr('Gilt nur für Kacheln ohne Messwertfarbe: 0 % transparent, 100 % deckende Tönungsfarbe. Ohne eigene Farbe gilt die Akzentfarbe des Themes. Bei hoher Stärke auf die Lesbarkeit achten; der Text bleibt deckend.')));
   this._button(panel,tr('Kacheln zurücksetzen'),()=>{const s=this._side(outdoor);delete s.tile;delete s.item_gap;this._emit();this._render();}).setAttribute('aria-label',who+tr(': Kacheln zurücksetzen'));
  }
+
  _appearance(parent) {
   const panel=this._panel(parent,'appearance',tr('Aussehen'),true);
   panel.append(el('p','help',tr('Gemeinsame Einstellungen für Innen und Außen. Kacheln, Abstände zwischen Kacheln und Tönung stehen getrennt unter „Innen“ und „Außen“. Gültige Änderungen aktualisieren die Vorschau direkt. Zahlen und Farben werden bei gültiger Eingabe angewendet; Texte beim Abschließen der Eingabe. Dauerhaft gespeichert wird erst mit „Speichern“ im Home-Assistant-Dialog.')));
@@ -673,6 +696,7 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
   panel.append(el('p','help',tr('„Gesamtes Aussehen zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten.')));
   this._button(panel,tr('Gesamtes Aussehen zurücksetzen'),()=>{delete this._config.appearance;this._emit();this._render();});
  }
+
  _fieldError(input,message='') {
   if(!input._climateError){
    const note=el('p','field-error');note.id='climate-error-'+(this._feedbackCounter=(this._feedbackCounter||0)+1);note.setAttribute('role','status');
@@ -770,6 +794,7 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
    set('room-'+i,name,note);
   });
  }
+
  _general(parent) {
   const panel=this._panel(parent,'general',tr('Kartentitel'),true);
   this._text(panel,tr('Titel'),this._config.title,value=>{this._config.title=value;this._render();});
@@ -893,10 +918,12 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
  }
  _render(){if(!this._config)return;this._renderLang=isDe();this._fillers=[];this._wanted=new Set();for(const d of this.shadowRoot.querySelectorAll('details[data-key]')){if(d.open)this._open.add(d.dataset.key);else this._open.delete(d.dataset.key);}const form=el('div');this._general(form);this._indoor(form);this._outdoor(form);this._appearance(form);const lists=['sensor','weather','action'].map(domain=>{const list=el('datalist');list.id=`climate-${domain}`;return list;});this.shadowRoot.replaceChildren(el('style','',EDITOR_CSS),form,...lists);this._ids=null;this._suggestions();this._refreshSummaries();}
 }
+
 if(!customElements.get('shfd-freshairiq-room-card-next-editor'))customElements.define('shfd-freshairiq-room-card-next-editor',SHFDFreshAirIQRoomCardEditor);
 if(!customElements.get('shfd-freshairiq-room-card-next'))customElements.define('shfd-freshairiq-room-card-next',SHFDFreshAirIQRoomCard);
 window.customCards=window.customCards||[];if(!window.customCards.some(c=>c.type==='shfd-freshairiq-room-card-next'))window.customCards.push({type:'shfd-freshairiq-room-card-next',get name(){return isDe()?'SHFD FreshAirIQ Raumkarte (Next)':'SHFD FreshAirIQ Room Card (Next)';},preview:false,get description(){return tr('FreshAirIQ Raumübersicht mit getrennten Innen- und Außeneinstellungen, Raumdetails, Wetterkarte und Messwertfarben.');}});
 console.info(isDe()?'SHFD FreshAirIQ Raumkarte (Next) '+BUILD.full+' geladen':'SHFD FreshAirIQ Room Card (Next) '+BUILD.full+' loaded');
+
 // Englische Texte (Schlüssel = deutscher Originaltext).
 const EN={
  " Die Vorschau behält den letzten gültigen Wert.":" The preview keeps the last valid value.",
@@ -1073,6 +1100,7 @@ const EN={
  "Innen":"Indoor",
  "Innenabstand oben und unten (px)":"Padding top and bottom (px)",
  "Innenwerte":"indoor values",
+
  "Ja":"Yes",
  "Dieser Sensor ist kein FreshAirIQ-Aktionssensor. Die Zuordnung kann trotzdem gespeichert werden.":"This sensor is not a FreshAirIQ action sensor. The assignment can still be saved.",
  "Vorschläge: nur FreshAirIQ-Aktionssensoren. Bereits verwendete sind ausgeblendet.":"Suggestions: FreshAirIQ action sensors only. Sensors already used are hidden.",
