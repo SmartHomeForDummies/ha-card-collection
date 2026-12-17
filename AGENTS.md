@@ -8,7 +8,8 @@ Dieses Repository enthält eigenständige Home-Assistant-Dashboard-Karten. Karte
 
 Vor jeder Änderung lesen:
 
-- `docs/entwicklung/karten-howto.md`
+- `docs/entwicklung/karten-howto.md` (Einstieg)
+- der passende Teil unter `docs/entwicklung/howto/`
 - `docs/entwicklung/design-tokens.md`
 - `src/shared/design-tokens.css`
 
@@ -74,7 +75,7 @@ Eine Token- oder Prinzipienänderung ist keine normale Kartenänderung. Im selbe
 
 - `docs/entwicklung/design-tokens.md`
 - `src/shared/design-tokens.css`
-- `docs/entwicklung/karten-howto.md`, wenn sich eine Regel ändert
+- `docs/entwicklung/karten-howto.md` und der passende Teil unter `docs/entwicklung/howto/`, wenn sich eine Regel ändert
 - betroffene Karten
 - visuelle Tests und Screenshots
 - Änderungslog oder Entscheidungsnotiz
