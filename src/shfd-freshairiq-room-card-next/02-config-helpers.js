@@ -1,8 +1,24 @@
 function sideConfig(config,outdoor=false){const s=config?.[outdoor?'outdoor':'indoor'];return isObj(s)?s:{};}
 function colorRule(config,kind){const c=sideConfig(config).colors?.[kind];return isObj(c)?c:{};}
+const PRUNE_DEFAULTS=Object.freeze({
+ title_font_size:20,
+ 'indoor.show_header':true,'indoor.show_room_heading':true,'indoor.show_details':true,'indoor.hide_missing_details':true,'indoor.details_label_mode':'auto','indoor.tile.tint_strength':12,
+ 'outdoor.show_header':true,'outdoor.show_room_heading':true,'outdoor.show_weather':true,'outdoor.show_forecast':true,'outdoor.forecast_type':'daily','outdoor.tile.tint_strength':12,
+ 'appearance.dividers.enabled':true,'appearance.shadow.mode':'default','appearance.action_background.scope':'card'
+});
+function pruneDefaults(c){
+ for(const[path,def]of Object.entries(PRUNE_DEFAULTS)){
+  const keys=path.split('.'),last=keys.pop(),parent=keys.reduce((v,k)=>isObj(v)?v[k]:undefined,c);
+  if(isObj(parent)&&Object.hasOwn(parent,last)&&parent[last]===def)delete parent[last];
+ }
+ const fields=c.indoor?.detail_fields;
+ if(Array.isArray(fields)&&fields.length===DEFAULT_DETAILS.length&&fields.every((f,i)=>f===DEFAULT_DETAILS[i]))delete c.indoor.detail_fields;
+ if(Array.isArray(c.outdoor?.columns))for(const col of c.outdoor.columns)if(isObj(col)&&col.decimals===1)delete col.decimals;
+}
 function pruneConfig(c){
  const walk=(o,keep)=>{for(const k of Object.keys(o)){const v=o[k];if(isObj(v)){walk(v);if(!Object.keys(v).length&&!keep?.includes(k))delete o[k];}}};
  if(!isObj(c))return c;
+ pruneDefaults(c);
  walk(c,['outdoor']);
  const cols=c.outdoor?.columns;
  if(Array.isArray(cols)){
