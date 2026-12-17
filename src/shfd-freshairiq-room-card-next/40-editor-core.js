@@ -3,6 +3,8 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
  set hass(h){this._hass=h;setLang(h);if(this._config&&this._renderLang!==isDe()){this._render();return;}this._suggestions();this._refreshSummaries();}
  setConfig(c){const m=pruneConfig(clone(c)),sig=x=>JSON.stringify(pruneConfig(clone(x)));if(this._config&&sig(m)===sig(this._config))return;this._config=clone(m);this._lastEmittedSignature=JSON.stringify(c);this._render();}
  _emit(){
+  const design=DESIGNS.includes(this._config?.design)?this._config.design:'theme';
+  if(this._tokenDesign!==undefined&&design!==this._tokenDesign){this._tokenDesign=design;queueMicrotask(()=>this._render());}
   this._refreshSummaries();
   try{validateClimateRoomOptions(this._config);climateAppearanceCss(this._config.appearance);climateSideCss(this._config);}catch(error){
    let note=this.shadowRoot.querySelector('.editor-validation-error');
@@ -19,6 +21,22 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
  _usedActionIds(){const used=new Set(),visit=r=>{if(!isObj(r))return;if(typeof r.recommendation_entity==='string'&&r.recommendation_entity)used.add(r.recommendation_entity);(r.children||[]).forEach(visit);};(this._config?.rooms||[]).forEach(visit);return used;}
  _fillActionList(current=''){(this._wanted??=new Set()).add('action');const list=this.shadowRoot.querySelector('#climate-action');if(!list)return;const h=this._hass,used=this._usedActionIds();used.delete(current);const items=Object.keys(h?.states||{}).filter(id=>this._isActionSensor(id)&&!used.has(id)).map(id=>{const st=h.states[id],pl=st.attributes?.freshairiq_room_payload,name=(isObj(pl)&&typeof pl.name==='string'&&pl.name.trim())||String(st.attributes?.friendly_name||id);return{id,name};}).sort((a,b)=>a.name.localeCompare(b.name,this._hass?.locale?.language||'de'));list.replaceChildren(...items.map(({id,name})=>{const o=el('option');o.value=id;o.label=name;return o;}));}
  _fillList(domain,ids=Object.keys(this._hass?.states||{}).sort()){(this._wanted??=new Set()).add(domain);const list=this.shadowRoot.querySelector(`#climate-${domain}`);if(domain==='action')return this._fillActionList();if(list)list.replaceChildren(...ids.filter(id=>id.startsWith(domain+'.')).map(id=>{const o=el('option');o.value=id;return o;}));}
+ _tokenColor(value){
+  const text=String(value??'').trim();
+  if(!/^var\(--hrc-[a-z0-9-]+\)$/.test(text)&&text!==VERY_HIGH)return null;
+  try{
+   let probe=this._probe;
+   if(!probe){probe=this._probe=document.createElement('span');probe.style.cssText='position:absolute;visibility:hidden;width:0;height:0;overflow:hidden';probe.attachShadow({mode:'open'}).append(el('style','',DESIGN_TOKENS_CSS),el('span'));}
+   if(!probe.isConnected)this.shadowRoot.append(probe);
+   const design=this._tokenDesign=DESIGNS.includes(this._config?.design)?this._config.design:'theme';
+   probe.setAttribute('design',design);
+   const inner=probe.shadowRoot.lastChild;inner.style.color='';inner.style.color=text;
+   const ctx=(this._canvas??=document.createElement('canvas')).getContext('2d',{willReadFrequently:true});
+   ctx.clearRect(0,0,1,1);ctx.fillStyle='rgba(0,0,0,0)';ctx.fillStyle=getComputedStyle(inner).color;ctx.fillRect(0,0,1,1);
+   const[r,g,b,a]=ctx.getImageData(0,0,1,1).data;
+   return a===255?'#'+[r,g,b].map(n=>n.toString(16).padStart(2,'0')).join(''):null;
+  }catch{return null;}
+ }
  _bindEntityInput(input,domain){input.setAttribute('list','climate-'+(domain===true?'sensor':domain));if(domain==='action')input.addEventListener('focus',()=>this._fillActionList(input.value.trim()));else if(domain===true||domain==='sensor'||domain==='weather')input.addEventListener('focus',()=>this._fillList(domain===true?'sensor':domain),{once:true});}
  _entityNote(id,domain){const state=this._hass.states[id];return !state?tr('Diese Entität wurde aktuell nicht gefunden. Die Zuordnung kann trotzdem gespeichert werden.'):domain==='action'&&!this._isActionSensor(id)?tr('Dieser Sensor ist kein FreshAirIQ-Aktionssensor. Die Zuordnung kann trotzdem gespeichert werden.'):['unknown','unavailable'].includes(state.state)?tr('Entität vorhanden, aktuell ohne verfügbaren Wert. Die Zuordnung bleibt erhalten.'):'';}
  _check(parent,title,checked,fn){const label=el('label','check'),input=el('input');input.type='checkbox';input.checked=checked;input.onchange=()=>{fn(input.checked);this._emit();};label.append(input,document.createTextNode(title));parent.append(label);}

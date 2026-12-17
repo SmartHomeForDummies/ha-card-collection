@@ -4,6 +4,7 @@
 //   Einbinden nach der Editor-Klasse: Object.assign(MeinEditor.prototype, SHFD_EDITOR_INPUTS);
 // Benötigt global: tr(text) für Texte, el(tag, cls, text), validColor(value), tokenHex(value).
 // Benötigt am Editor: this._emit() meldet eine Änderung; this._hass (optional).
+// Optionale Hooks am Editor für Farbfelder: _tokenColor(value) liefert die tatsächlich geltende Farbe als Hex (oder null), sonst gilt tokenHex(value).
 // Optionale Hooks am Editor für Entitätsfelder (Parameter domain von _text):
 //   _bindEntityInput(input, domain) hängt Vorschlagsliste und Fokus-Verhalten an das Feld.
 //   _entityNote(entityId, domain) liefert einen Hinweistext zur Entität oder einen leeren Text.
@@ -66,7 +67,7 @@ const SHFD_EDITOR_INPUTS = {
   return input;
  },
  _colorInput(parent,title,value,fn,placeholder=tr('Leer = neutral'),options={}) {
-  const label=el('label','',title),row=el('div','color-row'),picker=el('input'),text=el('input'),shown=tokenHex(value)??value??'';
+  const label=el('label','',title),row=el('div','color-row'),picker=el('input'),text=el('input'),shown=this._tokenColor?.(value)??tokenHex(value)??value??'';
   picker.type='color';picker.value=/^#[0-9a-f]{6}$/i.test(shown)?shown:'#808080';picker.setAttribute('aria-label',title+tr(': Farbe auswählen'));
   text.type='text';text.value=shown;text.placeholder=placeholder;
   const status=el('p','help value-status');
