@@ -15,6 +15,11 @@ Object.assign(EN,{
  "Farben sind für diesen Wert ausgeschaltet. Gespeicherte Regeln bleiben erhalten.":"Colors are disabled for this value. Saved rules are kept.",
  "Farben sind für diese Spalte ausgeschaltet. Gespeicherte Regeln bleiben erhalten.":"Colors are disabled for this column. Saved rules are kept.",
  "Die gespeicherte Hintergrundfarbe bleibt erhalten, wird aber nicht angewendet. Mit „Eigene Farbe“ gilt sie wieder.":"The saved background color is kept but not applied. It applies again with “Custom color”.",
+ "Hintergrund des Designs":"Design background",
+ "Rahmen des Designs":"Design border",
+ "Schatten des Designs":"Design shadow",
+ "Leer = Farbe des Designs":"Empty = design color",
+ "Eigene Farbe benötigt einen gültigen Farbwert. „Zurücksetzen“ verwendet wieder den Hintergrund des Designs. Messwertfarben bleiben unverändert; die Färbung nach Empfehlung (unten) hat Vorrang, solange sie zutrifft.":"A custom color needs a valid color value. “Reset” uses the design background again. Measurement colors stay unchanged; coloring by recommendation (below) takes precedence while it applies.",
  "Karte zurücksetzen":"Reset card",
  "Alle Einstellungen dieser Karte entfernen? Räume, Sensoren und Darstellung werden auf die Standardwerte zurückgesetzt.":"Remove all settings from this card? Rooms, sensors and appearance will be reset to their defaults.",
 });

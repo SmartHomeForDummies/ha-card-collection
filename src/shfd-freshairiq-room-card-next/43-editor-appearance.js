@@ -20,7 +20,7 @@
   };
   const write=(path,value,input)=>commit(next=>setPath(next,path,value),input);
   const number=(host,path,title,automatic,min=0,max=100)=>this._numberControl(host,title,get(path),{min,max,automatic,shared:true},(value,input)=>write(path,value,input));
-  const color=(host,path,title,requiredMode)=>this._colorInput(host,title,get(path),(value,input)=>write(path,value||undefined,input),tr('Leer = Theme-Farbe'),{
+  const color=(host,path,title,requiredMode)=>this._colorInput(host,title,get(path),(value,input)=>write(path,value||undefined,input),tr('Leer = Farbe des Designs'),{
    resetLabel:tr('Zurücksetzen'),reset:input=>{
     if(commit(next=>{setPath(next,path,undefined);if(requiredMode)setPath(next,requiredMode.path,requiredMode.value);},input))this._render();
    }
@@ -42,7 +42,7 @@
   }
   const surface=this._panel(panel,'appearance-surface',tr('Kartenfläche, Rahmen und Schatten'));
   const bg=el('fieldset');bg.append(el('legend','',tr('Hintergrund')));surface.append(bg);
-  this._select(bg,tr('Kartenhintergrund'),get('background.mode')??'theme',[['theme',tr('Theme verwenden')],['transparent',tr('Transparent')],['custom',tr('Eigene Farbe')]],value=>{
+  this._select(bg,tr('Kartenhintergrund'),get('background.mode')??'theme',[['theme',tr('Hintergrund des Designs')],['transparent',tr('Transparent')],['custom',tr('Eigene Farbe')]],value=>{
    if(commit(next=>{
     if(value==='theme')setPath(next,'background.mode',undefined);
     else{setPath(next,'background.mode',value);if(value==='custom'&&!next.background?.color)setPath(next,'background.color','#202124');}
@@ -50,12 +50,12 @@
   });
   if(get('background.mode')==='custom'){
    color(bg,'background.color',tr('Hintergrundfarbe'),{path:'background.mode',value:'theme'});
-   bg.append(el('p','help',tr('Eigene Farbe benötigt einen gültigen Farbwert. „Zurücksetzen“ verwendet wieder den Theme-Hintergrund. Messwertfarben bleiben unverändert; die Färbung nach Empfehlung (unten) hat Vorrang, solange sie zutrifft.')));
+   bg.append(el('p','help',tr('Eigene Farbe benötigt einen gültigen Farbwert. „Zurücksetzen“ verwendet wieder den Hintergrund des Designs. Messwertfarben bleiben unverändert; die Färbung nach Empfehlung (unten) hat Vorrang, solange sie zutrifft.')));
   }else if(get('background.color'))bg.append(el('p','help',tr('Die gespeicherte Hintergrundfarbe bleibt erhalten, wird aber nicht angewendet. Mit „Eigene Farbe“ gilt sie wieder.')));
   const border=el('fieldset');border.append(el('legend','',tr('Rahmen und Ecken')));surface.append(border);
   const customBorder=['enabled','width','color'].some(key=>get('border.'+key)!==undefined);
   const borderMode=customBorder?(get('border.enabled')===false?'off':'on'):'theme';
-  this._select(border,tr('Rahmen'),borderMode,[['theme',tr('Theme-Rahmen verwenden')],['on',tr('Eigenen Rahmen anzeigen')],['off',tr('Rahmen ausblenden')]],value=>{
+  this._select(border,tr('Rahmen'),borderMode,[['theme',tr('Rahmen des Designs')],['on',tr('Eigenen Rahmen anzeigen')],['off',tr('Rahmen ausblenden')]],value=>{
    if(commit(next=>{if(value==='theme'){for(const key of ['enabled','width','color'])setPath(next,'border.'+key,undefined);}else setPath(next,'border.enabled',value==='on');}))this._render();
   });
   number(border,'border.radius',tr('Eckenradius (px)'),tr('Automatisch: Theme-Radius, Ersatzwert 16 px'));
@@ -66,7 +66,7 @@
   }else if(borderMode==='off')border.append(el('p','help',tr('Der Rahmen ist ausgeblendet. Gespeicherte Werte bleiben erhalten.')));
   const shadow=el('fieldset');shadow.append(el('legend','',tr('Schatten')));surface.append(shadow);
   select(shadow,'shadow.mode',tr('Schattenstil'),'default',[
-   ['default',tr('Bisheriger Schatten (Theme)')],['none',tr('Kein Schatten')],...Object.entries(CLIMATE_SHADOW_PRESETS).map(([key,preset])=>[key,preset.label]),['custom',tr('Eigener CSS-Schatten')]
+   ['default',tr('Schatten des Designs')],['none',tr('Kein Schatten')],...Object.entries(CLIMATE_SHADOW_PRESETS).map(([key,preset])=>[key,preset.label]),['custom',tr('Eigener CSS-Schatten')]
   ],(next,value)=>{if(value==='custom'&&!next.shadow.value)next.shadow.value=CLIMATE_SHADOW_PRESETS.soft.value;});
   const preset=CLIMATE_SHADOW_PRESETS[get('shadow.mode')];
   if(preset){shadow.append(el('code','appearance-shadow-example',preset.value));this._button(shadow,tr('Als eigenen Schatten bearbeiten'),()=>{if(commit(next=>{setPath(next,'shadow.mode','custom');setPath(next,'shadow.value',preset.value);}))this._render();});}
