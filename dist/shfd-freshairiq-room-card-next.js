@@ -1,5 +1,5 @@
 /* Design-Tokens aus src/shared/design-tokens.css */
-const BUILD_ID = "3e07618";
+const BUILD_ID = "4cfcc85";
 const DESIGN_TOKENS_CSS = "/* SHFD Design-Tokens – gemeinsame Quelle\n   Der Build bettet diese Datei als DESIGN_TOKENS_CSS in jede Karte ein.\n   Enthalten sind nur Tokens, die Karten verwenden.\n   Die Namen sind eine Schnittstelle: Nutzer können sie per card-mod überschreiben.\n   Umbenennen oder Entfernen nur mit Ankündigung (siehe docs/entwicklung/karten-howto.md).\n   Das Design wählt das Host-Attribut design=\"theme|light|glass\". Ohne Attribut gilt dark. */\n\n:host {\n  --acc: #2dd4bf;\n  --hrc-bg-base: #0f172a;\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: #0f172a;\n  --hrc-surface: #1e293b;\n  --hrc-surface2: #334155;\n  --hrc-track: #1e293b;\n  --hrc-line: #1e293b;\n  --hrc-text: #f8fafc;\n  --hrc-text2: #94a3b8;\n  --hrc-text3: #cbd5e1;\n  --hrc-muted: #64748b;\n  --hrc-ok: #4ade80;\n  --hrc-warn: #f59e0b;\n  --hrc-alert: #ef4444;\n  --hrc-heat: #f97316;\n  --hrc-moving: #facc15;\n  --hrc-open: #38bdf8;\n  --hrc-light: #facc15;\n  --hrc-risk-cold: #4dd0e1;\n  --hrc-risk-heat: #ff7043;\n  --hrc-v-red: #ef9a9a;\n  --hrc-v-orange: #ffb74d;\n  --hrc-v-blue: #90caf9;\n  --hrc-v-yellow: #ffe082;\n  --hrc-v-green: #a5d6a7;\n  --hrc-v-cyan: #80deea;\n  --hrc-v-grey: #b0bec5;\n  --hrc-radius: 24px;\n  --hrc-border-w: 1px;\n  --hrc-border-c: color-mix(in srgb, var(--acc) 18%, transparent);\n  --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);\n  --hrc-shadow: 0 0 24px color-mix(in srgb, var(--acc) 8%, transparent);\n  --hrc-font: var(--paper-font-body1_-_font-family, Roboto, sans-serif);\n}\n\n:host([design=\"theme\"]) {\n  --hrc-bg-base: var(--ha-card-background, var(--card-background-color, #fff));\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: var(--card-background-color, #fff);\n  --hrc-surface: color-mix(in srgb, var(--primary-text-color, #888) 14%, transparent);\n  --hrc-surface2: var(--switch-unchecked-track-color, color-mix(in srgb, var(--primary-text-color, #888) 30%, transparent));\n  --hrc-track: color-mix(in srgb, var(--primary-text-color, #888) 22%, transparent);\n  --hrc-line: var(--divider-color, rgba(128, 128, 128, 0.3));\n  --hrc-text: var(--primary-text-color, #212121);\n  --hrc-text2: var(--secondary-text-color, #727272);\n  --hrc-text3: var(--primary-text-color, #212121);\n  --hrc-muted: color-mix(in srgb, var(--secondary-text-color, #727272) 80%, transparent);\n  --hrc-ok: var(--success-color, #43a047);\n  --hrc-warn: var(--warning-color, #ffa600);\n  --hrc-alert: var(--error-color, #db4437);\n  --hrc-heat: var(--state-climate-heat-color, #ff8c3a);\n  --hrc-moving: var(--warning-color, #ffa600);\n  --hrc-open: var(--info-color, #039be5);\n  --hrc-light: var(--state-light-active-color, #ffc107);\n  --hrc-risk-cold: var(--state-climate-cool-color, #039be5);\n  --hrc-risk-heat: var(--state-climate-heat-color, #ff8c3a);\n  --hrc-v-red: var(--error-color, #db4437);\n  --hrc-v-orange: var(--warning-color, #ffa600);\n  --hrc-v-blue: var(--info-color, #039be5);\n  --hrc-v-yellow: var(--warning-color, #ffa600);\n  --hrc-v-green: var(--success-color, #43a047);\n  --hrc-v-cyan: var(--state-climate-cool-color, #00bcd4);\n  --hrc-v-grey: var(--secondary-text-color, #727272);\n  --hrc-radius: var(--ha-card-border-radius, 12px);\n  --hrc-border-w: var(--ha-card-border-width, 1px);\n  --hrc-border-c: var(--ha-card-border-color, var(--divider-color, rgba(128, 128, 128, 0.3)));\n  --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);\n  --hrc-shadow: var(--ha-card-box-shadow, none);\n  --hrc-font: var(--primary-font-family, var(--paper-font-body1_-_font-family, Roboto, sans-serif));\n}\n\n:host([design=\"light\"]) {\n  --hrc-bg-base: #ffffff;\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: #ffffff;\n  --hrc-surface: #f1f5f9;\n  --hrc-surface2: #cbd5e1;\n  --hrc-track: #e2e8f0;\n  --hrc-line: #e2e8f0;\n  --hrc-text: #0f172a;\n  --hrc-text2: #64748b;\n  --hrc-text3: #334155;\n  --hrc-muted: #94a3b8;\n  --hrc-ok: #16a34a;\n  --hrc-warn: #d97706;\n  --hrc-alert: #dc2626;\n  --hrc-heat: #ea580c;\n  --hrc-moving: #ca8a04;\n  --hrc-open: #0284c7;\n  --hrc-light: #ca8a04;\n  --hrc-risk-cold: #0891b2;\n  --hrc-risk-heat: #ea580c;\n  --hrc-border-c: color-mix(in srgb, var(--acc) 22%, transparent);\n  --hrc-shadow: 0 1px 8px rgba(15, 23, 42, 0.08);\n}\n\n:host([design=\"glass\"]) {\n  --hrc-bg-base: #0f172a;\n  --hrc-bg: color-mix(in srgb, var(--hrc-bg-base) 70%, transparent);\n  --hrc-dlg-bg: rgba(15, 23, 42, 0.92);\n  --hrc-surface: rgba(255, 255, 255, 0.10);\n  --hrc-surface2: rgba(255, 255, 255, 0.22);\n  --hrc-track: rgba(255, 255, 255, 0.14);\n  --hrc-line: rgba(255, 255, 255, 0.14);\n  --hrc-text2: #cbd5e1;\n  --hrc-border-c: rgba(255, 255, 255, 0.18);\n  --hrc-blur: blur(12px);\n}";
 const DEV_BADGE_CSS = "/* Entwicklungs-Badge: oben mittig auf der Karte. Sichtbar nur, wenn die Karte --hrc-dev setzt (Version mit -dev).\n   Bewusste Ausnahme von \"keine festen Farben\": Der Marker soll in jedem Design und Theme gleich auffallen und lesbar sein.\n   Er steckt nie in einem Release-Build (die Version endet dann nicht auf -dev).\n   .card: Room Tile Card (Container-Einheiten), ha-card: House Status Card (feste Schriftgröße, ganz oben am Rand, damit die Kopfzeile frei bleibt). */\n.card::after,\nha-card::after {\n  content: var(--hrc-dev, none);\n  position: absolute;\n  top: 1%;\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 1;\n  max-width: 50%;\n  box-sizing: border-box;\n  padding: 0.15em 0.7em;\n  overflow: hidden;\n  border-radius: 999px;\n  background: #ffb300;\n  color: #000;\n  box-shadow: 0 0 0 1px #000;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n  line-height: 1.3;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  pointer-events: none;\n}\n.card::after {\n  font-size: calc(10 * 100cqw / 400);\n}\nha-card::after {\n  top: 0;\n  font-size: 10px;\n}";
 // Build-Kennung: BUILD_ID setzt der Build. Endet die Version auf -dev, hängt buildInfo die Kennung als +<commit> an.
@@ -744,104 +744,6 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
   this._button(panel,tr('Karte zurücksetzen'),()=>{
    if(!globalThis.confirm(tr('Alle Einstellungen dieser Karte entfernen? Räume, Sensoren und Darstellung werden auf die Standardwerte zurückgesetzt.')))return;
    const type=this._config.type;this._config={type};this._emit();this._render();
-  });
- }
-
- _fieldError(input,message='') {
-  if(!input._climateError){
-   const note=el('p','field-error');note.id='climate-error-'+(this._feedbackCounter=(this._feedbackCounter||0)+1);note.setAttribute('role','status');
-   input._climateError=note;
-   const host=input.closest?.('label')||input.parentNode;
-   host?.append(note);input.setAttribute('aria-describedby',note.id);
-  }
-  input._climateError.textContent=message?message+tr(' Die Vorschau behält den letzten gültigen Wert.'):'';
-  input._climateError.hidden=!message;input.setCustomValidity(message);input.setAttribute('aria-invalid',message?'true':'false');
-  return !message;
- }
- _numberControl(parent,title,value,options,commit) {
-  const label=el('label','',title),row=el('div','field-row'),input=el('input'),status=el('p','help value-status');
-  input.type='number';input.min=String(options.min??0);input.max=String(options.max??100);input.step=String(options.step??'any');
-  input.value=value??'';input.placeholder=options.automatic||tr('Leer = automatisch');input.setAttribute('aria-label',options.aria||title);
-  const sync=accepted=>{status.textContent=accepted===undefined?(options.automatic||tr('Automatisch')):tr('Eigener Wert: ')+accepted+(options.unit??' px')+(options.shared?tr(' — auf allen Bildschirmgrößen'):'');reset.disabled=accepted===undefined&&input.value===''&&!input.validity.badInput;};
-  const apply=()=>{
-   reset.disabled=false;
-   if(input.validity.badInput)return this._fieldError(input,tr('Bitte eine vollständige Zahl eingeben.'));
-   const raw=input.value.trim(),next=raw===''?undefined:Number(raw);
-   if(next!==undefined&&(!Number.isFinite(next)||next<Number(input.min)||next>Number(input.max)))return this._fieldError(input,tr('Bitte einen Wert zwischen ')+input.min+tr(' und ')+input.max+tr(' eingeben.'));
-   if(next!==undefined&&options.step===1&&!Number.isInteger(next))return this._fieldError(input,tr('Bitte eine ganze Zahl eingeben.'));
-   this._fieldError(input);
-   try{if(commit(next,input)===false)return false;}catch(error){return this._fieldError(input,error.message);}
-   sync(next);return true;
-  };
-  const reset=this._button(row,tr('Zurücksetzen'),()=>{
-   this._fieldError(input);
-   try{if(commit(undefined,input)===false)return;}catch(error){this._fieldError(input,error.message);return;}
-   input.value='';sync(undefined);
-  });reset.setAttribute('aria-label',title+tr(': Automatisch verwenden'));
-  row.append(input);row.children[0]===reset&&row.append(reset);
-  label.append(row,status);parent.append(label);this._fieldError(input);sync(value);
-  input.oninput=apply;input.onchange=apply;
-  return input;
- }
- _text(parent,title,value,fn,domain) {
-  const label=el('label','',title),row=el('div','field-row'),input=el('input');input.type='text';input.value=value??'';input.autocomplete='off';
-  if(domain){input.setAttribute('list','climate-'+(domain===true?'sensor':domain));if(domain==='action')input.addEventListener('focus',()=>this._fillActionList(input.value.trim()));else if(domain===true||domain==='sensor'||domain==='weather')input.addEventListener('focus',()=>this._fillList(domain===true?'sensor':domain),{once:true});}
-  const hint=el('p','help');hint.hidden=true;
-  const validate=()=>{
-   const text=input.value.trim();
-   if(domain&&text&&!/^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/.test(text))return this._fieldError(input,tr('Bitte eine vollständige Entitäts-ID wie sensor.wohnzimmer_temperatur eingeben.'));
-   this._fieldError(input);
-   if(domain&&text&&this._hass?.states){const state=this._hass.states[text];hint.textContent=!state?tr('Diese Entität wurde aktuell nicht gefunden. Die Zuordnung kann trotzdem gespeichert werden.'):domain==='action'&&!this._isActionSensor(text)?tr('Dieser Sensor ist kein FreshAirIQ-Aktionssensor. Die Zuordnung kann trotzdem gespeichert werden.'):['unknown','unavailable'].includes(state.state)?tr('Entität vorhanden, aktuell ohne verfügbaren Wert. Die Zuordnung bleibt erhalten.'):'';hint.hidden=!hint.textContent;}
-   else hint.hidden=true;
-   return true;
-  };
-  input.oninput=()=>{reset.disabled=input.value==='';validate();};
-  input.onchange=()=>{if(!validate())return;fn(input.value.trim());this._emit();reset.disabled=input.value==='';};
-  const reset=this._button(row,domain||title===tr('Titel')?tr('Leeren'):tr('Zurücksetzen'),()=>{input.value='';validate();fn('');this._emit();reset.disabled=true;});
-  reset.disabled=input.value==='';reset.setAttribute('aria-label',title+tr(': eigene Eingabe entfernen'));
-  row.append(input);row.append(reset);label.append(row,hint);parent.append(label);this._fieldError(input);
-  return input;
- }
- _colorInput(parent,title,value,fn,placeholder=tr('Leer = neutral'),options={}) {
-  const label=el('label','',title),row=el('div','color-row'),picker=el('input'),text=el('input'),shown=tokenHex(value)??value??'';
-  picker.type='color';picker.value=/^#[0-9a-f]{6}$/i.test(shown)?shown:'#808080';picker.setAttribute('aria-label',title+tr(': Farbe auswählen'));
-  text.type='text';text.value=shown;text.placeholder=placeholder;
-  const status=el('p','help value-status');
-  const sync=()=>{status.textContent=text.value?tr('Farbwert: ')+(text.value===shown&&shown!==value?value:text.value):placeholder;reset.disabled=!options.reset&&text.value==='';};
-  const apply=()=>{
-   const value=text.value.trim();
-   if(value&&!validColor(value)){reset.disabled=false;return this._fieldError(text,tr('Bitte eine gültige CSS-Farbe eingeben, zum Beispiel #90CAF9 oder var(--primary-color).'));}
-   this._fieldError(text);
-   try{if(fn(value,text)===false)return false;}catch(error){return this._fieldError(text,error.message);}
-   if(/^#[0-9a-f]{6}$/i.test(value))picker.value=value;
-   this._emit();sync();return true;
-  };
-  const reset=this._button(row,options.resetLabel||(/Theme|automatisch/i.test(placeholder)?tr('Zurücksetzen'):tr('Leeren')),()=>{
-   this._fieldError(text);
-   if(options.reset){options.reset(text);return;}
-   text.value='';apply();
-  });reset.setAttribute('aria-label',title+': '+(options.resetLabel||tr('eigenen Farbwert entfernen')));
-  row.append(picker,text,reset);label.append(row,status);parent.append(label);this._fieldError(text);sync();
-  picker.oninput=()=>{text.value=picker.value;apply();};picker.onchange=picker.oninput;
-  text.oninput=apply;text.onchange=apply;
-  return text;
- }
- _refreshSummaries() {
-  if(!this._config||!this.shadowRoot)return;
-  const panels=[...this.shadowRoot.querySelectorAll('details[data-key]')];
-  const set=(key,title,note)=>{const p=panels.find(p=>p.dataset.key===key),summary=p?.querySelector('summary');if(summary)summary.textContent=title+(note?' — '+note:'');};
-  const title=typeof this._config.title==='string'?this._config.title.trim():'';
-  set('general',tr('Kartentitel'),title||tr('ausgeblendet'));
-  const rooms=this._config.rooms||[],count=rooms.length+' '+(rooms.length===1?tr('Raum'):tr('Räume'));
-  set('indoor',tr('Innen'),count);set('rooms',tr('Räume'),count);
-  const out=this._config.outdoor;set('outdoor',tr('Außen'),out?(out.show_room_heading===false?tr('eingerichtet, Überschrift aus'):tr('eingerichtet')):tr('nicht eingerichtet'));
-  set('appearance',tr('Aussehen'),Object.keys(this._config.appearance||{}).length||this._config.design?tr('individuell eingestellt'):tr('Standardwerte'));
-  rooms.forEach((r,i)=>{
-   const payload=this._hass?.states?.[r.recommendation_entity]?.attributes?.freshairiq_room_payload;
-   const name=(typeof r.name==='string'&&r.name.trim())||(typeof payload?.name==='string'&&payload.name.trim())||tr('Raum ')+(i+1);
-   const own=['show_room_heading','details_label_mode','show_details','hide_missing_details','detail_fields'].filter(k=>r[k]!==undefined);
-   const note=own.length===0?tr('Vorgaben übernommen'):own.length===1&&own[0]==='detail_fields'?tr('Eigene Detailfelder'):tr('Eigene Anzeigeeinstellungen (')+own.length+')';
-   set('room-'+i,name,note);
   });
  }
 
