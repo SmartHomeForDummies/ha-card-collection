@@ -1,6 +1,6 @@
  _general(parent) {
   const panel=this._panel(parent,'general',tr('Kartentitel'),true);
-  this._text(panel,tr('Titel'),this._config.title,value=>{this._config.title=value;this._render();});
+  this._text(panel,tr('Titel'),this._config.title,value=>{this._config.title=value;this._render();},undefined,true);
   panel.append(el('p','help',tr('Leer lassen, um die gesamte Titelzeile einschließlich ihres eigenen Innenabstands auszublenden.')));
   if(typeof this._config.title==='string'&&this._config.title.trim()) {
    const style=this._panel(panel,'title-style',tr('Schrift und Farbe'));
