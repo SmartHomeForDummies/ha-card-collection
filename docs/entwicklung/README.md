@@ -4,7 +4,11 @@ Diese Seite ist der Einstieg in die verbindlichen Entwicklungsgrundlagen. GitHub
 
 ## Grundlagen
 
-- [How-To: Neue Karten entwickeln](karten-howto.md)
+- [How-To: Neue Karten entwickeln](karten-howto.md) (Einstieg)
+- [How-To: Gestaltung](howto/gestaltung.md)
+- [How-To: Aufbau und Code](howto/aufbau-und-code.md)
+- [How-To: Verhalten der Karte](howto/verhalten.md)
+- [How-To: Qualität und Release](howto/qualitaet-und-release.md)
 - [Design-Tokens](design-tokens.md)
 - [Design-Tokens als CSS](../../src/shared/design-tokens.css)
 - [Entscheidungen](entscheidungen/README.md)
@@ -13,7 +17,7 @@ Diese Seite ist der Einstieg in die verbindlichen Entwicklungsgrundlagen. GitHub
 
 ## Reihenfolge
 
-1. How-To lesen.
+1. Den How-To-Einstieg und den passenden Teil lesen.
 2. Betroffene Design-Tokens prüfen.
 3. Änderung einordnen: neue Karte, Kartenänderung, Token-Änderung oder allgemeine Regel.
 4. Code und Doku im selben Arbeitsschritt ändern.
