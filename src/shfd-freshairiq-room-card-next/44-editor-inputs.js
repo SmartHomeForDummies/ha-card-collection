@@ -86,7 +86,7 @@
   const rooms=this._config.rooms||[],count=rooms.length+' '+(rooms.length===1?tr('Raum'):tr('Räume'));
   set('indoor',tr('Innen'),count);set('rooms',tr('Räume'),count);
   const out=this._config.outdoor;set('outdoor',tr('Außen'),out?(out.show_room_heading===false?tr('eingerichtet, Überschrift aus'):tr('eingerichtet')):tr('nicht eingerichtet'));
-  set('appearance',tr('Aussehen'),Object.keys(this._config.appearance||{}).length?tr('individuell eingestellt'):tr('Standardwerte'));
+  set('appearance',tr('Aussehen'),Object.keys(this._config.appearance||{}).length||this._config.design?tr('individuell eingestellt'):tr('Standardwerte'));
   rooms.forEach((r,i)=>{
    const payload=this._hass?.states?.[r.recommendation_entity]?.attributes?.freshairiq_room_payload;
    const name=(typeof r.name==='string'&&r.name.trim())||(typeof payload?.name==='string'&&payload.name.trim())||tr('Raum ')+(i+1);
