@@ -1,3 +1,8 @@
+const VENT_GROUPS = {red:'#ef9a9a',orange:'#ffb74d',blue:'#90caf9',yellow:'#ffe082',green:'#a5d6a7',cyan:'#80deea',grey:'#b0bec5'};
+const HEX = {ok:'#4ade80',warn:'#f59e0b',alert:'#ef4444',heat:'#f97316',moving:'#facc15',open:'#38bdf8',light:'#facc15',muted:'#64748b'};
+const V=g=>`var(--hrc-v-${g})`;
+const VERY_HIGH='color-mix(in srgb, var(--hrc-alert), black 25%)';
+const tokenHex=v=>{const s=String(v??'').trim();if(s===VERY_HIGH)return'#b33333';const m=/^var\(--hrc-(v-)?([a-z]+)\)$/.exec(s);return m?(m[1]?VENT_GROUPS:HEX)[m[2]]??null:null;};
 const OUTDOOR_TYPES=Object.freeze({
  humidity:{name:'Relative Feuchte',label:'Relative Feuchte',unit:'%',kind:'relative_humidity'},
  absolute_humidity:{name:'Absolute Feuchte',label:'Abs. Feuchte',unit:'g/m³',kind:'absolute_humidity'},
@@ -8,11 +13,11 @@ const OUTDOOR_TYPES=Object.freeze({
 const DEFAULT_OUTDOOR_TYPES=['humidity','absolute_humidity','temperature','dew_point'];
 const MAX_OUTDOOR_COLUMNS=6;
 const ACTIONS={check_sensor:'Sensor prüfen',close:'Schließen',continue_ventilating:'Weiterlüften',ventilate:'Lüften',do_not_ventilate:'Nicht lüften',wait:'Warten',okay:'In Ordnung',ventilate_for_cooling:'Zum Kühlen lüften',monitor_only:'Nur beobachten',ventilate_indirectly:'Indirekt lüften',open_fully:'Vollständig öffnen',unknown:'Unbekannt'};
-const ACTION_BACKGROUND_DEFAULTS=Object.freeze({ventilate:'#ff9999',close:'#ffcc80'});
+const ACTION_BACKGROUND_DEFAULTS=Object.freeze({ventilate:V('red'),close:V('orange')});
 const ACTION_BACKGROUND_PRIORITY=['ventilate','open_fully','ventilate_indirectly','ventilate_for_cooling','close','continue_ventilating','do_not_ventilate','check_sensor','monitor_only','wait','okay'];
 const RISKS={low:'Gering',slightly_elevated:'Leicht erhöht',elevated:'Erhöht',high:'Hoch',very_high:'Sehr hoch',unknown:'Unbekannt'};
-const A_COLORS={check_sensor:'#EF9A9A',close:'#FFB74D',continue_ventilating:'#90CAF9',ventilate:'#90CAF9',do_not_ventilate:'#EF9A9A',wait:'#FFE082',okay:'#A5D6A7',ventilate_for_cooling:'#80DEEA',monitor_only:'#B0BEC5',ventilate_indirectly:'#90CAF9',open_fully:'#90CAF9'};
-const R_COLORS={low:'#A5D6A7',slightly_elevated:'#FFE082',elevated:'#FFB74D',high:'#EF9A9A',very_high:'#E57373'};
+const A_COLORS={check_sensor:V('red'),close:V('orange'),continue_ventilating:V('blue'),ventilate:V('blue'),do_not_ventilate:V('red'),wait:V('yellow'),okay:V('green'),ventilate_for_cooling:V('cyan'),monitor_only:V('grey'),ventilate_indirectly:V('blue'),open_fully:V('blue')};
+const R_COLORS={low:V('green'),slightly_elevated:V('yellow'),elevated:V('orange'),high:V('red'),very_high:VERY_HIGH};
 // Die vier Innenspalten an einer Stelle; „states“ und „colors“ gibt es nur bei Textwerten (Empfehlung, Schimmelrisiko).
 const INDOOR_COLUMNS=[
  {entity:'recommendation_entity',kind:'recommendation',name:'Empfehlung',label:'Empfehlung',attribute:'action',states:ACTIONS,colors:A_COLORS},
@@ -22,8 +27,8 @@ const INDOOR_COLUMNS=[
 ];
 const ROOM_MEASURES=[...INDOOR_COLUMNS,{entity:'humidity_entity',attribute:'humidity',unit:'%'}];
 const indoorColumn=kind=>INDOOR_COLUMNS.find(m=>m.kind===kind);
-const DEFAULT_RULES={temperature:[{above:null,color:'#90CAF9'},{above:18,color:'#A5D6A7'},{above:24,color:'#FFE082'},{above:26,color:'#FFB74D'},{above:28,color:'#EF9A9A'}],absolute_humidity:[{above:null,color:'#90CAF9'},{above:7,color:'#A5D6A7'},{above:10,color:'#FFE082'},{above:12,color:'#FFB74D'},{above:14,color:'#EF9A9A'}],relative_humidity:[{above:null,color:'#90CAF9'},{above:40,color:'#A5D6A7'},{above:70,color:'#FFE082'},{above:85,color:'#FFB74D'}],dew_point:[{above:null,color:'#90CAF9'},{above:0,color:'#80DEEA'},{above:10,color:'#A5D6A7'},{above:16,color:'#FFE082'},{above:20,color:'#FFB74D'}]};
-const OUT_DEFAULTS={...DEFAULT_RULES,temperature:[{above:null,color:'#90CAF9'},{above:0,color:'#80DEEA'},{above:10,color:'#A5D6A7'},{above:20,color:'#FFE082'},{above:28,color:'#FFB74D'}]};
+const DEFAULT_RULES={temperature:[{above:null,color:V('blue')},{above:18,color:V('green')},{above:24,color:V('yellow')},{above:26,color:V('orange')},{above:28,color:V('red')}],absolute_humidity:[{above:null,color:V('blue')},{above:7,color:V('green')},{above:10,color:V('yellow')},{above:12,color:V('orange')},{above:14,color:V('red')}],relative_humidity:[{above:null,color:V('blue')},{above:40,color:V('green')},{above:70,color:V('yellow')},{above:85,color:V('orange')}],dew_point:[{above:null,color:V('blue')},{above:0,color:V('cyan')},{above:10,color:V('green')},{above:16,color:V('yellow')},{above:20,color:V('orange')}]};
+const OUT_DEFAULTS={...DEFAULT_RULES,temperature:[{above:null,color:V('blue')},{above:0,color:V('cyan')},{above:10,color:V('green')},{above:20,color:V('yellow')},{above:28,color:V('orange')}]};
 const DETAIL_DEFS=[
  ['reason','Begründung der Empfehlung','Empfehlung & Raumklima','text'],
  ['house_aligned_action','Hausabgestimmte Empfehlung','Empfehlung & Raumklima','action'],

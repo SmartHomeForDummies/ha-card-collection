@@ -27,7 +27,7 @@ function inkContext(){if(INK_CTX===null){const canvas=document.createElement('ca
 function el(tag,cls='',text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function validColor(v){return typeof v==='string'&&CSS.supports('color',v);}
 function tintStrength(value){const n=numeric(value);return n===null?12:Math.min(100,Math.max(0,Math.round(n)));}
-function neutralBackground(value,color){const n=tintStrength(value);if(n===0)return'transparent';const base=typeof color==='string'&&color.trim()&&validColor(color.trim())?color.trim():'var(--primary-color, #808080)';return CSS.supports('background','color-mix(in srgb, red 12%, transparent)')?`color-mix(in srgb, ${base} ${n}%, transparent)`:`rgba(128, 128, 128, ${n/100})`;}
+function neutralBackground(value,color){const n=tintStrength(value);if(n===0)return'transparent';const base=typeof color==='string'&&color.trim()&&validColor(color.trim())?color.trim():'var(--acc)';return CSS.supports('background','color-mix(in srgb, red 12%, transparent)')?`color-mix(in srgb, ${base} ${n}%, transparent)`:`rgba(128, 128, 128, ${n/100})`;}
 function stateColor(config,kind,value){const c=colorRule(config,kind),states=isObj(c.states)?c.states:{},defaults=indoorColumn(kind)?.colors||{};return Object.hasOwn(states,value)?states[value]:defaults[value]||'';}
 function rangesFor(config,kind){return colorRule(config,kind).ranges??DEFAULT_RULES[kind];}
 function rangeLimit(row){return row?.above===null?-Infinity:numeric(row?.above);}

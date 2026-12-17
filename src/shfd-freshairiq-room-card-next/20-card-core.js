@@ -14,7 +14,7 @@ class SHFDFreshAirIQRoomCard extends HTMLElement{
   if(m.rooms!==undefined&&!Array.isArray(m.rooms))throw Error(tr('rooms muss eine Liste sein.'));
   validateClimateRoomOptions(m);
   const css=[climateAppearanceCss(m.appearance),climateSideCss(m)].filter(Boolean).join('\n');
-  this._config=m;this._appearanceCss=css;this._staticIds=watchedIds(m);this._ink.clear();this._markBuild();this._applyDesign(m);this._render();
+  this._config=m;this._appearanceCss=css;this._staticIds=watchedIds(m);this._ink.clear();this._markBuild();this._applyDesign(m);if(!this.shadowRoot.firstChild)this.shadowRoot.append(el('style','',CARD_CSS));this._render();
  }
  set hass(h){
   const old=this._hass;setLang(h);this._hass=h;if(this._weatherCard)this._weatherCard.hass=h;if(!this._config)return;

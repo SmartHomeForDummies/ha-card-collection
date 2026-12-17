@@ -54,11 +54,11 @@
   return input;
  }
  _colorInput(parent,title,value,fn,placeholder=tr('Leer = neutral'),options={}) {
-  const label=el('label','',title),row=el('div','color-row'),picker=el('input'),text=el('input');
-  picker.type='color';picker.value=/^#[0-9a-f]{6}$/i.test(value)?value:'#808080';picker.setAttribute('aria-label',title+tr(': Farbe auswählen'));
-  text.type='text';text.value=value??'';text.placeholder=placeholder;
+  const label=el('label','',title),row=el('div','color-row'),picker=el('input'),text=el('input'),shown=tokenHex(value)??value??'';
+  picker.type='color';picker.value=/^#[0-9a-f]{6}$/i.test(shown)?shown:'#808080';picker.setAttribute('aria-label',title+tr(': Farbe auswählen'));
+  text.type='text';text.value=shown;text.placeholder=placeholder;
   const status=el('p','help value-status');
-  const sync=()=>{status.textContent=text.value?tr('Farbwert: ')+text.value:placeholder;reset.disabled=!options.reset&&text.value==='';};
+  const sync=()=>{status.textContent=text.value?tr('Farbwert: ')+(text.value===shown&&shown!==value?value:text.value):placeholder;reset.disabled=!options.reset&&text.value==='';};
   const apply=()=>{
    const value=text.value.trim();
    if(value&&!validColor(value)){reset.disabled=false;return this._fieldError(text,tr('Bitte eine gültige CSS-Farbe eingeben, zum Beispiel #90CAF9 oder var(--primary-color).'));}
