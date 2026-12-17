@@ -57,7 +57,7 @@ Wiederkehrende Logik gehört in gemeinsame Bausteine, sobald sie in mehr als ein
 | Einheiten | Temperatur, Leistung, Energie, Druck, Umrechnung und Formatierung |
 | Design | CSS-Variablen, Farben, Radien, Schatten, Reduced Motion |
 | Build | `src/shared/build-info.js` und `src/shared/dev-badge.css`: Build-Kennung und Entwicklungs-Badge |
-| Editor | Feldtypen, Labels, Hilfetexte, Migration alter Schlüssel |
+| Editor | `src/shared/editor-inputs.js`: Zahlen-, Text- und Farbfelder mit Prüfung, Fehlerhinweis und Zurücksetzen (Mixin für Editor-Klassen, Details in [Entscheidung 2026-12-17](../entscheidungen/2026-12-17-gemeinsame-editor-felder.md)); außerdem Labels, Hilfetexte, Migration alter Schlüssel |
 | Zustände | Verfügbarkeit, Warnstufen, Zeitstufen, Formatierung von Dauer |
 | Doku | gemeinsame Tabellenstruktur und Formulierungen |
 
