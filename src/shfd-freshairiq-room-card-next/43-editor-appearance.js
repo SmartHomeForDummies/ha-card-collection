@@ -34,12 +34,20 @@
   this._button(spacing,tr('Abstände zurücksetzen'),()=>{if(commit(next=>{for(const key of ['padding','section_spacing'])delete next[key];}))this._render();});
   const dividers=el('fieldset');dividers.append(el('legend','',tr('Trennlinien')));spacing.append(dividers);
   this._check(dividers,tr('Trennlinien anzeigen'),get('dividers.enabled')!==false,value=>{if(write('dividers.enabled',value))this._render();});
-  const dc=el('fieldset','dependent-controls');dc.disabled=get('dividers.enabled')===false;dividers.append(dc);
-  number(dc,'dividers.width',tr('Linienstärke (px)'),tr('Automatisch: 1 px; 0 blendet die Linie aus'),0,10);
-  color(dc,'dividers.color',tr('Linienfarbe'));
+  if(get('dividers.enabled')===false)dividers.append(el('p','help',tr('Trennlinien sind ausgeblendet. Gespeicherte Werte bleiben erhalten.')));
+  else{
+   const dc=el('fieldset','dependent-controls');dividers.append(dc);
+   number(dc,'dividers.width',tr('Linienstärke (px)'),tr('Automatisch: 1 px; 0 blendet die Linie aus'),0,10);
+   color(dc,'dividers.color',tr('Linienfarbe'));
+  }
   const surface=this._panel(panel,'appearance-surface',tr('Kartenfläche, Rahmen und Schatten'));
   const bg=el('fieldset');bg.append(el('legend','',tr('Hintergrund')));surface.append(bg);
-  select(bg,'background.mode',tr('Kartenhintergrund'),'theme',[['theme',tr('Theme verwenden')],['transparent',tr('Transparent')],['custom',tr('Eigene Farbe')]],(next,value)=>{if(value==='custom'&&!next.background.color)next.background.color='#202124';});
+  this._select(bg,tr('Kartenhintergrund'),get('background.mode')??'theme',[['theme',tr('Theme verwenden')],['transparent',tr('Transparent')],['custom',tr('Eigene Farbe')]],value=>{
+   if(commit(next=>{
+    if(value==='theme')setPath(next,'background.mode',undefined);
+    else{setPath(next,'background.mode',value);if(value==='custom'&&!next.background?.color)setPath(next,'background.color','#202124');}
+   }))this._render();
+  });
   if(get('background.mode')==='custom'){
    color(bg,'background.color',tr('Hintergrundfarbe'),{path:'background.mode',value:'theme'});
    bg.append(el('p','help',tr('Eigene Farbe benötigt einen gültigen Farbwert. „Zurücksetzen“ verwendet wieder den Theme-Hintergrund. Messwertfarben bleiben unverändert; die Färbung nach Empfehlung (unten) hat Vorrang, solange sie zutrifft.')));
@@ -51,9 +59,11 @@
    if(commit(next=>{if(value==='theme'){for(const key of ['enabled','width','color'])setPath(next,'border.'+key,undefined);}else setPath(next,'border.enabled',value==='on');}))this._render();
   });
   number(border,'border.radius',tr('Eckenradius (px)'),tr('Automatisch: Theme-Radius, Ersatzwert 16 px'));
-  const bc=el('fieldset','dependent-controls');bc.disabled=borderMode!=='on';border.append(bc);
-  number(bc,'border.width',tr('Rahmenstärke (px)'),tr('Automatisch: 1 px; 0 blendet den Rahmen aus'),0,10);
-  color(bc,'border.color',tr('Rahmenfarbe'));
+  if(borderMode==='on'){
+   const bc=el('fieldset','dependent-controls');border.append(bc);
+   number(bc,'border.width',tr('Rahmenstärke (px)'),tr('Automatisch: 1 px; 0 blendet den Rahmen aus'),0,10);
+   color(bc,'border.color',tr('Rahmenfarbe'));
+  }else if(borderMode==='off')border.append(el('p','help',tr('Der Rahmen ist ausgeblendet. Gespeicherte Werte bleiben erhalten.')));
   const shadow=el('fieldset');shadow.append(el('legend','',tr('Schatten')));surface.append(shadow);
   select(shadow,'shadow.mode',tr('Schattenstil'),'default',[
    ['default',tr('Bisheriger Schatten (Theme)')],['none',tr('Kein Schatten')],...Object.entries(CLIMATE_SHADOW_PRESETS).map(([key,preset])=>[key,preset.label]),['custom',tr('Eigener CSS-Schatten')]
@@ -73,13 +83,19 @@
   const act=this._panel(panel,'appearance-action',tr('Hintergrund nach Empfehlung'));
   act.append(el('p','help',tr('Färbt die Karte oder einen Raum nach der Empfehlung ein. Standard: Lüften rot, Schließen hellorange, alles andere neutral. Die Textfarbe passt sich an. Ausschalten behält die Farben.')));
   this._check(act,tr('Nach Empfehlung einfärben'),get('action_background.enabled')===true,value=>{if(write('action_background.enabled',value?true:undefined))this._render();});
-  const ac=el('fieldset','dependent-controls');ac.disabled=get('action_background.enabled')!==true;act.append(ac);
-  this._select(ac,tr('Bereich der Färbung'),get('action_background.scope')==='room'?'room':'card',[['card',tr('Gesamte Karte (wichtigste Empfehlung)')],['room',tr('Nur der jeweilige Raum')]],value=>{if(write('action_background.scope',value==='room'?'room':undefined))this._render();});
-  for(const[action,label]of Object.entries(ACTIONS)){
-   if(action==='unknown')continue;
-   const path='action_background.colors.'+action,fallback=ACTION_BACKGROUND_DEFAULTS[action]??'',stored=get(path);
-   this._colorInput(ac,label,stored===undefined?fallback:stored,(value,input)=>write(path,value===fallback?undefined:value,input),tr('Leer = normaler Hintergrund'),{resetLabel:tr('Zurücksetzen'),reset:input=>{if(commit(next=>setPath(next,path,undefined),input))this._render();}});
+  if(get('action_background.enabled')===true){
+   const ac=el('fieldset');act.append(ac);
+   this._select(ac,tr('Bereich der Färbung'),get('action_background.scope')==='room'?'room':'card',[['card',tr('Gesamte Karte (wichtigste Empfehlung)')],['room',tr('Nur der jeweilige Raum')]],value=>{if(write('action_background.scope',value==='room'?'room':undefined))this._render();});
+   for(const[action,label]of Object.entries(ACTIONS)){
+    if(action==='unknown')continue;
+    const path='action_background.colors.'+action,fallback=ACTION_BACKGROUND_DEFAULTS[action]??'',stored=get(path);
+    this._colorInput(ac,label,stored===undefined?fallback:stored,(value,input)=>write(path,value===fallback?undefined:value,input),tr('Leer = normaler Hintergrund'),{resetLabel:tr('Zurücksetzen'),reset:input=>{if(commit(next=>setPath(next,path,undefined),input))this._render();}});
+   }
   }
-  panel.append(el('p','help',tr('„Gesamtes Aussehen zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten.')));
+  panel.append(el('p','help',tr('„Gesamtes Aussehen zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten. „Karte zurücksetzen“ entfernt alle Einstellungen dieser Karteninstanz und fragt vorher nach.')));
   this._button(panel,tr('Gesamtes Aussehen zurücksetzen'),()=>{delete this._config.appearance;delete this._config.design;this._emit();this._render();});
+  this._button(panel,tr('Karte zurücksetzen'),()=>{
+   if(!globalThis.confirm(tr('Alle Einstellungen dieser Karte entfernen? Räume, Sensoren und Darstellung werden auf die Standardwerte zurückgesetzt.')))return;
+   const type=this._config.type;this._config={type};this._emit();this._render();
+  });
  }

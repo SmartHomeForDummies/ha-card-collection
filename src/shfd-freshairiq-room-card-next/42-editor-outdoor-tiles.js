@@ -37,12 +37,15 @@
   this._text(panel,tr('Einheit (optional)'),cur().unit,value=>{const c=mut();if(value)c.unit=value;else delete c.unit;}).placeholder=tr('Automatisch: Einheit des Sensors');
   this._numberControl(panel,tr('Nachkommastellen'),cur().decimals,{min:0,max:4,step:1,unit:'',automatic:tr('Automatisch: 1')},value=>{const c=mut();if(value===undefined)delete c.decimals;else c.decimals=value;return this._emit();});
   const box=el('fieldset');box.append(el('legend','',tr('Farben')));panel.append(box);
-  const controls=el('fieldset','color-controls');controls.disabled=!enabled();
-  this._check(box,tr('Farben aktivieren'),enabled(),value=>{(mut().colors??={}).enabled=value;controls.disabled=!value;refresh();});
+  this._check(box,tr('Farben aktivieren'),enabled(),value=>{(mut().colors??={}).enabled=value;refresh();this._emit();this._render();});
+  if(!enabled())box.append(el('p','help',tr('Farben sind für diese Spalte ausgeschaltet. Gespeicherte Regeln bleiben erhalten.')));
+  else{
+  const controls=el('fieldset','color-controls');
   const t=OUTDOOR_TYPES[typeOf(cur())];
   controls.append(el('p','help',t.kind?tr('Zahlenregeln gelten für ')+(cur().unit||t.unit)+tr('. Wertebereiche sind Darstellungshilfen, keine Gesundheitsbewertung.'):tr('Eigene Messgröße: Die Grenzen gelten für den Zahlenwert des Sensors. Ohne Bereiche bleibt die Kachel neutral.')));
   this._ranges(controls,null,{current:()=>cur().colors?.ranges??outdoorDefaultRanges(cur().type),save:next=>{(mut().colors??={}).ranges=next;}});
   box.append(controls);
+  }
   this._button(box,tr('Farben zurücksetzen'),()=>{const c=mut();if(c.colors)delete c.colors.ranges;this._emit();this._render();});
   const up=this._button(panel,tr('Nach oben'),()=>{const cols=own();if(index<1)return;[cols[index-1],cols[index]]=[cols[index],cols[index-1]];this._emit();this._render();});up.disabled=index===0;
   const down=this._button(panel,tr('Nach unten'),()=>{const cols=own();if(index>=cols.length-1)return;[cols[index+1],cols[index]]=[cols[index],cols[index+1]];this._emit();this._render();});down.disabled=index>=count-1;

@@ -23,8 +23,10 @@
    else if(side.column_labels){delete side.column_labels[key];if(!Object.keys(side.column_labels).length)delete side.column_labels;}
   }).placeholder=label;
   const box=el('fieldset');box.append(el('legend','',tr('Farben')));panel.append(box);
-  const controls=el('fieldset','color-controls');controls.disabled=!enabled();
-  this._check(box,tr('Farben aktivieren'),enabled(),value=>{rule().enabled=value;controls.disabled=!value;refresh();});
+  this._check(box,tr('Farben aktivieren'),enabled(),value=>{rule().enabled=value;refresh();this._emit();this._render();});
+  if(!enabled())box.append(el('p','help',tr('Farben sind für diesen Wert ausgeschaltet. Gespeicherte Regeln bleiben erhalten.')));
+  else{
+  const controls=el('fieldset','color-controls');
   if(stateBased){
    for(const[state,text]of Object.entries(states).filter(([state])=>state!=='unknown'))
     this._colorInput(controls,text,stateColor(this._config,key,state),value=>{(rule().states??={})[state]=value;},tr('Leer = neutrale Kachel'),{resetLabel:tr('Zurücksetzen'),reset:()=>{const r=rule();if(r.states){delete r.states[state];if(!Object.keys(r.states).length)delete r.states;}this._emit();this._render();}});
@@ -33,6 +35,7 @@
    this._ranges(controls,key);
   }
   box.append(controls);
+  }
   this._button(box,tr('Farben zurücksetzen'),()=>{resetSide(this._config,key);this._emit();this._render();});
  }
  _outdoorColumns(parent) {

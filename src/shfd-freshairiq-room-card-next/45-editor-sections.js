@@ -23,14 +23,14 @@
  }
  _detailSettings(parent) {
   const g=this._side(false),box=parent;
-  this._check(box,tr('Details anzeigen'),g.show_details!==false,value=>{g.show_details=value;this._render();});
-  const controls=el('fieldset','dependent-controls');controls.disabled=g.show_details===false;
+  this._check(box,tr('Details anzeigen'),g.show_details!==false,value=>{g.show_details=value;this._emit();this._render();});
+  if(g.show_details===false){box.append(el('p','help',tr('Details sind ausgeblendet. Gespeicherte Einstellungen bleiben erhalten. Einzelne Räume können Details weiterhin ausdrücklich aktivieren.')));return;}
+  const controls=el('fieldset');
   this._select(controls,tr('Text zum Aufklappen'),g.details_label_mode??'auto',CLIMATE_LABEL_MODES,value=>g.details_label_mode=value);
   controls.append(el('p','help',tr('Automatisch: „Details“ bei sichtbarer Raumüberschrift, sonst Raumname. Die vierte Auswahl entfernt ohne anzeigbare Details zusätzlich die untere Namenszeile; eine eingeschaltete Raumüberschrift bleibt sichtbar.')));
   this._select(controls,tr('Fehlende Detailwerte'),String(g.hide_missing_details!==false),[['true',tr('Ausblenden')],['false',tr('Als Platzhalter anzeigen')]],value=>g.hide_missing_details=value==='true');
   this._detailFields(controls,g,'global-detail-fields',g.detail_fields??DEFAULT_DETAILS);
   box.append(controls);
-  if(controls.disabled)box.append(el('p','help',tr('Die folgenden Detailoptionen sind deaktiviert. Gespeicherte Einstellungen bleiben erhalten. Einzelne Räume können Details weiterhin ausdrücklich aktivieren.')));
  }
  _roomLocalSettings(parent,room,index) {
   const panel=this._panel(parent,'room-'+index+'-local',tr('Von den Vorgaben abweichen'));
@@ -40,8 +40,11 @@
    ['global',tr('Vorgabe übernehmen — aktuell: ')+(current?trueLabel:falseLabel)],['true',trueLabel],['false',falseLabel]
   ],value=>save(key,value));
   bool(panel,'show_room_heading',tr('Raumüberschrift'),gp.heading,tr('Anzeigen'),tr('Ausblenden'));
-  bool(panel,'show_details',tr('Details'),gd.show,tr('Anzeigen'),tr('Ausblenden'));
-  const controls=el('fieldset','dependent-controls');controls.disabled=!climateRoomDetails(this._config,room).show;
+  this._select(panel,tr('Details'),room.show_details===undefined?'global':String(room.show_details),[
+   ['global',tr('Vorgabe übernehmen — aktuell: ')+(gd.show?tr('Anzeigen'):tr('Ausblenden'))],['true',tr('Anzeigen')],['false',tr('Ausblenden')]
+  ],value=>{save('show_details',value);this._emit();this._render();});
+  if(!climateRoomDetails(this._config,room).show){panel.append(el('p','help',tr('Für diesen Raum sind die Details ausgeblendet. Gespeicherte Einstellungen bleiben erhalten.')));return;}
+  const controls=el('fieldset');
   const globalMode=CLIMATE_LABEL_MODES.find(([id])=>id===gp.labelMode)?.[1]||gp.labelMode;
   this._select(controls,tr('Text zum Aufklappen'),room.details_label_mode??'global',[
    ['global',tr('Vorgabe übernehmen — aktuell: ')+globalMode],...CLIMATE_LABEL_MODES
@@ -110,12 +113,18 @@
   this._outdoorColumns(panel);
   const weather=this._panel(panel,'outdoor-weather',tr('Wetter'));
   this._text(weather,tr('Wetterentität'),room.weather_entity,value=>{update('weather_entity',value);this._render();},'weather');
-  this._check(weather,tr('Aufklappbare Wetterkarte anzeigen'),room.show_weather!==false,value=>{room.show_weather=value;this._render();});
-  const options=el('fieldset','dependent-controls');options.disabled=!room.weather_entity||room.show_weather===false;
-  this._check(options,tr('Vorhersage anzeigen'),room.show_forecast!==false,value=>{room.show_forecast=value;this._render();});
-  const forecast=el('fieldset','dependent-controls');forecast.disabled=room.show_forecast===false;
-  this._select(forecast,tr('Vorhersagetyp'),room.forecast_type||'daily',[['daily',tr('Täglich')],['hourly',tr('Stündlich')],['twice_daily',tr('Zweimal täglich')]],value=>room.forecast_type=value);
-  options.append(forecast);weather.append(options,el('p','help',tr('Benötigt eine Wetterentität. Vorhersagetypen müssen von der Wetterintegration unterstützt werden. Deaktivieren behält die gespeicherten Optionen bei.')));
+  this._check(weather,tr('Aufklappbare Wetterkarte anzeigen'),room.show_weather!==false,value=>{room.show_weather=value;this._emit();this._render();});
+  if(room.weather_entity&&room.show_weather!==false){
+   const options=el('fieldset');
+   this._check(options,tr('Vorhersage anzeigen'),room.show_forecast!==false,value=>{room.show_forecast=value;this._emit();this._render();});
+   if(room.show_forecast!==false){
+    const forecast=el('fieldset');
+    this._select(forecast,tr('Vorhersagetyp'),room.forecast_type||'daily',[['daily',tr('Täglich')],['hourly',tr('Stündlich')],['twice_daily',tr('Zweimal täglich')]],value=>room.forecast_type=value);
+    options.append(forecast);
+   }
+   weather.append(options);
+  }
+  weather.append(el('p','help',tr('Benötigt eine Wetterentität. Vorhersagetypen müssen von der Wetterintegration unterstützt werden. Ausgeblendete Optionen behalten ihre gespeicherten Werte.')));
   this._tiles(panel,true);
   this._button(panel,tr('Außenbereich entfernen'),()=>{delete this._config.outdoor;this._emit();this._render();});
  }
