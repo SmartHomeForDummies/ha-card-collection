@@ -51,7 +51,7 @@
   if(get('background.mode')==='custom'){
    color(bg,'background.color',tr('Hintergrundfarbe'),{path:'background.mode',value:'theme'});
    bg.append(el('p','help',tr('Eigene Farbe benötigt einen gültigen Farbwert. „Zurücksetzen“ verwendet wieder den Theme-Hintergrund. Messwertfarben bleiben unverändert; die Färbung nach Empfehlung (unten) hat Vorrang, solange sie zutrifft.')));
-  }
+  }else if(get('background.color'))bg.append(el('p','help',tr('Die gespeicherte Hintergrundfarbe bleibt erhalten, wird aber nicht angewendet. Mit „Eigene Farbe“ gilt sie wieder.')));
   const border=el('fieldset');border.append(el('legend','',tr('Rahmen und Ecken')));surface.append(border);
   const customBorder=['enabled','width','color'].some(key=>get('border.'+key)!==undefined);
   const borderMode=customBorder?(get('border.enabled')===false?'off':'on'):'theme';

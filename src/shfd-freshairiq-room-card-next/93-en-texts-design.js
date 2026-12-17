@@ -14,6 +14,7 @@ Object.assign(EN,{
  "Der Rahmen ist ausgeblendet. Gespeicherte Werte bleiben erhalten.":"The border is hidden. Saved values are kept.",
  "Farben sind für diesen Wert ausgeschaltet. Gespeicherte Regeln bleiben erhalten.":"Colors are disabled for this value. Saved rules are kept.",
  "Farben sind für diese Spalte ausgeschaltet. Gespeicherte Regeln bleiben erhalten.":"Colors are disabled for this column. Saved rules are kept.",
+ "Die gespeicherte Hintergrundfarbe bleibt erhalten, wird aber nicht angewendet. Mit „Eigene Farbe“ gilt sie wieder.":"The saved background color is kept but not applied. It applies again with “Custom color”.",
  "Karte zurücksetzen":"Reset card",
  "Alle Einstellungen dieser Karte entfernen? Räume, Sensoren und Darstellung werden auf die Standardwerte zurückgesetzt.":"Remove all settings from this card? Rooms, sensors and appearance will be reset to their defaults.",
 });
