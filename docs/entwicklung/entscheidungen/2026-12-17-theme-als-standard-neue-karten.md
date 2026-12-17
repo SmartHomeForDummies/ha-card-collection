@@ -23,7 +23,7 @@ Theme-Treue ist ein Gestaltungsprinzip der How-To (Prinzip 6). Eine Umstellung b
 
 ## Folgen
 
-- Die How-To (Abschnitt „Designs und Gestaltung“ und Änderungslog) und `design-tokens.md` nennen den neuen Standard für neue Karten.
+- Die How-To (Abschnitt „Designs und Gestaltung“ in `docs/entwicklung/howto/gestaltung.md` und Änderungslog) und `design-tokens.md` nennen den neuen Standard für neue Karten.
 - Bis zu einer Umstellung der bestehenden Karten gibt es zwei Standards. Die Kartendoku nennt den jeweils gültigen.
 - Unter `theme` zeigen die Lüftungsfarben `--hrc-v-*` die Farben des Home-Assistant-Themes statt der Pastelltöne. Die Kacheln wirken dort satter.
 - Offen: Ob die bestehenden Karten später ebenfalls auf `theme` umgestellt werden.
