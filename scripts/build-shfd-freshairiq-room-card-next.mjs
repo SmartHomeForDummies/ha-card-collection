@@ -16,6 +16,7 @@ const bundle = [
   `const DESIGN_TOKENS_CSS = ${JSON.stringify(tokens)};`,
   `const DEV_BADGE_CSS = ${JSON.stringify(badge)};`,
   read(sharedDir + "build-info.js"),
+  read(sharedDir + "editor-inputs.js"),
   ...files.map(f => read(dir + f)),
 ].join("\n");
 writeFileSync(out, bundle);
