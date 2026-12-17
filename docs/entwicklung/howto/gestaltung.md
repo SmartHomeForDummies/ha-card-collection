@@ -60,7 +60,7 @@ Die Ergebnisse werden kurz im Pull Request festgehalten. Auffälligkeiten, die n
 
 Neue Karten erben die vorhandene Designsprache, soweit sie dem Grundkonzept entspricht:
 
-- Designs: `theme` (Standard für neue Karten), `dark`, `light`, `glass`. Bestehende Karten behalten `dark` als Standard, bis sie eigens umgestellt werden ([Entscheidung vom 2026-12-17](entscheidungen/2026-12-17-theme-als-standard-neue-karten.md)). Verbindliche Werte und Namen stehen in [Design-Tokens](../design-tokens.md).
+- Designs: `theme` (Standard für neue Karten), `dark`, `light`, `glass`. Bestehende Karten behalten `dark` als Standard, bis sie eigens umgestellt werden ([Entscheidung vom 2026-12-17](../entscheidungen/2026-12-17-theme-als-standard-neue-karten.md)). Verbindliche Werte und Namen stehen in [Design-Tokens](../design-tokens.md).
 - Akzentfarbe über `accent`, sonst Türkis bzw. Theme-Primärfarbe.
 - Farben als Hex-Werte in YAML immer zitieren.
 - Zustandsfarben über `colors.<bereich>` mit `base` und `ranges` bzw. `states`.
