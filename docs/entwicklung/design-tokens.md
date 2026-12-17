@@ -2,7 +2,7 @@
 
 Design-Tokens sind die gemeinsamen Werte für Farben, Form und Schrift. Sie sorgen dafür, dass Karten gleich aussehen und sich gleich anfühlen, ohne dass jede Karte eigene Werte erfindet.
 
-Die Quelle ist [design-tokens.css](../../src/shared/design-tokens.css). Der Build bettet diese Datei in jede migrierte Karte ein. Solange eine Karte noch nicht migriert ist, definiert sie die Tokens selbst. Die Werte unten gelten für die Room Tile Card und die House Status Card.
+Die Quelle ist [design-tokens.css](../../src/shared/design-tokens.css). Der Build bettet diese Datei in jede migrierte Karte ein. Solange eine Karte noch nicht migriert ist, definiert sie die Tokens selbst. Die Werte unten gelten für die Room Tile Card, die House Status Card und die FreshAirIQ Raumkarte (Next).
 
 ## Regeln
 
@@ -20,7 +20,9 @@ Die Namen mit `--hrc-` und das Host-Attribut `design` sind eine Schnittstelle. N
 
 ## Design wählen
 
-Das Design steht als Attribut `design` am Host der Karte: `theme`, `light` oder `glass`. Ohne Attribut gilt das dunkle Standarddesign. Unbekannte Werte in der Konfiguration gelten als `dark`, in beiden Karten.
+Das Design steht als Attribut `design` am Host der Karte: `theme`, `light` oder `glass`. Ohne Attribut gilt das dunkle Standarddesign. Unbekannte Werte in der Konfiguration gelten als `dark`, in der Room Tile Card und der House Status Card.
+
+Neue Karten starten mit `theme` ([Entscheidung vom 2026-12-17](entscheidungen/2026-12-17-theme-als-standard-neue-karten.md)). Die FreshAirIQ Raumkarte (Next) setzt das Attribut immer (`theme`, `dark`, `light` oder `glass`) und behandelt unbekannte Werte als `theme`. Die Room Tile Card und die House Status Card behalten `dark`, bis sie eigens umgestellt werden.
 
 ## Farben
 
@@ -52,7 +54,7 @@ Das Glas-Design übernimmt alle Werte des dunklen Designs, außer den hier genan
 
 ### Glas
 
-Das Glas-Design ist in beiden Karten gleich: Der Kartenhintergrund ist zu 70 % durchsichtig, die Weichzeichnung `--hrc-blur` wirkt auf der Karte selbst (`backdrop-filter`). Popups bleiben deckend. Auf einem einfarbigen dunklen Dashboard sieht Glas deshalb fast wie das dunkle Design aus. Die Wirkung zeigt sich vor Bildern, Verläufen oder hellen Hintergründen.
+Das Glas-Design ist in allen Karten gleich: Der Kartenhintergrund ist zu 70 % durchsichtig, die Weichzeichnung `--hrc-blur` wirkt auf der Karte selbst (`backdrop-filter`). Popups bleiben deckend. Auf einem einfarbigen dunklen Dashboard sieht Glas deshalb fast wie das dunkle Design aus. Die Wirkung zeigt sich vor Bildern, Verläufen oder hellen Hintergründen.
 
 ### Zustände
 
@@ -66,7 +68,7 @@ Das Glas-Design ist in beiden Karten gleich: Der Kartenhintergrund ist zu 70 % d
 | `--hrc-open` | `#38bdf8` | `#0284c7` | Offen, geöffnet |
 | `--hrc-light` | `#facc15` | `#ca8a04` | Licht an |
 
-Im hellen Design sind `--hrc-heat`, `--hrc-moving` und `--hrc-light` dunkler, damit Sonne, Wärme und Licht auf Weiß lesbar bleiben. Das gilt für beide Karten.
+Im hellen Design sind `--hrc-heat`, `--hrc-moving` und `--hrc-light` dunkler, damit Sonne, Wärme und Licht auf Weiß lesbar bleiben. Das gilt für alle Karten.
 
 Zustandsfarben dürfen nie allein eine Information tragen. Icon, Text oder Markierung ergänzen sie.
 
@@ -79,7 +81,7 @@ Zustandsfarben dürfen nie allein eine Information tragen. Icon, Text oder Marki
 
 ### Lüftungsempfehlung
 
-Diese Farben gelten in allen Designs außer Theme gleich.
+Diese Farben gelten in allen Designs außer Theme gleich. Die FreshAirIQ Raumkarte (Next) verwendet sie für Empfehlung, Schimmelrisiko und die Standard-Farbbereiche. Der Hintergrund nach Empfehlung nutzt `--hrc-v-red` für „Lüften“ und `--hrc-v-orange` für „Schließen“.
 
 | Token | Wert | Bedeutung |
 | --- | --- | --- |
@@ -106,6 +108,8 @@ Diese Farben gelten in allen Designs außer Theme gleich.
 ### Von der Karte gesetzt
 
 Diese Werte kommen aus der Konfiguration und überschreiben die Standardwerte: `--hrc-radius`, `--hrc-border-w`, `--hrc-border-c`, `--hrc-bg-base`, `--hrc-dlg-bg`, `--hrc-bg`, `--hrc-blur`, `--hrc-shadow`, `--hrc-font` sowie `--hrc-img`, `--hrc-img-size` und `--hrc-img-pos` für das Hintergrundbild. In Entwicklungsständen (Version mit `-dev`) setzt die Karte außerdem `--hrc-dev` mit dem Text des Dev-Badges.
+
+Die FreshAirIQ Raumkarte (Next) setzt im Theme-Design `--acc` auf `var(--primary-color)`. Färbt sie einen Raum oder die Karte nach der Empfehlung ein, setzt sie dort zusätzlich `--hrc-text`, `--hrc-text2`, `--hrc-line` und `--hrc-muted` auf die berechnete Kontrastfarbe.
 
 ## Theme-Design
 
@@ -147,12 +151,16 @@ Diese festen Farben stehen außerhalb der Tokens. Eine Ausnahme wird zum Token, 
 
 | Ausnahme | Wo | Grund |
 | --- | --- | --- |
-| Dev-Badge (Amber, Schwarz) | beide Karten, nur in Entwicklungsständen | Soll in jedem Design gleich auffallen und lesbar sein |
-| Popup-Überlagerung `rgba(0,0,0,0.6)` und Popup-Schatten | beide Karten | Abdunkeln des Dashboards, unabhängig vom Design |
-| `#fff` am Schalterknopf und am Scharf-Knopf | beide Karten | Weißer Griff und Schrift auf Farbfläche |
+| Dev-Badge (Amber, Schwarz) | alle migrierten Karten, nur in Entwicklungsständen | Soll in jedem Design gleich auffallen und lesbar sein |
+| Popup-Überlagerung `rgba(0,0,0,0.6)` und Popup-Schatten | Room Tile Card, House Status Card | Abdunkeln des Dashboards, unabhängig vom Design |
+| `#fff` am Schalterknopf und am Scharf-Knopf | Room Tile Card, House Status Card | Weißer Griff und Schrift auf Farbfläche |
 | Nacht-Verlauf (Indigo) im Wetter-Kopf | House Status Card | Kein passendes Token, nur diese Karte |
 | Mondleuchten (`rgba(200, 215, 255, 0.5)`) | House Status Card | Wie Nacht-Verlauf |
 | Lade-Schimmer der Batterieleiste (`rgba(255, 255, 255, 0.5)`) | House Status Card | Helles Highlight auf farbiger Leiste |
+| Berechnete Textfarbe `#000000` oder `#FFFFFF` | FreshAirIQ Raumkarte (Next) | Text auf frei wählbarer Messwert- oder Hintergrundfarbe; die Karte berechnet den Kontrast aus der aufgelösten Farbe |
+| Fortschrittsbalken `rgba(0,0,0,.15)` | FreshAirIQ Raumkarte (Next) | Dunkle Spur auf einer farbigen Empfehlungskachel, unabhängig vom Design |
+| Schatten-Vorgaben `rgba(0,0,0,…)` (Dezent, Weich, Deutlich, Schwebend) | FreshAirIQ Raumkarte (Next) | Auswählbare Schattenstile, unabhängig vom Design |
+| „Sehr hoch“ als `color-mix(in srgb, var(--hrc-alert), black 25%)` | FreshAirIQ Raumkarte (Next) | Muss dunkler als „Hoch“ (`--hrc-v-red`) sein. Im Theme-Design zeigen beide Tokens auf `var(--error-color)`. |
 
 Die übrigen Wetter-Verläufe der House Status Card nutzen Tokens: Sonne `--hrc-light`, Wolken `--hrc-text2`, Regen `--hrc-open`.
 
@@ -192,7 +200,7 @@ Die Room Tile Card skaliert Abstände und Schrift mit der Kartenbreite (Containe
 - Alle Farben in `dark`, `theme`, `light` und `glass` prüfen.
 - Kontrast für Text mindestens 4,5:1, für große Elemente mindestens 3:1.
 - Keine festen Hex-Werte in Komponenten, außer in der Token-Definition, im Dev-Badge (`src/shared/dev-badge.css`, nur in Entwicklungsständen) und in den dokumentierten Ausnahmen.
-- Die Hex-Konstanten im Code stimmen mit der CSS-Datei überein: `HEX`, `RISK_COLORS` und `VENT_GROUPS` mit dem dunklen Standarddesign, `PALETTE` (House Status Card) je Design für `dark`, `light` und `glass`; das Theme-Design ist ausgenommen, weil dort Home-Assistant-Variablen gelten. Prüfung: `node scripts/check-tokens.mjs`. Der Lauf "Build dashboard bundles" führt sie nach dem Bau aus, die Karten-Checks bei Pull Requests.
+- Die Hex-Konstanten im Code stimmen mit der CSS-Datei überein: `HEX`, `RISK_COLORS` und `VENT_GROUPS` mit dem dunklen Standarddesign, `PALETTE` (House Status Card) je Design für `dark`, `light` und `glass`; das Theme-Design ist ausgenommen, weil dort Home-Assistant-Variablen gelten. Die FreshAirIQ Raumkarte (Next) enthält `HEX` und `VENT_GROUPS`. Prüfung: `node scripts/check-tokens.mjs`. Der Lauf "Build dashboard bundles" führt sie nach dem Bau aus, die Karten-Checks bei Pull Requests.
 - Keine Tokens ohne Verwendung.
 - Neue Tokens dokumentieren und in mindestens zwei Karten einsetzen.
 - Reduced Motion testen.
