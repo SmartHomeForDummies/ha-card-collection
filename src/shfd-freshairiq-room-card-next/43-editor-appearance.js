@@ -58,7 +58,7 @@
   this._select(border,tr('Rahmen'),borderMode,[['theme',tr('Rahmen des Designs')],['on',tr('Eigenen Rahmen anzeigen')],['off',tr('Rahmen ausblenden')]],value=>{
    if(commit(next=>{if(value==='theme'){for(const key of ['enabled','width','color'])setPath(next,'border.'+key,undefined);}else setPath(next,'border.enabled',value==='on');}))this._render();
   });
-  number(border,'border.radius',tr('Eckenradius (px)'),tr('Automatisch: Theme-Radius, Ersatzwert 16 px'));
+  number(border,'border.radius',tr('Eckenradius (px)'),tr('Automatisch: Eckenradius des Designs (Theme: Theme-Radius oder 12 px, sonst 24 px)'));
   if(borderMode==='on'){
    const bc=el('fieldset','dependent-controls');border.append(bc);
    number(bc,'border.width',tr('Rahmenstärke (px)'),tr('Automatisch: 1 px; 0 blendet den Rahmen aus'),0,10);

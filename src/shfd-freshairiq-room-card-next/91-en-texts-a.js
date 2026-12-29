@@ -67,7 +67,7 @@ const EN={
  "Automatisch: 20 px":"Automatic: 20 px",
  "Automatisch: 8 px, bei schmaler Ansicht 5 px":"Automatic: 8 px, 5 px on narrow views",
  "Automatisch: Einheit des Sensors":"Automatic: unit of the sensor",
- "Automatisch: Theme-Radius, Ersatzwert 16 px":"Automatic: theme radius, fallback 16 px",
+ "Automatisch: Eckenradius des Designs (Theme: Theme-Radius oder 12 px, sonst 24 px)":"Automatic: design corner radius (Theme: theme radius or 12 px, otherwise 24 px)",
  "Automatisch: „Details“ bei sichtbarer Raumüberschrift, sonst Raumname. Die vierte Auswahl entfernt ohne anzeigbare Details zusätzlich die untere Namenszeile; eine eingeschaltete Raumüberschrift bleibt sichtbar.":"Automatic: “Details” when the room heading is visible, otherwise the room name. The fourth option additionally removes the lower name line when there are no details to show; an enabled room heading stays visible.",
  "Außen":"Outdoor",
  "Außenbereich entfernen":"Remove outdoor area",

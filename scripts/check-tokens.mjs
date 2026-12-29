@@ -70,4 +70,30 @@ for (const d of readdirSync('src', {withFileTypes: true}).filter(e => e.isDirect
   }
   if (!checked) console.log(`${d.name}: keine Farb-Konstanten, übersprungen`);
 }
+// Feste Farben in Komponenten: nur Tokens oder dokumentierte Ausnahmen (docs/entwicklung/design-tokens.md, "Bewusste Ausnahmen").
+// Geprüft werden migrierte Karten. Übersetzungen (9x) und die Editor-Ersatzwerte in 01-constants.js sind ausgenommen.
+const SCAN = {
+  'shfd-freshairiq-room-card-next': {
+    skip: [/^9\d-/, /^01-constants\.js$/],
+    allow: {
+      '02-config-helpers.js': ['rgba(128, 128, 128, ${n/100})'],
+      '03-climate-options.js': ['#17202a', '#FFFFFF', '#000000'],
+      '04-appearance-css.js': ['rgba(0, 0, 0, 0.18)', 'rgba(0, 0, 0, 0.22)', 'rgba(0, 0, 0, 0.30)', 'rgba(0, 0, 0, 0.35)'],
+      '05-card-css-localize.js': ['rgba(0,0,0,.15)'],
+      '21-card-cells.js': ['#000000', 'rgba(0,0,0,.68)', 'rgba(255,255,255,.75)', 'rgba(0,0,0,.2)', 'rgba(255,255,255,.3)'],
+      '23-editor-css.js': ['#db4437'],
+      '40-editor-core.js': ['rgba(0,0,0,0)'],
+      '43-editor-appearance.js': ['#202124'],
+    },
+  },
+};
+for (const [card, rule] of Object.entries(SCAN)) {
+  const dir = `src/${card}/`;
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.js') && !rule.skip.some(r => r.test(f)))) {
+    const allowed = rule.allow[f] || [];
+    for (const m of readFileSync(dir + f, 'utf8').matchAll(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\)/g)) {
+      if (!allowed.includes(m[0])) fail(`${card}/${f}`, `feste Farbe ${m[0]} ohne Token oder dokumentierte Ausnahme`);
+    }
+  }
+}
 process.exit(errors ? 1 : 0);

@@ -145,6 +145,10 @@ Im Theme-Design werden die Tokens aus Home Assistant abgeleitet:
 | `--hrc-shadow` | `var(--ha-card-box-shadow, none)` |
 | `--hrc-font` | `var(--primary-font-family)` |
 
+## Orange im Theme-Design
+
+Im Theme-Design zeigt `--hrc-v-yellow` auf `--warning-color`. Damit Orange davon unterscheidbar bleibt, ist `--hrc-v-orange` eine Mischung: `color-mix(in srgb, var(--warning-color) 60%, var(--error-color))`. Das gilt für alle Karten, die die Lüftungsfarben nutzen.
+
 ## Bewusste Ausnahmen
 
 Diese festen Farben stehen außerhalb der Tokens. Eine Ausnahme wird zum Token, sobald eine zweite Karte sie braucht.
@@ -161,6 +165,9 @@ Diese festen Farben stehen außerhalb der Tokens. Eine Ausnahme wird zum Token, 
 | Fortschrittsbalken `rgba(0,0,0,.15)` | FreshAirIQ Raumkarte (Next) | Dunkle Spur auf einer farbigen Empfehlungskachel, unabhängig vom Design |
 | Schatten-Vorgaben `rgba(0,0,0,…)` (Dezent, Weich, Deutlich, Schwebend) | FreshAirIQ Raumkarte (Next) | Auswählbare Schattenstile, unabhängig vom Design |
 | „Sehr hoch“ als `color-mix(in srgb, var(--hrc-alert), black 25%)` | FreshAirIQ Raumkarte (Next) | Muss dunkler als „Hoch“ (`--hrc-v-red`) sein. Im Theme-Design zeigen beide Tokens auf `var(--error-color)`. |
+| Text- und Linienfarben auf Farbkacheln (`rgba(0,0,0,.68)`, `rgba(255,255,255,.75)`, `rgba(0,0,0,.2)`, `rgba(255,255,255,.3)`) | FreshAirIQ Raumkarte (Next), `_paintCard` | Abgestufter Kontrast zur berechneten Textfarbe auf frei wählbarer Kachelfarbe |
+| Neutrale Tönung `rgba(128, 128, 128, …)` | FreshAirIQ Raumkarte (Next) | Grau, das in hellen und dunklen Designs gleich wirkt |
+| Editor-Ersatzwerte (`#db4437` für Fehler, `#202124` als Startfarbe, `#17202a` ohne Canvas, `rgba(0,0,0,0)` als Prüfwert) | FreshAirIQ Raumkarte (Next), Editor | Nur Ersatz- oder Startwerte, keine Darstellungsfarbe |
 
 Die übrigen Wetter-Verläufe der House Status Card nutzen Tokens: Sonne `--hrc-light`, Wolken `--hrc-text2`, Regen `--hrc-open`.
 
@@ -200,6 +207,7 @@ Die Room Tile Card skaliert Abstände und Schrift mit der Kartenbreite (Containe
 - Alle Farben in `dark`, `theme`, `light` und `glass` prüfen.
 - Kontrast für Text mindestens 4,5:1, für große Elemente mindestens 3:1.
 - Keine festen Hex-Werte in Komponenten, außer in der Token-Definition, im Dev-Badge (`src/shared/dev-badge.css`, nur in Entwicklungsständen) und in den dokumentierten Ausnahmen.
+- Feste Farben in der FreshAirIQ Raumkarte (Next) prüft `check-tokens.mjs` gegen eine Ausnahmeliste je Datei. Neue feste Farben brechen den Lauf, bis sie ein Token oder eine dokumentierte Ausnahme sind.
 - Die Hex-Konstanten im Code stimmen mit der CSS-Datei überein: `HEX`, `RISK_COLORS` und `VENT_GROUPS` mit dem dunklen Standarddesign, `PALETTE` (House Status Card) je Design für `dark`, `light` und `glass`; das Theme-Design ist ausgenommen, weil dort Home-Assistant-Variablen gelten. Die FreshAirIQ Raumkarte (Next) enthält `HEX` und `VENT_GROUPS`. Prüfung: `node scripts/check-tokens.mjs`. Der Lauf "Build dashboard bundles" führt sie nach dem Bau aus, die Karten-Checks bei Pull Requests.
 - Keine Tokens ohne Verwendung.
 - Neue Tokens dokumentieren und in mindestens zwei Karten einsetzen.

@@ -64,7 +64,7 @@
   --hrc-risk-cold: var(--state-climate-cool-color, #039be5);
   --hrc-risk-heat: var(--state-climate-heat-color, #ff8c3a);
   --hrc-v-red: var(--error-color, #db4437);
-  --hrc-v-orange: var(--warning-color, #ffa600);
+  --hrc-v-orange: color-mix(in srgb, var(--warning-color, #ffa600) 60%, var(--error-color, #db4437));
   --hrc-v-blue: var(--info-color, #039be5);
   --hrc-v-yellow: var(--warning-color, #ffa600);
   --hrc-v-green: var(--success-color, #43a047);
