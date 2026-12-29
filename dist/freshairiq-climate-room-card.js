@@ -1,5 +1,5 @@
 /* Design-Tokens aus src/shared/design-tokens.css */
-const BUILD_ID = "0d77ebc";
+const BUILD_ID = "c253111";
 const DESIGN_TOKENS_CSS = "/* SHFD Design-Tokens – gemeinsame Quelle\n   Der Build bettet diese Datei als DESIGN_TOKENS_CSS in jede Karte ein.\n   Enthalten sind nur Tokens, die Karten verwenden.\n   Die Namen sind eine Schnittstelle: Nutzer können sie per card-mod überschreiben.\n   Umbenennen oder Entfernen nur mit Ankündigung (siehe docs/entwicklung/karten-howto.md).\n   Das Design wählt das Host-Attribut design=\"theme|light|glass\". Ohne Attribut gilt dark. */\n\n:host {\n  --acc: #2dd4bf;\n  --hrc-bg-base: #0f172a;\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: #0f172a;\n  --hrc-surface: #1e293b;\n  --hrc-surface2: #334155;\n  --hrc-track: #1e293b;\n  --hrc-line: #1e293b;\n  --hrc-text: #f8fafc;\n  --hrc-text2: #94a3b8;\n  --hrc-text3: #cbd5e1;\n  --hrc-muted: #64748b;\n  --hrc-ok: #4ade80;\n  --hrc-warn: #f59e0b;\n  --hrc-alert: #ef4444;\n  --hrc-heat: #f97316;\n  --hrc-moving: #facc15;\n  --hrc-open: #38bdf8;\n  --hrc-light: #facc15;\n  --hrc-risk-cold: #4dd0e1;\n  --hrc-risk-heat: #ff7043;\n  --hrc-v-red: #ef9a9a;\n  --hrc-v-orange: #ffb74d;\n  --hrc-v-blue: #90caf9;\n  --hrc-v-yellow: #ffe082;\n  --hrc-v-green: #a5d6a7;\n  --hrc-v-cyan: #80deea;\n  --hrc-v-grey: #b0bec5;\n  --hrc-radius: 24px;\n  --hrc-border-w: 1px;\n  --hrc-border-c: color-mix(in srgb, var(--acc) 18%, transparent);\n  --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);\n  --hrc-shadow: 0 0 24px color-mix(in srgb, var(--acc) 8%, transparent);\n  --hrc-font: var(--paper-font-body1_-_font-family, Roboto, sans-serif);\n}\n\n:host([design=\"theme\"]) {\n  --hrc-bg-base: var(--ha-card-background, var(--card-background-color, #fff));\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: var(--card-background-color, #fff);\n  --hrc-surface: color-mix(in srgb, var(--primary-text-color, #888) 14%, transparent);\n  --hrc-surface2: var(--switch-unchecked-track-color, color-mix(in srgb, var(--primary-text-color, #888) 30%, transparent));\n  --hrc-track: color-mix(in srgb, var(--primary-text-color, #888) 22%, transparent);\n  --hrc-line: var(--divider-color, rgba(128, 128, 128, 0.3));\n  --hrc-text: var(--primary-text-color, #212121);\n  --hrc-text2: var(--secondary-text-color, #727272);\n  --hrc-text3: var(--primary-text-color, #212121);\n  --hrc-muted: color-mix(in srgb, var(--secondary-text-color, #727272) 80%, transparent);\n  --hrc-ok: var(--success-color, #43a047);\n  --hrc-warn: var(--warning-color, #ffa600);\n  --hrc-alert: var(--error-color, #db4437);\n  --hrc-heat: var(--state-climate-heat-color, #ff8c3a);\n  --hrc-moving: var(--warning-color, #ffa600);\n  --hrc-open: var(--info-color, #039be5);\n  --hrc-light: var(--state-light-active-color, #ffc107);\n  --hrc-risk-cold: var(--state-climate-cool-color, #039be5);\n  --hrc-risk-heat: var(--state-climate-heat-color, #ff8c3a);\n  --hrc-v-red: var(--error-color, #db4437);\n  --hrc-v-orange: color-mix(in srgb, var(--warning-color, #ffa600) 60%, var(--error-color, #db4437));\n  --hrc-v-blue: var(--info-color, #039be5);\n  --hrc-v-yellow: var(--warning-color, #ffa600);\n  --hrc-v-green: var(--success-color, #43a047);\n  --hrc-v-cyan: var(--state-climate-cool-color, #00bcd4);\n  --hrc-v-grey: var(--secondary-text-color, #727272);\n  --hrc-radius: var(--ha-card-border-radius, 12px);\n  --hrc-border-w: var(--ha-card-border-width, 1px);\n  --hrc-border-c: var(--ha-card-border-color, var(--divider-color, rgba(128, 128, 128, 0.3)));\n  --hrc-border: var(--hrc-border-w) solid var(--hrc-border-c);\n  --hrc-shadow: var(--ha-card-box-shadow, none);\n  --hrc-font: var(--primary-font-family, var(--paper-font-body1_-_font-family, Roboto, sans-serif));\n}\n\n:host([design=\"light\"]) {\n  --hrc-bg-base: #ffffff;\n  --hrc-bg: var(--hrc-bg-base);\n  --hrc-dlg-bg: #ffffff;\n  --hrc-surface: #f1f5f9;\n  --hrc-surface2: #cbd5e1;\n  --hrc-track: #e2e8f0;\n  --hrc-line: #e2e8f0;\n  --hrc-text: #0f172a;\n  --hrc-text2: #64748b;\n  --hrc-text3: #334155;\n  --hrc-muted: #94a3b8;\n  --hrc-ok: #16a34a;\n  --hrc-warn: #d97706;\n  --hrc-alert: #dc2626;\n  --hrc-heat: #ea580c;\n  --hrc-moving: #ca8a04;\n  --hrc-open: #0284c7;\n  --hrc-light: #ca8a04;\n  --hrc-risk-cold: #0891b2;\n  --hrc-risk-heat: #ea580c;\n  --hrc-border-c: color-mix(in srgb, var(--acc) 22%, transparent);\n  --hrc-shadow: 0 1px 8px rgba(15, 23, 42, 0.08);\n}\n\n:host([design=\"glass\"]) {\n  --hrc-bg-base: #0f172a;\n  --hrc-bg: color-mix(in srgb, var(--hrc-bg-base) 70%, transparent);\n  --hrc-dlg-bg: rgba(15, 23, 42, 0.92);\n  --hrc-surface: rgba(255, 255, 255, 0.10);\n  --hrc-surface2: rgba(255, 255, 255, 0.22);\n  --hrc-track: rgba(255, 255, 255, 0.14);\n  --hrc-line: rgba(255, 255, 255, 0.14);\n  --hrc-text2: #cbd5e1;\n  --hrc-border-c: rgba(255, 255, 255, 0.18);\n  --hrc-blur: blur(12px);\n}";
 const DEV_BADGE_CSS = "/* Entwicklungs-Badge: oben mittig auf der Karte. Sichtbar nur, wenn die Karte --hrc-dev setzt (Version mit -dev).\n   Bewusste Ausnahme von \"keine festen Farben\": Der Marker soll in jedem Design und Theme gleich auffallen und lesbar sein.\n   Er steckt nie in einem Release-Build (die Version endet dann nicht auf -dev).\n   .card: Room Tile Card (Container-Einheiten), ha-card: House Status Card (feste Schriftgröße, ganz oben am Rand, damit die Kopfzeile frei bleibt). */\n.card::after,\nha-card::after {\n  content: var(--hrc-dev, none);\n  position: absolute;\n  top: 1%;\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 1;\n  max-width: 50%;\n  box-sizing: border-box;\n  padding: 0.15em 0.7em;\n  overflow: hidden;\n  border-radius: 999px;\n  background: #ffb300;\n  color: #000;\n  box-shadow: 0 0 0 1px #000;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n  line-height: 1.3;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  pointer-events: none;\n}\n.card::after {\n  font-size: calc(10 * 100cqw / 400);\n}\nha-card::after {\n  top: 0;\n  font-size: 10px;\n}";
 // Build-Kennung: BUILD_ID setzt der Build. Endet die Version auf -dev, hängt buildInfo die Kennung als +<commit> an.
@@ -104,9 +104,9 @@ const SHFD_EDITOR_INPUTS = {
  },
 };
 
-// SHFD FreshAirIQ Raumkarte | ha-card-collection | 0.10.2-dev
+// SHFD FreshAirIQ Raumkarte | ha-card-collection | 0.10.3-dev
 // Innen und Außen mit getrennten Messwert-, Farb- und Kacheleinstellungen.
-const VERSION='0.10.2-dev';
+const VERSION='0.10.3-dev';
 const BUILD=buildInfo(VERSION);
 // Sprache: Deutsch, wenn Home Assistant auf Deutsch läuft, sonst Englisch. Die deutschen Texte stehen im Code, EN (unten) enthält die englischen Entsprechungen.
 let LANG=null;
@@ -577,8 +577,54 @@ class SHFDFreshAirIQRoomCard extends HTMLElement{
  _render(){if(!this._config)return;this._renderLang=isDe();this._weatherToken++;const opened=new Set([...this.shadowRoot.querySelectorAll('details[open]')].map(d=>d.dataset.path)),card=el('ha-card');if(this._config.title){const title=el('h2','title',this._config.title),size=Number(this._config.title_font_size);if(Number.isFinite(size)&&size>=10&&size<=72)title.style.setProperty('--title-size',`${size}px`);if(validColor(this._config.title_color))title.style.setProperty('--title-color',this._config.title_color);card.append(title);}if(this._config.outdoor)card.append(this._room(this._config.outdoor,true,false,'outdoor'));if(sideConfig(this._config).show_header!==false&&(this._config.rooms||[]).length){const header=el('div','grid header indoor-grid');for(const m of INDOOR_COLUMNS)header.append(el('div','',climateColumnLabel(this._config,m.entity,m.label)));card.append(header);}(this._config.rooms||[]).forEach((r,i)=>card.append(this._room(r,false,false,`rooms/${i}`)));if(!this._config.outdoor&&!this._config.rooms?.length)card.append(el('div','empty',tr('Bitte im Editor einen Raum hinzufügen.')));const actionBackground=this._actionScopeRoom()?null:this._actionBackground();if(actionBackground)this._paintCard(card,actionBackground);this.shadowRoot.replaceChildren(el('style','',CARD_CSS+(this._appearanceCss?'\n'+this._appearanceCss:'')),card);for(const d of this.shadowRoot.querySelectorAll('details'))d.open=opened.has(d.dataset.path);this._mountWeather();}
 }
 
-const EDITOR_CSS=`.appearance-controls{min-width:0}.dependent-controls{min-width:0;border:0;padding:0;margin:0}.dependent-controls:disabled{opacity:.5}.field-row{display:flex;gap:8px;align-items:center}.field-row input{flex:1;min-width:0}.field-row button{flex:none}.color-row{grid-template-columns:44px minmax(0,1fr) auto}.field-error{font-size:12px;line-height:1.45;color:var(--error-color,#db4437);margin:6px 0}.field-error[hidden]{display:none}.value-status{margin:5px 0}.editor-validation-error{padding:10px;color:var(--error-color,#db4437)}.section-panel>summary{overflow-wrap:anywhere}legend{font-weight:500}.appearance-controls:disabled{opacity:.5}.appearance-shadow-example{display:block;white-space:normal;overflow-wrap:anywhere;font-size:12px;margin:8px 0}:host{display:block}*{box-sizing:border-box}label{display:block;margin:10px 0}input[type=text],input[type=number],select{width:100%;display:block;padding:9px;background:var(--secondary-background-color);color:var(--primary-text-color);border:1px solid var(--divider-color);border-radius:6px;font:inherit}fieldset{min-width:0;margin:14px 0;border:1px solid var(--divider-color);border-radius:8px}button{margin:5px;padding:8px;cursor:pointer}.check{display:flex;gap:8px;align-items:center}.check input{flex:none}.color-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center}input[type=color]{width:44px;height:38px;padding:0;border:0;background:none}.rule{display:grid;grid-template-columns:minmax(70px,1fr) minmax(100px,2fr) auto;gap:6px;align-items:center}.help{font-size:12px;color:var(--secondary-text-color);line-height:1.5}.error{font-size:12px;color:var(--error-color,#db4437);line-height:1.5}summary{cursor:pointer;font-weight:600;padding:10px 0}.section-panel{border-bottom:1px solid var(--divider-color);padding-bottom:8px}.color-controls{margin:0;padding:0;border:0}.color-controls:disabled{opacity:.45}.color-controls:disabled button{cursor:default}.tint-row{display:grid;grid-template-columns:minmax(0,1fr) 85px 20px;gap:10px;align-items:center}.tint-row input[type=range]{width:100%;accent-color:var(--primary-color)}`;
+const EDITOR_CSS=`.appearance-controls{min-width:0}.dependent-controls{min-width:0;border:0;padding:0;margin:0}.dependent-controls:disabled{opacity:.5}.field-row{display:flex;gap:8px;align-items:center}.field-row input{flex:1;min-width:0}.field-row button{flex:none}.color-row{grid-template-columns:44px minmax(0,1fr) auto}.field-error{font-size:12px;line-height:1.45;color:var(--error-color,#db4437);margin:6px 0}.field-error[hidden]{display:none}.value-status{margin:5px 0}.editor-validation-error{padding:10px;color:var(--error-color,#db4437)}legend{font-weight:500}.appearance-controls:disabled{opacity:.5}.appearance-shadow-example{display:block;white-space:normal;overflow-wrap:anywhere;font-size:12px;margin:8px 0}:host{display:block}*{box-sizing:border-box}label{display:block;margin:10px 0}.color-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center}input[type=color]{width:44px;height:38px;padding:0;border:0;background:none}.rule{display:grid;grid-template-columns:minmax(70px,1fr) minmax(100px,2fr) auto;gap:6px;align-items:center}.help{font-size:12px;color:var(--secondary-text-color);line-height:1.5}.error{font-size:12px;color:var(--error-color,#db4437);line-height:1.5}.color-controls{margin:0;padding:0;border:0}.color-controls:disabled{opacity:.45}.color-controls:disabled button{cursor:default}.tint-row{display:grid;grid-template-columns:minmax(0,1fr) 85px 20px;gap:10px;align-items:center}.tint-row input[type=range]{width:100%;accent-color:var(--primary-color)}
+/* Aufbau wie die Home-Assistant-Editoren (House Status Card): umrandete Bereiche, Icon links, Pfeil rechts */
+details{margin:16px 0;padding:0 16px;border:1px solid var(--outline-color,var(--divider-color));border-radius:var(--ha-border-radius-md,8px)}
+.section-panel{margin:0 0 24px}
+details[open]{padding-bottom:12px}
+summary{display:flex;align-items:center;gap:12px;min-height:48px;margin:0 -16px;padding:6px 16px;cursor:pointer;list-style:none;font-weight:500;color:var(--primary-text-color);border-radius:inherit}
+summary::-webkit-details-marker{display:none}
+summary:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
+.panel-icon{flex:none;color:var(--secondary-text-color)}
+.panel-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.panel-title,.panel-note{display:block}
+.panel-note{font-size:12px;font-weight:400;line-height:1.4;color:var(--secondary-text-color)}
+.panel-note:empty{display:none}
+.panel-chevron{flex:none;transition:transform .15s}
+details[open]>summary>.panel-chevron{transform:rotate(180deg)}
+fieldset{min-width:0;margin:16px 0;padding:0;border:0}
+legend{padding:0;color:var(--primary-text-color)}
+input[type=text],input[type=number],select{width:100%;display:block;min-height:44px;margin-top:4px;padding:9px 12px;background:var(--input-fill-color,var(--secondary-background-color));color:var(--primary-text-color);border:0;border-bottom:1px solid var(--input-idle-line-color,var(--secondary-text-color));border-radius:4px 4px 0 0;font:inherit}
+.field-row input,.color-row input{margin-top:0}
+button{margin:4px 8px 4px 0;padding:8px 14px;border:1px solid var(--primary-color);border-radius:18px;background:none;color:var(--primary-color);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+button:disabled{border-color:var(--divider-color);color:var(--disabled-text-color,var(--secondary-text-color));cursor:default}
+.field-row button,.color-row button{margin:0}
+.check{display:flex;flex-direction:row-reverse;justify-content:space-between;gap:16px;align-items:center;min-height:40px;cursor:pointer}
+.check input{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:40px;height:22px;margin:0;border-radius:11px;background:var(--switch-unchecked-track-color,var(--disabled-text-color));cursor:pointer;transition:background .15s}
+.check input::before{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--card-background-color);transition:transform .15s}
+.check input:checked{background:var(--primary-color)}
+.check input:checked::before{transform:translateX(18px)}
+@media (prefers-reduced-motion:reduce){.panel-chevron,.check input,.check input::before{transition:none}}
+.field-row,.color-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.field-row input,.color-row input[type=text]{flex:1 1 110px;width:auto;min-width:0}
+.color-row input[type=color]{flex:none}
+.field-row button,.color-row button{flex:none;padding:7px 12px;font-size:13px}
+.rule{grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:end;padding:4px 0 8px;border-bottom:1px solid var(--divider-color)}
+.rule>:nth-child(2){grid-column:1/-1;grid-row:2;margin-top:0}
+.rule>button{margin:0 0 10px;min-width:44px;min-height:44px}
+details details details{padding-left:12px;padding-right:12px}
+details details details>summary{margin:0 -12px;padding:6px 12px}
+`;
 
+// Icons der Editor-Bereiche; gleiche Themen nutzen dieselben Icons wie die House Status Card (Wetter, Kacheln, Darstellung).
+const PANEL_ICONS={
+ general:'mdi:format-title',indoor:'mdi:home-outline',outdoor:'mdi:tree-outline',appearance:'mdi:palette-outline',
+ rooms:'mdi:floor-plan','in-headings':'mdi:format-text','out-headings':'mdi:format-text','in-values':'mdi:gauge','out-values':'mdi:gauge',
+ 'in-details':'mdi:format-list-bulleted','in-tiles':'mdi:view-grid-outline','out-tiles':'mdi:view-grid-outline',
+ 'out-identity':'mdi:tag-outline','outdoor-weather':'mdi:weather-partly-cloudy','title-style':'mdi:format-color-text',
+ 'appearance-design':'mdi:theme-light-dark','appearance-spacing':'mdi:arrow-expand-horizontal','appearance-surface':'mdi:card-outline',
+ 'appearance-running':'mdi:fan','appearance-action':'mdi:format-color-fill',
+};
 class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
  constructor(){super();this.attachShadow({mode:'open'});this._open=new Set();}
  set hass(h){this._hass=h;setLang(h);if(this._config&&this._renderLang!==isDe()){this._render();return;}this._suggestions();this._refreshSummaries();}
@@ -622,7 +668,16 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
  _entityNote(id,domain){const state=this._hass.states[id];return !state?tr('Diese Entität wurde aktuell nicht gefunden. Die Zuordnung kann trotzdem gespeichert werden.'):domain==='action'&&!this._isActionSensor(id)?tr('Dieser Sensor ist kein FreshAirIQ-Aktionssensor. Die Zuordnung kann trotzdem gespeichert werden.'):['unknown','unavailable'].includes(state.state)?tr('Entität vorhanden, aktuell ohne verfügbaren Wert. Die Zuordnung bleibt erhalten.'):'';}
  _check(parent,title,checked,fn){const label=el('label','check'),input=el('input');input.type='checkbox';input.checked=checked;input.onchange=()=>{fn(input.checked);this._emit();};label.append(input,document.createTextNode(title));parent.append(label);}
  _select(parent,title,value,options,fn){const label=el('label','',title),select=el('select');for(const[key,text]of options){const option=el('option','',text);option.value=key;select.append(option);}select.value=value;select.onchange=()=>{fn(select.value);this._emit();};label.append(select);parent.append(label);}
- _panel(parent,key,title,top=false){const panel=el('details',top?'section-panel':'');panel.dataset.key=key;panel.open=this._open.has(key);panel.append(el('summary','',title));parent.append(panel);return panel;}
+ // Aufklappbereich im Stil der Home-Assistant-Editoren: Icon (nur Haupt- und Unterbereiche), Titel, Zusatzzeile, Pfeil.
+ _panel(parent,key,title,top=false){
+  const panel=el('details',top?'section-panel':''),summary=el('summary'),text=el('span','panel-text'),name=PANEL_ICONS[key];
+  const icon=(id,cls)=>{const i=el('ha-icon',cls);i.setAttribute('icon',id);i.setAttribute('aria-hidden','true');return i;};
+  panel.dataset.key=key;panel.open=this._open.has(key);
+  text.append(el('span','panel-title',title),el('span','panel-note'));
+  if(name)summary.append(icon(name,'panel-icon'));
+  summary.append(text,icon('mdi:chevron-down','panel-chevron'));panel.append(summary);parent.append(panel);return panel;
+ }
+ _panelText(panel,title,note=''){const s=panel?.querySelector('summary');if(!s)return;s.querySelector('.panel-title').textContent=title;s.querySelector('.panel-note').textContent=note;}
  _side(outdoor){return outdoor?this._config.outdoor:(this._config.indoor??={});}
  _colorRule(kind){const colors=this._side(false).colors??={};return colors[kind]??={};}
  _setSide(outdoor,path,value,input){
@@ -654,8 +709,8 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
  _valuePanel(parent,{kind:key,label,states,unit}) {
   const side=this._side(false),stateBased=!!states;
   const rule=()=>this._colorRule(key),enabled=()=>side.colors?.[key]?.enabled!==false;
-  const panel=this._panel(parent,'in-value-'+key,label),summary=panel.querySelector('summary');
-  const refresh=()=>{summary.textContent=label+tr(' — Farben ')+(enabled()?tr('an'):tr('aus'));};refresh();
+  const panel=this._panel(parent,'in-value-'+key,label);
+  const refresh=()=>{this._panelText(panel,label,enabled()?tr('Farben an'):tr('Farben aus'));};refresh();
   this._text(panel,tr('Spaltenbeschriftung'),side.column_labels?.[key],value=>{
    if(value)(side.column_labels??={})[key]=value;
    else if(side.column_labels){delete side.column_labels[key];if(!Object.keys(side.column_labels).length)delete side.column_labels;}
@@ -689,8 +744,8 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
  _outdoorColumn(parent,out,own,col,index,count) {
   const cur=()=>outdoorColumns(out)[index]||col,mut=()=>own()[index],typeOf=c=>OUTDOOR_TYPES[c.type]?c.type:'custom';
   const enabled=()=>cur().colors?.enabled===true;
-  const title=()=>{const c=cur(),t=OUTDOOR_TYPES[typeOf(c)],l=typeof c.label==='string'&&c.label.trim();return (index+1)+'. '+(l||t.label)+(l||typeOf(c)==='custom'?' ('+t.name+')':'')+tr(' — Farben ')+(enabled()?tr('an'):tr('aus'));};
-  const panel=this._panel(parent,'out-col-'+index,''),summary=panel.querySelector('summary'),refresh=()=>{summary.textContent=title();};refresh();
+  const title=()=>{const c=cur(),t=OUTDOOR_TYPES[typeOf(c)],l=typeof c.label==='string'&&c.label.trim();return (index+1)+'. '+(l||t.label)+(l||typeOf(c)==='custom'?' ('+t.name+')':'');};
+  const panel=this._panel(parent,'out-col-'+index,''),refresh=()=>this._panelText(panel,title(),enabled()?tr('Farben an'):tr('Farben aus'));refresh();
   this._select(panel,tr('Messgröße'),typeOf(cur()),Object.entries(OUTDOOR_TYPES).map(([k,v])=>[k,v.name]),value=>{
    const c=mut();if(c.type!==value){c.type=value;delete c.unit;if(c.colors)delete c.colors.ranges;}this._render();
   });
@@ -759,7 +814,7 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
  }
 
  _appearance(parent) {
-  const panel=this._panel(parent,'appearance',tr('Aussehen'),true);
+  const panel=this._panel(parent,'appearance',tr('Darstellung'),true);
   panel.append(el('p','help',tr('Gemeinsame Einstellungen für Innen und Außen. Kacheln, Abstände zwischen Kacheln und Tönung stehen getrennt unter „Innen“ und „Außen“. Gültige Änderungen aktualisieren die Vorschau direkt. Zahlen und Farben werden bei gültiger Eingabe angewendet; Texte beim Abschließen der Eingabe. Dauerhaft gespeichert wird erst mit „Speichern“ im Home-Assistant-Dialog.')));
   const designPanel=this._panel(panel,'appearance-design',tr('Design'));
   designPanel.append(el('p','help',tr('„Theme“ übernimmt Farben, Schrift und Rahmen deines Home-Assistant-Themes. „Dunkel“, „Hell“ und „Glas“ nutzen feste Farben der Kartensammlung. Standard: Theme.')));
@@ -852,8 +907,8 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
     this._colorInput(ac,label,stored===undefined?fallback:stored,(value,input)=>write(path,value===fallback?undefined:value,input),tr('Leer = normaler Hintergrund'),{resetLabel:tr('Zurücksetzen'),reset:input=>{if(commit(next=>setPath(next,path,undefined),input))this._render();}});
    }
   }
-  panel.append(el('p','help',tr('„Gesamtes Aussehen zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten. „Karte zurücksetzen“ entfernt alle Einstellungen dieser Karteninstanz und fragt vorher nach.')));
-  this._button(panel,tr('Gesamtes Aussehen zurücksetzen'),()=>{delete this._config.appearance;delete this._config.design;this._emit();this._render();});
+  panel.append(el('p','help',tr('„Gesamte Darstellung zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten. „Karte zurücksetzen“ entfernt alle Einstellungen dieser Karteninstanz und fragt vorher nach.')));
+  this._button(panel,tr('Gesamte Darstellung zurücksetzen'),()=>{delete this._config.appearance;delete this._config.design;this._emit();this._render();});
   this._button(panel,tr('Karte zurücksetzen'),()=>{
    if(!globalThis.confirm(tr('Alle Einstellungen dieser Karte entfernen? Räume, Sensoren und Darstellung werden auf die Standardwerte zurückgesetzt.')))return;
    const type=this._config.type;this._config={type};this._emit();this._render();
@@ -863,13 +918,13 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
  _refreshSummaries() {
   if(!this._config||!this.shadowRoot)return;
   const panels=[...this.shadowRoot.querySelectorAll('details[data-key]')];
-  const set=(key,title,note)=>{const p=panels.find(p=>p.dataset.key===key),summary=p?.querySelector('summary');if(summary)summary.textContent=title+(note?' — '+note:'');};
+  const set=(key,title,note)=>{this._panelText(panels.find(p=>p.dataset.key===key),title,note);};
   const title=typeof this._config.title==='string'?this._config.title.trim():'';
   set('general',tr('Kartentitel'),title||tr('ausgeblendet'));
   const rooms=this._config.rooms||[],count=rooms.length+' '+(rooms.length===1?tr('Raum'):tr('Räume'));
   set('indoor',tr('Innen'),count);set('rooms',tr('Räume'),count);
   const out=this._config.outdoor;set('outdoor',tr('Außen'),out?(out.show_room_heading===false?tr('eingerichtet, Überschrift aus'):tr('eingerichtet')):tr('nicht eingerichtet'));
-  set('appearance',tr('Aussehen'),Object.keys(this._config.appearance||{}).length||this._config.design?tr('individuell eingestellt'):tr('Standardwerte'));
+  set('appearance',tr('Darstellung'),Object.keys(this._config.appearance||{}).length||this._config.design?tr('individuell eingestellt'):tr('Standardwerte'));
   rooms.forEach((r,i)=>{
    const payload=this._hass?.states?.[r.recommendation_entity]?.attributes?.freshairiq_room_payload;
    const name=(typeof r.name==='string'&&r.name.trim())||(typeof payload?.name==='string'&&payload.name.trim())||tr('Raum ')+(i+1);
@@ -897,7 +952,7 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
    for(const[id,label]of DETAIL_DEFS.filter(d=>d[2]===group))this._check(box,label,selected.includes(id),checked=>{
     const fields=new Set(target.detail_fields??selected);if(checked)fields.add(id);else fields.delete(id);
     target.detail_fields=DETAIL_DEFS.map(d=>d[0]).filter(id=>fields.has(id));
-    const summary=panel.querySelector('summary');if(summary)summary.textContent=tr('Angezeigte Detailfelder (')+target.detail_fields.length+')';
+    this._panelText(panel,tr('Angezeigte Detailfelder (')+target.detail_fields.length+')');
    });panel.append(box);
   }
   for(const[label,list]of [[tr('Auswahl zurücksetzen'),DEFAULT_DETAILS],[tr('Alle auswählen'),DETAIL_DEFS.map(d=>d[0])],[tr('Auswahl leeren'),[]]])this._button(panel,label,()=>{target.detail_fields=[...list];this._emit();this._render();});
@@ -1032,7 +1087,6 @@ const EN={
  " sein.":".",
  " und ":" and ",
  " von ":" of ",
- " — Farben ":" — colors ",
  " — auf allen Bildschirmgrößen":" — on all screen sizes",
  "+ Außenbereich hinzufügen":"+ Add outdoor area",
  "+ Bereich hinzufügen":"+ Add range",
@@ -1073,7 +1127,7 @@ const EN={
  "Anzeigen":"Show",
  "Aufklappbare Wetterkarte anzeigen":"Show expandable weather card",
  "Ausblenden":"Hide",
- "Aussehen":"Appearance",
+ "Darstellung":"Appearance",
  "Auswahl leeren":"Clear selection",
  "Auswahl zurücksetzen":"Reset selection",
  "Automatisch":"Automatic",
@@ -1165,7 +1219,7 @@ const EN={
  "Gering":"Low",
  "Geräteklasse „Luftfeuchtigkeit“":"device class “Humidity”",
  "Geräteklasse „Temperatur“":"device class “Temperature”",
- "Gesamtes Aussehen zurücksetzen":"Reset all appearance",
+ "Gesamte Darstellung zurücksetzen":"Reset all appearance",
  "Geschlossen":"Closed",
  "Geöffnet":"Open",
  "Gilt für alle Innenräume, die unter „Räume“ keine eigenen Anzeigeeinstellungen haben. ":"Applies to all indoor rooms that have no display settings of their own under “Rooms”. ",
@@ -1357,8 +1411,6 @@ const EN={
  "Zusätzliche Messstellen (YAML-Schlüssel children) bleiben erhalten und sind weiterhin nur über YAML bearbeitbar.":"Additional measuring points (YAML key children) are kept and can still only be edited in YAML.",
  "Zusätzlicher Abstand zwischen Bereichen (px)":"Additional spacing between sections (px)",
  "Zweimal täglich":"Twice daily",
- "an":"on",
- "aus":"off",
  "ausgeblendet":"hidden",
  "eigenen Farbwert entfernen":"remove custom color value",
  "eingerichtet":"set up",
@@ -1393,7 +1445,7 @@ const EN={
  "Überschriften":"Headings",
  "“ aus, die Spalte ist aber „":"”, but the column is “",
  "“. Mit passender Messgröße stimmen Einheit und Farbgrenzen.":"”. With the matching measurement, unit and color limits fit.",
- "„Gesamtes Aussehen zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten.":"“Reset all appearance” removes the shared display settings of this card. Tiles, rooms, sensors, labels and value colors under “Indoor” and “Outdoor” are kept.",
+ "„Gesamte Darstellung zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten.":"“Reset all appearance” removes the shared display settings of this card. Tiles, rooms, sensors, labels and value colors under “Indoor” and “Outdoor” are kept.",
 };
 applyLanguage();
 
@@ -1405,6 +1457,8 @@ Object.assign(EN,{
  "Dunkel":"Dark",
  "Hell":"Light",
  "Glas":"Glass",
+ "Farben an":"Colors on",
+ "Farben aus":"Colors off",
  "Design zurücksetzen":"Reset design",
  "„Theme“ übernimmt Farben, Schrift und Rahmen deines Home-Assistant-Themes. „Dunkel“, „Hell“ und „Glas“ nutzen feste Farben der Kartensammlung. Standard: Theme.":"“Theme” takes colors, font and border from your Home Assistant theme. “Dark”, “Light” and “Glass” use fixed colors from the card collection. Default: Theme.",
  "Details sind ausgeblendet. Gespeicherte Einstellungen bleiben erhalten. Einzelne Räume können Details weiterhin ausdrücklich aktivieren.":"Details are hidden. Saved settings are kept. Individual rooms can still enable details explicitly.",
@@ -1419,7 +1473,7 @@ Object.assign(EN,{
  "Schatten des Designs":"Design shadow",
  "Leer = Farbe des Designs":"Empty = design color",
  "Eigene Farbe benötigt einen gültigen Farbwert. „Zurücksetzen“ verwendet wieder den Hintergrund des Designs. Messwertfarben bleiben unverändert; die Färbung nach Empfehlung (unten) hat Vorrang, solange sie zutrifft.":"A custom color needs a valid color value. “Reset” uses the design background again. Measurement colors stay unchanged; coloring by recommendation (below) takes precedence while it applies.",
- "„Gesamtes Aussehen zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten. „Karte zurücksetzen“ entfernt alle Einstellungen dieser Karteninstanz und fragt vorher nach.":"“Reset all appearance” removes the shared display settings of this card. Tiles, rooms, sensors, labels and measurement colors under “Indoor” and “Outdoor” are kept. “Reset card” removes all settings of this card instance and asks first.",
+ "„Gesamte Darstellung zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten. „Karte zurücksetzen“ entfernt alle Einstellungen dieser Karteninstanz und fragt vorher nach.":"“Reset all appearance” removes the shared display settings of this card. Tiles, rooms, sensors, labels and measurement colors under “Indoor” and “Outdoor” are kept. “Reset card” removes all settings of this card instance and asks first.",
  "Benötigt eine Wetterentität. Vorhersagetypen müssen von der Wetterintegration unterstützt werden. Ausgeblendete Optionen behalten ihre gespeicherten Werte.":"Requires a weather entity. Forecast types must be supported by the weather integration. Hidden options keep their stored values.",
  "Karte zurücksetzen":"Reset card",
  "Alle Einstellungen dieser Karte entfernen? Räume, Sensoren und Darstellung werden auf die Standardwerte zurückgesetzt.":"Remove all settings from this card? Rooms, sensors and appearance will be reset to their defaults.",
