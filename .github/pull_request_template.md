@@ -14,7 +14,7 @@
 
 - [ ] `docs/entwicklung/karten-howto.md` und `design-tokens.md` gelesen
 - [ ] Bestehende Bausteine und Tokens wiederverwendet
-- [ ] Keine festen Farben, Abstände oder Radien außerhalb der Tokens
+- [ ] Keine festen Farben, Abstände oder Radien außerhalb der Tokens (einzige Ausnahme: Dev-Badge)
 - [ ] Themen `dark`, `theme`, `light` und `glass` geprüft
 - [ ] Zustände normal, Hinweis, Warnung und kritisch geprüft
 - [ ] Lesbarkeit und Kontrast geprüft
@@ -27,6 +27,13 @@
 - [ ] Keine duplizierten Token-Definitionen in Karten-Styles
 - [ ] Bei Token-Änderung: `design-tokens.md` und `design-tokens.css` aktualisiert
 - [ ] Bei Token-Änderung: alle betroffenen Karten geprüft
+- [ ] `node scripts/check-tokens.mjs` ohne Fehler (`HEX`, `RISK_COLORS` und `VENT_GROUPS` stimmen mit dem CSS überein)
+
+## Version und Build
+
+- [ ] `VERSION` passt zum Stand: `-dev` nur während der Entwicklung
+- [ ] Vor dem Merge nach `main`: `-dev` entfernt und den Bot-Commit mit dem neuen `dist/` abgewartet
+- [ ] `dist/` nicht von Hand geändert
 
 ## Tests
 

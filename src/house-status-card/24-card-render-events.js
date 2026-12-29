@@ -1,6 +1,10 @@
   _render() {
     if (!this._cfg || !this._hass) return;
     if (this._drag) return;
+    if (BUILD.dev) {
+      this.style.setProperty("--hrc-dev", JSON.stringify(`DEV ${BUILD.id}`));
+      this.setAttribute("data-build", BUILD.full);
+    }
     this._lastRender = Date.now();
     const h = this._hass, c = this._cfg;
     const data = this._collect(), issues = this._issues(data), hd = this._header(), flow = this._flow(), apps = this._appliances();
@@ -33,8 +37,11 @@
     const img = IMAGE_RE.test(c.image || "") ? c.image : "";
     const dim = Math.max(0, Math.min(90, Number(c.image_dim))) / 100;
     const accent = colorOf(c.accent);
-    this.setAttribute("design", ["theme", "dark", "light", "glass"].includes(c.design) ? c.design : "theme");
-    if (accent) this.style.setProperty("--acc", accent); else this.style.removeProperty("--acc");
+    const design = ["theme", "dark", "light", "glass"].includes(c.design) ? c.design : "dark";
+    this.setAttribute("design", design);
+    if (accent) this.style.setProperty("--acc", accent);
+    else if (design === "theme") this.style.setProperty("--acc", "var(--primary-color, #2dd4bf)");
+    else this.style.removeProperty("--acc");
     const bg = img ? `<div class="bg" style="background-image:url('${img}');background-size:${c.image_size === "contain" ? "contain" : "cover"};background-position:${POSITIONS.includes(c.image_position) ? c.image_position : "center"}"></div><div class="dim" style="background:rgba(0,0,0,${dim})"></div>` : "";
     const openCls = this._expanded ? "open" : "";
     const pick = (v, list) => (list.includes(v) ? v : list[0]), num = (v, lo, hi, d) => { const n = Number(v); return v === undefined || v === "" || isNaN(n) ? d : Math.max(lo, Math.min(hi, n)); };

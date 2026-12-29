@@ -169,7 +169,10 @@
 
   _update() {
     if (!this._config || !this._hass) return;
-    this.setAttribute('mode', this._mode());
+    const design = this._mode();
+    this.setAttribute('design', design);
+    // Übergangszeit: alte card-mod-Selektoren auf [mode] weiter bedienen
+    this.setAttribute('mode', design);
     this.style.setProperty('--acc', this._accent());
     this._applyCardStyle();
     const refs = this._refs();
@@ -220,4 +223,3 @@
   _slotOf(type) {
     return Object.values(effectiveSlots(this._config)).find((x) => x && x.type === type);
   }
-
