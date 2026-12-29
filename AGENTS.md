@@ -51,7 +51,7 @@ Bei Widersprüchen gilt die How-To. Design-Tokens sind die technische Quelle fü
 
 So lassen sich lokal geladene Entwicklungsstände eindeutig erkennen:
 
-- Solange eine Karte in Entwicklung ist, endet ihre `VERSION` auf `-dev`. Room Tile Card: `src/room-tile-card/00-header.js`, z. B. `0.13.1-dev`. House Status Card: `src/house-status-card/01-constants.js`, z. B. `1.1.0-dev`.
+- Solange eine Karte in Entwicklung ist, endet ihre `VERSION` auf `-dev`. Room Tile Card: `src/room-tile-card/00-header.js`, z. B. `0.13.1-dev`. House Status Card: `src/house-status-card/01-constants.js`, z. B. `1.1.0-dev`. FreshAirIQ Raumkarte: `src/freshairiq-climate-room-card/00-header-lang.js`, z. B. `0.10.2-dev`; für sie gibt es noch keinen Release-Check, das `-dev` also von Hand prüfen.
 - Der Build hängt die Kennung des Quell-Commits an: `0.13.1-dev+5229d22` (7 Zeichen, bei lokalem Build `+local`). Sie steht im Attribut `data-build` der Karte und in der Konsolenmeldung beim Laden.
 - Nur Karten mit `-dev` zeigen oben mittig auf der Karte ein Badge "DEV <commit>". Bei der House Status Card sitzt es ganz oben am Rand, damit die Kopfzeile frei bleibt. Im Picker und im Editor gibt es kein Badge.
 - Das Badge hat feste Farben (Amber, Schwarz), damit es in jedem Design gleich auffällt und lesbar ist. Das ist die einzige Ausnahme von "keine festen Farben" im Dev-Betrieb; es steckt nie in einem Release.

@@ -127,8 +127,6 @@
  "Temperatur":"Temperature",
  "Temperaturänderung im Lüftungsvorgang":"Temperature change during the ventilation session",
  "Text zum Aufklappen":"Expand text",
- "Theme verwenden":"Use theme",
- "Theme-Rahmen verwenden":"Use theme border",
  "Theoretisches Entfeuchtungspotenzial":"Theoretical dehumidification potential",
  "Titel":"Title",
  "Titelfarbe":"Title color",

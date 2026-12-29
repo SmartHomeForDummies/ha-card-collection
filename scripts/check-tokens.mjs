@@ -73,7 +73,7 @@ for (const d of readdirSync('src', {withFileTypes: true}).filter(e => e.isDirect
 // Feste Farben in Komponenten: nur Tokens oder dokumentierte Ausnahmen (docs/entwicklung/design-tokens.md, "Bewusste Ausnahmen").
 // Geprüft werden migrierte Karten. Übersetzungen (9x) und die Editor-Ersatzwerte in 01-constants.js sind ausgenommen.
 const SCAN = {
-  'shfd-freshairiq-room-card-next': {
+  'freshairiq-climate-room-card': {
     skip: [/^9\d-/, /^01-constants\.js$/],
     allow: {
       '02-config-helpers.js': ['rgba(128, 128, 128, ${n/100})'],

@@ -1,8 +1,24 @@
 function sideConfig(config,outdoor=false){const s=config?.[outdoor?'outdoor':'indoor'];return isObj(s)?s:{};}
 function colorRule(config,kind){const c=sideConfig(config).colors?.[kind];return isObj(c)?c:{};}
+const PRUNE_DEFAULTS=Object.freeze({
+ title_font_size:20,
+ 'indoor.show_header':true,'indoor.show_room_heading':true,'indoor.show_details':true,'indoor.hide_missing_details':true,'indoor.details_label_mode':'auto','indoor.tile.tint_strength':12,
+ 'outdoor.show_header':true,'outdoor.show_room_heading':true,'outdoor.show_weather':true,'outdoor.show_forecast':true,'outdoor.forecast_type':'daily','outdoor.tile.tint_strength':12,
+ 'appearance.dividers.enabled':true,'appearance.shadow.mode':'default','appearance.action_background.scope':'card'
+});
+function pruneDefaults(c){
+ for(const[path,def]of Object.entries(PRUNE_DEFAULTS)){
+  const keys=path.split('.'),last=keys.pop(),parent=keys.reduce((v,k)=>isObj(v)?v[k]:undefined,c);
+  if(isObj(parent)&&Object.hasOwn(parent,last)&&parent[last]===def)delete parent[last];
+ }
+ const fields=c.indoor?.detail_fields;
+ if(Array.isArray(fields)&&fields.length===DEFAULT_DETAILS.length&&fields.every((f,i)=>f===DEFAULT_DETAILS[i]))delete c.indoor.detail_fields;
+ if(Array.isArray(c.outdoor?.columns))for(const col of c.outdoor.columns)if(isObj(col)&&col.decimals===1)delete col.decimals;
+}
 function pruneConfig(c){
  const walk=(o,keep)=>{for(const k of Object.keys(o)){const v=o[k];if(isObj(v)){walk(v);if(!Object.keys(v).length&&!keep?.includes(k))delete o[k];}}};
  if(!isObj(c))return c;
+ pruneDefaults(c);
  walk(c,['outdoor']);
  const cols=c.outdoor?.columns;
  if(Array.isArray(cols)){
@@ -27,7 +43,7 @@ function inkContext(){if(INK_CTX===null){const canvas=document.createElement('ca
 function el(tag,cls='',text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function validColor(v){return typeof v==='string'&&CSS.supports('color',v);}
 function tintStrength(value){const n=numeric(value);return n===null?12:Math.min(100,Math.max(0,Math.round(n)));}
-function neutralBackground(value,color){const n=tintStrength(value);if(n===0)return'transparent';const base=typeof color==='string'&&color.trim()&&validColor(color.trim())?color.trim():'var(--primary-color, #808080)';return CSS.supports('background','color-mix(in srgb, red 12%, transparent)')?`color-mix(in srgb, ${base} ${n}%, transparent)`:`rgba(128, 128, 128, ${n/100})`;}
+function neutralBackground(value,color){const n=tintStrength(value);if(n===0)return'transparent';const base=typeof color==='string'&&color.trim()&&validColor(color.trim())?color.trim():'var(--acc)';return CSS.supports('background','color-mix(in srgb, red 12%, transparent)')?`color-mix(in srgb, ${base} ${n}%, transparent)`:`rgba(128, 128, 128, ${n/100})`;}
 function stateColor(config,kind,value){const c=colorRule(config,kind),states=isObj(c.states)?c.states:{},defaults=indoorColumn(kind)?.colors||{};return Object.hasOwn(states,value)?states[value]:defaults[value]||'';}
 function rangesFor(config,kind){return colorRule(config,kind).ranges??DEFAULT_RULES[kind];}
 function rangeLimit(row){return row?.above===null?-Infinity:numeric(row?.above);}

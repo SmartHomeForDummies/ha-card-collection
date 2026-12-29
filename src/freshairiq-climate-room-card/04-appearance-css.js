@@ -57,12 +57,12 @@ function climateAppearanceCss(value) {
     rules.push(`.section+.section,.header+.section,.section+.header{margin-top:${spacing}px}.child{margin-top:${14 + spacing}px}`);
   }
   if (Object.keys(d).length) {
-    rules.push(`.section+.section,.header+.section,.section+.header,.child{border-top:${d.enabled === false || d.width === 0 ? 'none' : `${d.width ?? 1}px solid ${d.color || 'var(--divider-color,#ffffff18)'}`}}`);
+    rules.push(`.section+.section,.header+.section,.section+.header,.child{border-top:${d.enabled === false || d.width === 0 ? 'none' : `${d.width ?? 1}px solid ${d.color || 'var(--hrc-line)'}`}}`);
   }
-  if (bg.mode) card.push(`background:${bg.mode === 'custom' ? bgColor : bg.mode === 'transparent' ? 'transparent' : 'var(--ha-card-background,var(--card-background-color))'}`);
+  if (bg.mode) card.push(`background:${bg.mode === 'custom' ? bgColor : bg.mode === 'transparent' ? 'transparent' : 'var(--hrc-bg)'}`);
   if (b.radius !== undefined) card.push(`border-radius:${b.radius}px`);
   if (b.enabled !== undefined || b.width !== undefined || b.color !== undefined) {
-    card.push(`border:${b.enabled === false || b.width === 0 ? 'none' : `${b.width ?? 1}px solid ${b.color || 'var(--ha-card-border-color,var(--divider-color))'}`}`);
+    card.push(`border:${b.enabled === false || b.width === 0 ? 'none' : `${b.width ?? 1}px solid ${b.color || 'var(--hrc-border-c)'}`}`);
   }
   // "default" keeps the existing ha-card theme shadow, not the Room Card's
   // different default shadow. Presets and custom values are identical in both.

@@ -20,6 +20,8 @@ Object.assign(EN,{
  "Schatten des Designs":"Design shadow",
  "Leer = Farbe des Designs":"Empty = design color",
  "Eigene Farbe benötigt einen gültigen Farbwert. „Zurücksetzen“ verwendet wieder den Hintergrund des Designs. Messwertfarben bleiben unverändert; die Färbung nach Empfehlung (unten) hat Vorrang, solange sie zutrifft.":"A custom color needs a valid color value. “Reset” uses the design background again. Measurement colors stay unchanged; coloring by recommendation (below) takes precedence while it applies.",
+ "„Gesamtes Aussehen zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten. „Karte zurücksetzen“ entfernt alle Einstellungen dieser Karteninstanz und fragt vorher nach.":"“Reset all appearance” removes the shared display settings of this card. Tiles, rooms, sensors, labels and measurement colors under “Indoor” and “Outdoor” are kept. “Reset card” removes all settings of this card instance and asks first.",
+ "Benötigt eine Wetterentität. Vorhersagetypen müssen von der Wetterintegration unterstützt werden. Ausgeblendete Optionen behalten ihre gespeicherten Werte.":"Requires a weather entity. Forecast types must be supported by the weather integration. Hidden options keep their stored values.",
  "Karte zurücksetzen":"Reset card",
  "Alle Einstellungen dieser Karte entfernen? Räume, Sensoren und Darstellung werden auf die Standardwerte zurückgesetzt.":"Remove all settings from this card? Rooms, sensors and appearance will be reset to their defaults.",
 });
