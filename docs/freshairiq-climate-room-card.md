@@ -2,7 +2,7 @@
 
 [English](freshairiq-climate-room-card.md) · [Deutsch](de/freshairiq-climate-room-card.md)
 
-Version 0.10.2
+Version 0.10.3
 
 Room climate, ventilation recommendations, mold risk and configurable outdoor values with an integrated visual editor.
 
@@ -31,7 +31,7 @@ The card and its editor are bilingual: **German** when Home Assistant's language
 
 ## Editor structure and live preview
 
-The editor has four collapsible top-level sections. **Indoor** and **Outdoor** have the same structure:
+The editor has four collapsible top-level sections with icons, laid out like the House Status Card editor. **Indoor** and **Outdoor** have the same structure:
 
 | Position | Indoor | Outdoor |
 | --- | --- | --- |

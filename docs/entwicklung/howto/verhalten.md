@@ -45,6 +45,7 @@ Feste Werte im Code sind die Ausnahme. Sinnvolle Einstellungen werden im Editor 
 
 Die Konfiguration erfolgt über den visuellen Editor. YAML ist eine Alternative, nicht der primäre Weg.
 
+- Der Aufbau ist bei allen Karten gleich: umrandete, aufklappbare Bereiche mit Icon links und Pfeil rechts. Gleiche Themen haben das gleiche Icon, zum Beispiel Wetter `mdi:weather-partly-cloudy` und Darstellung `mdi:palette-outline`. Der Bereich für Design, Farben, Größen und Abstände heißt immer „Darstellung“ (englisch „Appearance“).
 - Der Editor zeigt Standardwerte an, speichert aber nur Abweichungen.
 - Felder werden nach Aufgabe gruppiert: Raum, Modus, Entitäten, Filter, Darstellung.
 - Nicht relevante Felder werden ausgeblendet, nicht deaktiviert.

@@ -16,7 +16,7 @@
    for(const[id,label]of DETAIL_DEFS.filter(d=>d[2]===group))this._check(box,label,selected.includes(id),checked=>{
     const fields=new Set(target.detail_fields??selected);if(checked)fields.add(id);else fields.delete(id);
     target.detail_fields=DETAIL_DEFS.map(d=>d[0]).filter(id=>fields.has(id));
-    const summary=panel.querySelector('summary');if(summary)summary.textContent=tr('Angezeigte Detailfelder (')+target.detail_fields.length+')';
+    this._panelText(panel,tr('Angezeigte Detailfelder (')+target.detail_fields.length+')');
    });panel.append(box);
   }
   for(const[label,list]of [[tr('Auswahl zurücksetzen'),DEFAULT_DETAILS],[tr('Alle auswählen'),DETAIL_DEFS.map(d=>d[0])],[tr('Auswahl leeren'),[]]])this._button(panel,label,()=>{target.detail_fields=[...list];this._emit();this._render();});

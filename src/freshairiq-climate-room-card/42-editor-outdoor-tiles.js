@@ -1,8 +1,8 @@
  _outdoorColumn(parent,out,own,col,index,count) {
   const cur=()=>outdoorColumns(out)[index]||col,mut=()=>own()[index],typeOf=c=>OUTDOOR_TYPES[c.type]?c.type:'custom';
   const enabled=()=>cur().colors?.enabled===true;
-  const title=()=>{const c=cur(),t=OUTDOOR_TYPES[typeOf(c)],l=typeof c.label==='string'&&c.label.trim();return (index+1)+'. '+(l||t.label)+(l||typeOf(c)==='custom'?' ('+t.name+')':'')+tr(' — Farben ')+(enabled()?tr('an'):tr('aus'));};
-  const panel=this._panel(parent,'out-col-'+index,''),summary=panel.querySelector('summary'),refresh=()=>{summary.textContent=title();};refresh();
+  const title=()=>{const c=cur(),t=OUTDOOR_TYPES[typeOf(c)],l=typeof c.label==='string'&&c.label.trim();return (index+1)+'. '+(l||t.label)+(l||typeOf(c)==='custom'?' ('+t.name+')':'');};
+  const panel=this._panel(parent,'out-col-'+index,''),refresh=()=>this._panelText(panel,title(),enabled()?tr('Farben an'):tr('Farben aus'));refresh();
   this._select(panel,tr('Messgröße'),typeOf(cur()),Object.entries(OUTDOOR_TYPES).map(([k,v])=>[k,v.name]),value=>{
    const c=mut();if(c.type!==value){c.type=value;delete c.unit;if(c.colors)delete c.colors.ranges;}this._render();
   });

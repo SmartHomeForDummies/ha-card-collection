@@ -16,8 +16,8 @@
  _valuePanel(parent,{kind:key,label,states,unit}) {
   const side=this._side(false),stateBased=!!states;
   const rule=()=>this._colorRule(key),enabled=()=>side.colors?.[key]?.enabled!==false;
-  const panel=this._panel(parent,'in-value-'+key,label),summary=panel.querySelector('summary');
-  const refresh=()=>{summary.textContent=label+tr(' — Farben ')+(enabled()?tr('an'):tr('aus'));};refresh();
+  const panel=this._panel(parent,'in-value-'+key,label);
+  const refresh=()=>{this._panelText(panel,label,enabled()?tr('Farben an'):tr('Farben aus'));};refresh();
   this._text(panel,tr('Spaltenbeschriftung'),side.column_labels?.[key],value=>{
    if(value)(side.column_labels??={})[key]=value;
    else if(side.column_labels){delete side.column_labels[key];if(!Object.keys(side.column_labels).length)delete side.column_labels;}

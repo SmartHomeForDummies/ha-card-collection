@@ -164,8 +164,6 @@
  "Zusätzliche Messstellen (YAML-Schlüssel children) bleiben erhalten und sind weiterhin nur über YAML bearbeitbar.":"Additional measuring points (YAML key children) are kept and can still only be edited in YAML.",
  "Zusätzlicher Abstand zwischen Bereichen (px)":"Additional spacing between sections (px)",
  "Zweimal täglich":"Twice daily",
- "an":"on",
- "aus":"off",
  "ausgeblendet":"hidden",
  "eigenen Farbwert entfernen":"remove custom color value",
  "eingerichtet":"set up",
@@ -200,6 +198,6 @@
  "Überschriften":"Headings",
  "“ aus, die Spalte ist aber „":"”, but the column is “",
  "“. Mit passender Messgröße stimmen Einheit und Farbgrenzen.":"”. With the matching measurement, unit and color limits fit.",
- "„Gesamtes Aussehen zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten.":"“Reset all appearance” removes the shared display settings of this card. Tiles, rooms, sensors, labels and value colors under “Indoor” and “Outdoor” are kept.",
+ "„Gesamte Darstellung zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten.":"“Reset all appearance” removes the shared display settings of this card. Tiles, rooms, sensors, labels and value colors under “Indoor” and “Outdoor” are kept.",
 };
 applyLanguage();

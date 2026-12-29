@@ -2,7 +2,7 @@
 
 [English](../freshairiq-climate-room-card.md) · [Deutsch](freshairiq-climate-room-card.md)
 
-Version 0.10.2
+Version 0.10.3
 
 Raumklima, Lüftungsempfehlung, Schimmelrisiko und frei konfigurierbare Außenwerte mit integriertem visuellem Editor.
 
@@ -31,7 +31,7 @@ Karte und Editor sind zweisprachig: **Deutsch**, wenn die Sprache von Home Assis
 
 ## Editorstruktur und direkte Vorschau
 
-Der Editor hat vier aufklappbare Hauptbereiche. **Innen** und **Außen** sind gleich aufgebaut:
+Der Editor hat vier aufklappbare Hauptbereiche mit Icon, aufgebaut wie bei der House Status Card. **Innen** und **Außen** sind gleich aufgebaut:
 
 | Position | Innen | Außen |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Der Editor hat vier aufklappbare Hauptbereiche. **Innen** und **Außen** sind gl
 | 4 | Details (aufklappbare Raumdetails) | Wetter |
 | 5 | Kacheln | Kacheln |
 
-Die beiden anderen Bereiche sind **Kartentitel** (Titel, Schriftgröße, Farbe) und **Aussehen** (Design, Abstände, Trennlinien, Kartenfläche, Rahmen, Schatten und Hintergrund nach Empfehlung). Zugeklappte Überschriften zeigen Zusammenfassungen, etwa die Raumanzahl oder „individuell eingestellt“.
+Die beiden anderen Bereiche sind **Kartentitel** (Titel, Schriftgröße, Farbe) und **Darstellung** (Design, Abstände, Trennlinien, Kartenfläche, Rahmen, Schatten und Hintergrund nach Empfehlung). Zugeklappte Überschriften zeigen Zusammenfassungen, etwa die Raumanzahl oder „individuell eingestellt“.
 
 Gültige Änderungen aktualisieren die Vorschau sofort. Zahlen und Farben werden während der Eingabe angewendet; Textfelder, Entitäts-IDs und Bereichsgrenzen beim Verlassen des Feldes; Schalter und Listen unmittelbar. Dauerhaft gespeichert wird die Karte erst mit **Speichern** im Home-Assistant-Dialog. Ungültige oder unvollständige Eingaben zeigen einen Hinweis am Feld und ersetzen nicht den letzten gültigen Wert. Das Öffnen des Editors schreibt nie Standardwerte in deine Konfiguration. Beim Ändern speichert der Editor nur Abweichungen: Ein Wert, der dem Standard entspricht, steht danach nicht mehr in der YAML. Ausnahmen je Raum bleiben immer erhalten.
 
@@ -54,7 +54,7 @@ Kleine Schaltflächen neben einem Feld folgen einer Regel:
 - **Zurücksetzen** stellt den automatischen, den Design- oder den Standardwert des Feldes wieder her (zum Beispiel die Standard-Schriftgröße oder die Standardfarbe eines Zustands).
 - **Leeren** entfernt einen Wert ohne Standard: Sensoren, den Kartentitel und die Farbe eines Farbbereichs (leere Farbe = neutrale Kachel).
 
-Gruppenschaltflächen nennen ihren Umfang: **Farben zurücksetzen**, **Abstände zurücksetzen**, **Kacheln zurücksetzen**, **Beschriftungen zurücksetzen**, **Spalten zurücksetzen**, **Abweichungen zurücksetzen** (nur die Anzeige-Ausnahmen eines Raums), **Design zurücksetzen** (zurück auf „Theme“) und **Gesamtes Aussehen zurücksetzen** (`appearance` und `design`). **Karte zurücksetzen** entfernt nach einer Rückfrage alle Einstellungen dieser Karte, auch Räume und Sensoren. Hinzufügen beginnt mit „+“ (**+ Raum hinzufügen**, **+ Spalte hinzufügen**, **+ Bereich hinzufügen**), Entfernen heißt **Raum entfernen**, **Spalte entfernen**, **Außenbereich entfernen**.
+Gruppenschaltflächen nennen ihren Umfang: **Farben zurücksetzen**, **Abstände zurücksetzen**, **Kacheln zurücksetzen**, **Beschriftungen zurücksetzen**, **Spalten zurücksetzen**, **Abweichungen zurücksetzen** (nur die Anzeige-Ausnahmen eines Raums), **Design zurücksetzen** (zurück auf „Theme“) und **Gesamte Darstellung zurücksetzen** (`appearance` und `design`). **Karte zurücksetzen** entfernt nach einer Rückfrage alle Einstellungen dieser Karte, auch Räume und Sensoren. Hinzufügen beginnt mit „+“ (**+ Raum hinzufügen**, **+ Spalte hinzufügen**, **+ Bereich hinzufügen**), Entfernen heißt **Raum entfernen**, **Spalte entfernen**, **Außenbereich entfernen**.
 
 ## Räume und Karten-Optionen
 
@@ -239,7 +239,7 @@ outdoor:
 
 Es gibt keine feste Kachelhöhe: Sie ergibt sich aus der Texthöhe plus zweimal dem vertikalen Innenabstand, und alle Kacheln einer Zeile übernehmen die Höhe der höchsten. Die Standardwerte sind responsiv (Schrift 14 px / Innenabstand 9 px, schmale Ansicht bis 380 CSS-px: 12 px / 8 px); ausdrücklich gesetzte Werte gelten bei jeder Breite unverändert. Sehr kleine Schriften bleiben schwer les- und antippbar. Bei hoher Tönungsstärke die Lesbarkeit des Textes prüfen.
 
-## Aussehen
+## Darstellung
 
 ### Design
 
@@ -261,7 +261,7 @@ rooms:
 
 Ohne Angabe oder bei einem unbekannten Wert gilt `theme`; der Editor speichert den Standard nicht. Im Design `theme` folgen auch die Messwertfarben deinem Theme: Grün `--success-color`, Gelb `--warning-color`, Rot `--error-color`, Blau `--info-color`; Orange ist eine Mischung aus Warn- und Fehlerfarbe. In den drei festen Designs sind es Pastelltöne. In der YAML können diese Farben als `var(--hrc-v-green)` und ähnlich erscheinen; so passen sie sich beim Wechsel des Designs an.
 
-Pfad: **Aussehen → Design → Farbwelt**. Einstellungen unter `appearance` haben Vorrang vor dem Design.
+Pfad: **Darstellung → Design → Farbwelt**. Einstellungen unter `appearance` haben Vorrang vor dem Design.
 
 ### Kartenfläche, Rahmen und Schatten
 
@@ -292,11 +292,11 @@ appearance:
       wait: "#FFF3C4"
 ```
 
-Standard: `ventilate` im Rot und `close` im Orange des Designs; jede andere Empfehlung behält den normalen Hintergrund. Ein leerer Wert (`""`) schaltet einen Standard ab. `scope: card` färbt die ganze Karte; bei mehreren Räumen gilt die wichtigste Empfehlung (Lüften, Vollständig öffnen, Indirekt lüften, Zum Kühlen lüften, Schließen, Weiterlüften, Nicht lüften, Sensor prüfen, Nur beobachten, Warten, In Ordnung). Textfarbe, Sekundärtext und Trennlinien passen sich automatisch an. `scope: room` färbt nur den Hintergrund des jeweiligen Raums. Pfad: **Aussehen → Hintergrund nach Empfehlung** (Auswahl **Bereich der Färbung**). Die Färbung hat Vorrang vor dem konfigurierten Kartenhintergrund, solange sie zutrifft.
+Standard: `ventilate` im Rot und `close` im Orange des Designs; jede andere Empfehlung behält den normalen Hintergrund. Ein leerer Wert (`""`) schaltet einen Standard ab. `scope: card` färbt die ganze Karte; bei mehreren Räumen gilt die wichtigste Empfehlung (Lüften, Vollständig öffnen, Indirekt lüften, Zum Kühlen lüften, Schließen, Weiterlüften, Nicht lüften, Sensor prüfen, Nur beobachten, Warten, In Ordnung). Textfarbe, Sekundärtext und Trennlinien passen sich automatisch an. `scope: room` färbt nur den Hintergrund des jeweiligen Raums. Pfad: **Darstellung → Hintergrund nach Empfehlung** (Auswahl **Bereich der Färbung**). Die Färbung hat Vorrang vor dem konfigurierten Kartenhintergrund, solange sie zutrifft.
 
 ### Laufende Lüftung
 
-Während einer Lüftung (`active`) pulsiert die Empfehlungskachel, ein Balken zeigt den Fortschritt bis zur empfohlenen Dauer, die Restzeit steht in der Raumzeile. Abschaltbar mit `appearance.ventilation_indicator: false` (Editor: **Aussehen → Laufende Lüftung anzeigen**). Bei reduzierter Bewegung in den Systemeinstellungen entfällt das Pulsieren.
+Während einer Lüftung (`active`) pulsiert die Empfehlungskachel, ein Balken zeigt den Fortschritt bis zur empfohlenen Dauer, die Restzeit steht in der Raumzeile. Abschaltbar mit `appearance.ventilation_indicator: false` (Editor: **Darstellung → Laufende Lüftung anzeigen**). Bei reduzierter Bewegung in den Systemeinstellungen entfällt das Pulsieren.
 
 ## Vollständiges Beispiel
 

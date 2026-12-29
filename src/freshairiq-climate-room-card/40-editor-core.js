@@ -1,3 +1,12 @@
+// Icons der Editor-Bereiche; gleiche Themen nutzen dieselben Icons wie die House Status Card (Wetter, Kacheln, Darstellung).
+const PANEL_ICONS={
+ general:'mdi:format-title',indoor:'mdi:home-outline',outdoor:'mdi:tree-outline',appearance:'mdi:palette-outline',
+ rooms:'mdi:floor-plan','in-headings':'mdi:format-text','out-headings':'mdi:format-text','in-values':'mdi:gauge','out-values':'mdi:gauge',
+ 'in-details':'mdi:format-list-bulleted','in-tiles':'mdi:view-grid-outline','out-tiles':'mdi:view-grid-outline',
+ 'out-identity':'mdi:tag-outline','outdoor-weather':'mdi:weather-partly-cloudy','title-style':'mdi:format-color-text',
+ 'appearance-design':'mdi:theme-light-dark','appearance-spacing':'mdi:arrow-expand-horizontal','appearance-surface':'mdi:card-outline',
+ 'appearance-running':'mdi:fan','appearance-action':'mdi:format-color-fill',
+};
 class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
  constructor(){super();this.attachShadow({mode:'open'});this._open=new Set();}
  set hass(h){this._hass=h;setLang(h);if(this._config&&this._renderLang!==isDe()){this._render();return;}this._suggestions();this._refreshSummaries();}
@@ -41,7 +50,16 @@ class SHFDFreshAirIQRoomCardEditor extends HTMLElement{
  _entityNote(id,domain){const state=this._hass.states[id];return !state?tr('Diese Entität wurde aktuell nicht gefunden. Die Zuordnung kann trotzdem gespeichert werden.'):domain==='action'&&!this._isActionSensor(id)?tr('Dieser Sensor ist kein FreshAirIQ-Aktionssensor. Die Zuordnung kann trotzdem gespeichert werden.'):['unknown','unavailable'].includes(state.state)?tr('Entität vorhanden, aktuell ohne verfügbaren Wert. Die Zuordnung bleibt erhalten.'):'';}
  _check(parent,title,checked,fn){const label=el('label','check'),input=el('input');input.type='checkbox';input.checked=checked;input.onchange=()=>{fn(input.checked);this._emit();};label.append(input,document.createTextNode(title));parent.append(label);}
  _select(parent,title,value,options,fn){const label=el('label','',title),select=el('select');for(const[key,text]of options){const option=el('option','',text);option.value=key;select.append(option);}select.value=value;select.onchange=()=>{fn(select.value);this._emit();};label.append(select);parent.append(label);}
- _panel(parent,key,title,top=false){const panel=el('details',top?'section-panel':'');panel.dataset.key=key;panel.open=this._open.has(key);panel.append(el('summary','',title));parent.append(panel);return panel;}
+ // Aufklappbereich im Stil der Home-Assistant-Editoren: Icon (nur Haupt- und Unterbereiche), Titel, Zusatzzeile, Pfeil.
+ _panel(parent,key,title,top=false){
+  const panel=el('details',top?'section-panel':''),summary=el('summary'),text=el('span','panel-text'),name=PANEL_ICONS[key];
+  const icon=(id,cls)=>{const i=el('ha-icon',cls);i.setAttribute('icon',id);i.setAttribute('aria-hidden','true');return i;};
+  panel.dataset.key=key;panel.open=this._open.has(key);
+  text.append(el('span','panel-title',title),el('span','panel-note'));
+  if(name)summary.append(icon(name,'panel-icon'));
+  summary.append(text,icon('mdi:chevron-down','panel-chevron'));panel.append(summary);parent.append(panel);return panel;
+ }
+ _panelText(panel,title,note=''){const s=panel?.querySelector('summary');if(!s)return;s.querySelector('.panel-title').textContent=title;s.querySelector('.panel-note').textContent=note;}
  _side(outdoor){return outdoor?this._config.outdoor:(this._config.indoor??={});}
  _colorRule(kind){const colors=this._side(false).colors??={};return colors[kind]??={};}
  _setSide(outdoor,path,value,input){

@@ -1,5 +1,5 @@
  _appearance(parent) {
-  const panel=this._panel(parent,'appearance',tr('Aussehen'),true);
+  const panel=this._panel(parent,'appearance',tr('Darstellung'),true);
   panel.append(el('p','help',tr('Gemeinsame Einstellungen für Innen und Außen. Kacheln, Abstände zwischen Kacheln und Tönung stehen getrennt unter „Innen“ und „Außen“. Gültige Änderungen aktualisieren die Vorschau direkt. Zahlen und Farben werden bei gültiger Eingabe angewendet; Texte beim Abschließen der Eingabe. Dauerhaft gespeichert wird erst mit „Speichern“ im Home-Assistant-Dialog.')));
   const designPanel=this._panel(panel,'appearance-design',tr('Design'));
   designPanel.append(el('p','help',tr('„Theme“ übernimmt Farben, Schrift und Rahmen deines Home-Assistant-Themes. „Dunkel“, „Hell“ und „Glas“ nutzen feste Farben der Kartensammlung. Standard: Theme.')));
@@ -92,8 +92,8 @@
     this._colorInput(ac,label,stored===undefined?fallback:stored,(value,input)=>write(path,value===fallback?undefined:value,input),tr('Leer = normaler Hintergrund'),{resetLabel:tr('Zurücksetzen'),reset:input=>{if(commit(next=>setPath(next,path,undefined),input))this._render();}});
    }
   }
-  panel.append(el('p','help',tr('„Gesamtes Aussehen zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten. „Karte zurücksetzen“ entfernt alle Einstellungen dieser Karteninstanz und fragt vorher nach.')));
-  this._button(panel,tr('Gesamtes Aussehen zurücksetzen'),()=>{delete this._config.appearance;delete this._config.design;this._emit();this._render();});
+  panel.append(el('p','help',tr('„Gesamte Darstellung zurücksetzen“ entfernt die gemeinsamen Darstellungseinstellungen dieser Karte. Kacheln, Räume, Sensoren, Beschriftungen und Messwertfarben unter „Innen“ und „Außen“ bleiben erhalten. „Karte zurücksetzen“ entfernt alle Einstellungen dieser Karteninstanz und fragt vorher nach.')));
+  this._button(panel,tr('Gesamte Darstellung zurücksetzen'),()=>{delete this._config.appearance;delete this._config.design;this._emit();this._render();});
   this._button(panel,tr('Karte zurücksetzen'),()=>{
    if(!globalThis.confirm(tr('Alle Einstellungen dieser Karte entfernen? Räume, Sensoren und Darstellung werden auf die Standardwerte zurückgesetzt.')))return;
    const type=this._config.type;this._config={type};this._emit();this._render();
