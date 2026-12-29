@@ -10,7 +10,7 @@
  }
  _detailFields(parent,target,key,selected) {
   const panel=this._panel(parent,key,tr('Angezeigte Detailfelder (')+DETAIL_DEFS.filter(d=>selected.includes(d[0])).length+')');
-  panel.append(el('p','help',tr('Nullwerte bleiben sichtbar. Sitzungswerte benötigen eine aktive Lüftung; CO₂ benötigt eine verfügbare Messung. Eine leere Auswahl erzeugt keinen aufklappbaren Detailbereich.')));
+  panel.append(el('p','help',tr('Nullwerte bleiben sichtbar. Sitzungswerte benötigen eine aktive Lüftung; CO₂, VOC und Feinstaub benötigen eine verfügbare Messung. Eine leere Auswahl erzeugt keinen aufklappbaren Detailbereich.')));
   for(const group of new Set(DETAIL_DEFS.map(d=>d[2]))) {
    const box=el('fieldset');box.append(el('legend','',group));
    for(const[id,label]of DETAIL_DEFS.filter(d=>d[2]===group))this._check(box,label,selected.includes(id),checked=>{

@@ -2,7 +2,7 @@
 
 [English](../freshairiq-climate-room-card.md) · [Deutsch](freshairiq-climate-room-card.md)
 
-Version 0.10.3
+Version 0.11.0
 
 Raumklima, Lüftungsempfehlung, Schimmelrisiko und frei konfigurierbare Außenwerte mit integriertem visuellem Editor.
 
@@ -92,9 +92,19 @@ Schlüssel unter `indoor` gelten für alle Innenräume, solange ein Raum sie nic
 | `details` | `Details` |
 | `auto_hide_empty` | Wie `auto`; zusätzlich entfällt die Ersatz-Namenszeile, wenn keine Details anzeigbar sind und die Überschrift ausgeblendet ist |
 
-Details sind gruppiert (Raumklima, Lüftung & Prognose, Fenster & Lüftungsvorgang, Feuchtequellen, Datenqualität & Lernen); Überschriften erscheinen ab zwei sichtbaren Gruppen. Ein Klick auf einen Wert öffnet den Verlauf. Die Entität stammt aus dem Payload (`<feld>_entity_id`), einem eigenen Raumsensor oder aus dem Gerät des Aktionssensors; Fensterkontakte zeigen ihren Status rechts. Der Öffnungszustand ist nicht klickbar.
+Details sind gruppiert (Raumklima, Lüftung & Prognose, Fenster & Lüftungsvorgang, Feuchtequellen, Datenqualität & Lernen); Überschriften erscheinen ab zwei sichtbaren Gruppen. Ein Klick auf einen Wert öffnet den Verlauf. Die Entität stammt aus dem Payload (`<feld>_entity_id`), einem eigenen Raumsensor, ab FreshAirIQ 1.1.1 aus den dort eingerichteten Sensoren (Temperatur, relative Feuchte, CO₂, VOC, Feinstaub; nur bei genau einem Sensor je Messgröße) oder aus dem Gerät des Aktionssensors; Fensterkontakte zeigen ihren Status rechts. Der Öffnungszustand ist nicht klickbar.
 
-Standard-Detailfelder: `reason`, `humidity`, `delta_g_m3`, `surface_rh`, `opening_state`, `measurement_frame_reason`. Nullwerte bleiben sichtbar; Sitzungsfelder benötigen eine aktive Lüftung, CO₂ eine verfügbare Messung.
+Standard-Detailfelder: `reason`, `humidity`, `delta_g_m3`, `surface_rh`, `opening_state`, `measurement_frame_reason`. Nullwerte bleiben sichtbar; Sitzungsfelder benötigen eine aktive Lüftung; CO₂, VOC und Feinstaub eine verfügbare Messung.
+
+Diese Felder sind zunächst ausgeschaltet und brauchen die passenden Daten im Payload:
+
+| Feld | Zeigt | Sichtbar |
+| --- | --- | --- |
+| `goal_state` | Lüftungsziele: Istwert, Ziel und Stand für Feuchte, CO₂ und Temperatur | bei mindestens einem aktiven Ziel |
+| `forecast_optimal_close_in_min` | Voraussichtliche Lüftungsdauer | vor dem Lüften, wenn Lüften sinnvoll ist |
+| `post_close_stabilization` | Ergebnis der letzten Lüftung: bis zum Schließen entfernte Feuchte und wie viel davon kurz danach noch entfernt ist | einige Minuten nach dem Schließen |
+| `ventilation_blocked` | Lüften eingeschränkt wegen Pollen oder Feinstaub außen | nur bei überschrittenem Grenzwert |
+| `voc`, `pm25` | VOC und Feinstaub im Raum | bei verfügbarer Messung |
 
 ```yaml
 indoor:
@@ -296,7 +306,7 @@ Standard: `ventilate` im Rot und `close` im Orange des Designs; jede andere Empf
 
 ### Laufende Lüftung
 
-Während einer Lüftung (`active`) pulsiert die Empfehlungskachel, ein Balken zeigt den Fortschritt bis zur empfohlenen Dauer, die Restzeit steht in der Raumzeile. Abschaltbar mit `appearance.ventilation_indicator: false` (Editor: **Darstellung → Laufende Lüftung anzeigen**). Bei reduzierter Bewegung in den Systemeinstellungen entfällt das Pulsieren.
+Während einer Lüftung (`active`) pulsiert die Empfehlungskachel, ein Balken zeigt den Fortschritt bis zur empfohlenen Dauer, die Restzeit steht in der Raumzeile. Die Restzeit kommt direkt von FreshAirIQ (Payload-Feld `time_state`); ist der Plan abgelaufen, steht dort die bisherige Dauer. Ältere FreshAirIQ-Versionen ohne dieses Feld: empfohlene Dauer minus Laufzeit. Abschaltbar mit `appearance.ventilation_indicator: false` (Editor: **Darstellung → Laufende Lüftung anzeigen**). Bei reduzierter Bewegung in den Systemeinstellungen entfällt das Pulsieren.
 
 ## Vollständiges Beispiel
 
@@ -369,6 +379,6 @@ Individuelle Farben aus den entfernten Schlüsseln lassen sich nur von Hand übe
 - **Falsche Version nach einem Update**: Die tatsächlich von der Ressource geladene Datei ersetzen, den Versionsparameter der Ressource ändern und die Seite vollständig neu laden. Nur `ha-card-collection.js` laden, nie eine zweite Kartenkopie.
 - **Fehlermeldung zu einer veralteten Option**: siehe [Umstieg von 0.6.0](#umstieg-von-060).
 - **Fehlende Werte**: Aktionssensor, Payload und eigene Sensoren prüfen. Fehlendes Wetter: Entität, Integration und Vorhersagetyp prüfen.
-- **Klick auf einen Wert** öffnet die Detailansicht seiner Quelle: den Aktionssensor bei Payload-Werten, den eigenen Sensor, wenn du einen zugeordnet hast. Payload-Werte öffnen nicht den Verlauf eines separaten Sensors.
+- **Klick auf einen Wert** öffnet die Detailansicht seiner Quelle: deinen eigenen Sensor, wenn du einen zugeordnet hast, sonst den passenden Sensor aus FreshAirIQ. Gibt es keinen eindeutigen, öffnen Kacheln den Aktionssensor und Detailwerte sind nicht klickbar.
 - **Unterschiedliche Höhen zwischen Räumen** sind bei inhaltsabhängiger Höhe gewollt; Kacheln derselben Zeile bleiben gleich hoch.
 - **Namen bleiben sichtbar**: `show_room_heading` und `details_label_mode` (innen) beziehungsweise `outdoor.show_room_heading` (außen) prüfen.

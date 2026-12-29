@@ -32,15 +32,20 @@ const OUT_DEFAULTS={...DEFAULT_RULES,temperature:[{above:null,color:V('blue')},{
 const DETAIL_DEFS=[
  ['reason','Begründung der Empfehlung','Empfehlung & Raumklima','text'],
  ['house_aligned_action','Hausabgestimmte Empfehlung','Empfehlung & Raumklima','action'],
+ ['ventilation_blocked','Lüften eingeschränkt','Empfehlung & Raumklima','blocked','',p=>p.pollen_blocked===true||p.outdoor_pm25_blocked===true],
  ['mould_level','Schimmelrisiko','Empfehlung & Raumklima','risk'],
  ['temperature','Temperatur','Empfehlung & Raumklima','number','°C'],
  ['humidity','Relative Luftfeuchtigkeit','Empfehlung & Raumklima','number','%'],
  ['absolute_humidity','Absolute Feuchte','Empfehlung & Raumklima','number','g/m³'],
  ['co2','CO₂-Konzentration','Empfehlung & Raumklima','integer','ppm',p=>p.co2_available===true],
+ ['voc','VOC-Konzentration','Empfehlung & Raumklima','voc','',p=>p.voc_available===true],
+ ['pm25','Feinstaub (PM2,5)','Empfehlung & Raumklima','number','µg/m³',p=>p.pm25_available===true],
  ['surface_rh','Berechnete Oberflächenfeuchtigkeit','Empfehlung & Raumklima','number','%'],
  ['reference_humidity','Absolute Referenzfeuchtigkeit','Empfehlung & Raumklima','number','g/m³'],
  ['delta_g_m3','Feuchteunterschied zur Referenz','Empfehlung & Raumklima','number','g/m³'],
  ['humidity_trend_pct_h','Feuchtigkeitstrend','Empfehlung & Raumklima','number','Prozentpunkte/h'],
+ ['goal_state','Lüftungsziele','Lüftung & Prognose','goals'],
+ ['forecast_optimal_close_in_min','Voraussichtliche Lüftungsdauer','Lüftung & Prognose','integer','min',p=>p.active!==true&&(p.ventilation_candidate===true||p.cooling_candidate===true)&&numeric(p.forecast_optimal_close_in_min)>0],
  ['theoretical_potential_ml','Theoretisches Entfeuchtungspotenzial','Lüftung & Prognose','number','ml'],
  ['realistic_potential_ml','Realistisches Entfeuchtungspotenzial','Lüftung & Prognose','number','ml'],
  ['potential_ml','Feuchtepotenzial','Lüftung & Prognose','integer','ml'],
@@ -64,6 +69,7 @@ const DETAIL_DEFS=[
  ['session_recommended_duration_min','Empfohlene Lüftungsdauer','Fenster & Lüftungsvorgang','number','min',p=>p.active===true],
  ['temperature_change_c','Temperaturänderung im Lüftungsvorgang','Fenster & Lüftungsvorgang','number','°C',p=>p.active===true],
  ['result_ml','Feuchtebilanz der Lüftung','Fenster & Lüftungsvorgang','integer','ml'],
+ ['post_close_stabilization','Ergebnis der letzten Lüftung','Fenster & Lüftungsvorgang','outcome'],
  ['minutes_since_last_ventilation','Zeit seit der letzten Lüftung','Fenster & Lüftungsvorgang','duration'],
  ['moisture_source_active','Feuchtequelle aktiv','Luftqualität & Feuchtequellen','boolean'],
  ['moisture_source_message','Hinweis zur Feuchtequelle','Luftqualität & Feuchtequellen','text'],
@@ -77,6 +83,9 @@ const DETAIL_DEFS=[
  ['learning_samples','Lernmessungen','Datenqualität & Lernen','integer']
 ];
 const OWN_SENSOR_KEYS={humidity:'humidity_entity',temperature:'temperature_entity',absolute_humidity:'absolute_humidity_entity'};
+// Messgrößen, deren Sensor FreshAirIQ ab 1.1.1 in external_sensor_entity_ids nennt (nur Werte ohne eigene Umrechnung).
+const EXTERNAL_SENSOR_FIELDS=['temperature','humidity','co2','voc','pm25'];
+const GOALS={humidity:{name:'Relative Luftfeuchtigkeit',unit:'%',digits:0},co2:{name:'CO₂-Konzentration',unit:'ppm',digits:0},temperature:{name:'Temperatur',unit:'°C',digits:1}};
 const DETAIL_ENTITY_KEYS={moisture_source_active:'moisture_source'};
 const DEFAULT_DETAILS=['reason','humidity','delta_g_m3','surface_rh','opening_state','measurement_frame_reason'];
 const clone=x=>structuredClone(x),norm=x=>String(x??'').trim().toLowerCase().replace(/[ -]+/g,'_');

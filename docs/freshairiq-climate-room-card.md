@@ -2,7 +2,7 @@
 
 [English](freshairiq-climate-room-card.md) · [Deutsch](de/freshairiq-climate-room-card.md)
 
-Version 0.10.3
+Version 0.11.0
 
 Room climate, ventilation recommendations, mold risk and configurable outdoor values with an integrated visual editor.
 
@@ -92,9 +92,19 @@ Keys under `indoor` apply to all indoor rooms unless a room overrides them; `out
 | `details` | `Details` |
 | `auto_hide_empty` | Like `auto`; additionally no fallback name row if no details can be shown and the heading is hidden |
 
-Details are grouped (room climate, ventilation & forecast, window & ventilation event, moisture sources, data quality & learning); headings appear from two visible groups. Clicking a value opens its history. The entity comes from the payload (`<field>_entity_id`), a room's own sensor or the action sensor's device; window contacts show their state on the right. The opening state is not clickable.
+Details are grouped (room climate, ventilation & forecast, window & ventilation event, moisture sources, data quality & learning); headings appear from two visible groups. Clicking a value opens its history. The entity comes from the payload (`<field>_entity_id`), a room's own sensor, from FreshAirIQ 1.1.1 on the sensors configured there (temperature, relative humidity, CO₂, VOC, particulate matter; only with exactly one sensor per measurement) or the action sensor's device; window contacts show their state on the right. The opening state is not clickable.
 
-Default detail fields: `reason`, `humidity`, `delta_g_m3`, `surface_rh`, `opening_state`, `measurement_frame_reason`. Zero values stay visible; session fields need an active ventilation, CO₂ needs an available measurement.
+Default detail fields: `reason`, `humidity`, `delta_g_m3`, `surface_rh`, `opening_state`, `measurement_frame_reason`. Zero values stay visible; session fields need an active ventilation; CO₂, VOC and particulate matter need an available measurement.
+
+These fields are off at first and need the matching data in the payload:
+
+| Field | Shows | Visible |
+| --- | --- | --- |
+| `goal_state` | Ventilation goals: current value, target and status for humidity, CO₂ and temperature | with at least one active goal |
+| `forecast_optimal_close_in_min` | Expected ventilation time | before ventilating, if ventilation makes sense |
+| `post_close_stabilization` | Result of the last ventilation: moisture removed until closing and how much of it is still removed shortly after | a few minutes after closing |
+| `ventilation_blocked` | Ventilation restricted by pollen or outdoor particulate matter | only when the limit is exceeded |
+| `voc`, `pm25` | VOC and particulate matter in the room | with an available measurement |
 
 ```yaml
 indoor:
@@ -296,7 +306,7 @@ Defaults: `ventilate` uses the red and `close` the orange of the design; every o
 
 ### Running ventilation
 
-During ventilation (`active`) the recommendation tile pulses, a bar shows progress towards the recommended duration, and the time left appears in the room line. Switch off with `appearance.ventilation_indicator: false` (editor: **Appearance → Show ventilation in progress**). The pulse is skipped when reduced motion is set in the system.
+During ventilation (`active`) the recommendation tile pulses, a bar shows progress towards the recommended duration, and the time left appears in the room line. The time left comes directly from FreshAirIQ (payload field `time_state`); once the plan is over, the elapsed time is shown. Older FreshAirIQ versions without this field: recommended duration minus elapsed time. Switch off with `appearance.ventilation_indicator: false` (editor: **Appearance → Show ventilation in progress**). The pulse is skipped when reduced motion is set in the system.
 
 ## Full example
 
@@ -369,6 +379,6 @@ Individual colors from the removed keys can only be taken over manually. The edi
 - **Wrong version after an update**: replace the file that the resource actually loads, change the resource's version parameter and reload the page completely. Load only `ha-card-collection.js`, never a second card copy.
 - **Error message about an obsolete option**: see [Upgrading from 0.6.0](#upgrading-from-060).
 - **Missing values**: check the action sensor and its payload and any dedicated sensors. Missing weather: check entity, integration and forecast type.
-- **Clicking a value** opens the more-info dialog of its source: the action sensor for payload values, your own sensor if you assigned one. Payload values do not open the history of a separate sensor.
+- **Clicking a value** opens the more-info dialog of its source: your own sensor if you assigned one, otherwise the matching sensor from FreshAirIQ. Without a clear match, tiles open the action sensor and detail values are not clickable.
 - **Unequal heights across rooms** are expected with content-based height; tiles in one row stay equally tall.
 - **Names stay visible**: check `show_room_heading` and `details_label_mode` (indoor) or `outdoor.show_room_heading` (outdoor).
